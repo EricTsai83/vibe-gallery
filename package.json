@@ -1,0 +1,11 @@
+{
+  "name": "vibe-gallery",
+  "private": true,
+  "type": "module",
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "dev": "npm run dev --workspace @vibe-gallery/in-motion",
+    "build": "npm run build --workspaces --if-present",
+    "preview": "npm run preview --workspace @vibe-gallery/in-motion"
+  }
+}
