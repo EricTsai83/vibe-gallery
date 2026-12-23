@@ -39,6 +39,28 @@ test("filter live work, save, and preview samples", async ({
   await expect(page.locator("article")).toContainText("In Motion");
 });
 
+test("remember the layout and return focus after closing a preview", async ({
+  page,
+}) => {
+  const list = page.getByRole("radio", { name: "List view" });
+  await list.click();
+  await page.reload();
+  await expect(list).toBeChecked();
+  const search = page.getByRole("searchbox");
+  await page.keyboard.press("Control+k");
+  await expect(search).toBeFocused();
+  await search.fill("Noma");
+  const preview = page.getByRole("button", { name: "Preview Noma sample" });
+  await preview.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Noma" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(preview).toBeFocused();
+  await page.getByLabel("Clear search").click();
+  await expect(search).toHaveValue("");
+  await page.getByRole("radio", { name: "Grid view" }).click();
+  await expect(list).not.toBeChecked();
+});
+
 test("switch from React to audio to standalone HTML and back", async ({
   page,
   isMobile,

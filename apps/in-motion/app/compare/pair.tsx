@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, ArrowLeftRight } from "lucide-react";
-import styles from "./pair.module.css";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 
 type Entry = { name: string; href: string };
 
@@ -24,20 +29,35 @@ export default function Pair({ sites }: { sites: Entry[] }) {
     window.history.replaceState(null, "", "?" + search);
   }
   return (
-    <main className={styles.compare}>
-      <header>
-        <Link href="/" aria-label="Back to gallery">
-          <ArrowLeft /> Gallery
-        </Link>
-        <h1>Compare</h1>
-        <button onClick={() => update(right, left)} aria-label="Swap sides">
+    <main className="gallery-ui grid grid-cols-1 grid-rows-[auto_repeat(2,minmax(460px,72svh))] gap-3 bg-muted px-2 pb-2.5 min-[761px]:h-dvh min-[761px]:grid-cols-2 min-[761px]:grid-rows-[auto_minmax(0,1fr)] min-[761px]:px-3.5 min-[761px]:pb-3.5">
+      <header className="sticky top-0 z-10 col-span-full flex items-center justify-between bg-muted py-2.5 min-[761px]:static min-[761px]:pt-3.5 min-[761px]:pb-0.5">
+        <Button
+          asChild
+          variant="ghost"
+          className="font-semibold hover:text-primary"
+        >
+          <Link href="/" aria-label="Back to gallery">
+            <ArrowLeft /> Gallery
+          </Link>
+        </Button>
+        <h1 className="text-2xl font-bold tracking-tight">Compare</h1>
+        <Button
+          variant="ghost"
+          className="font-semibold hover:text-primary"
+          onClick={() => update(right, left)}
+          aria-label="Swap sides"
+        >
           <ArrowLeftRight /> Swap
-        </button>
+        </Button>
       </header>
       {pair.map((site, i) => (
-        <section key={site.href}>
-          <div>
-            <select
+        <Card
+          key={site.href}
+          className="grid grid-rows-[auto_minmax(0,1fr)] gap-0 p-0"
+        >
+          <div className="flex items-center justify-between border-b px-2 py-1.5">
+            <NativeSelect
+              className="min-w-0 max-w-[84%] [&>select]:truncate [&>select]:border-0 [&>select]:font-semibold"
               aria-label={i === 0 ? "First site" : "Second site"}
               value={site.href}
               onChange={(event) => {
@@ -50,21 +70,28 @@ export default function Pair({ sites }: { sites: Entry[] }) {
               }}
             >
               {sites.map((s) => (
-                <option key={s.href} value={s.href}>
+                <NativeSelectOption key={s.href} value={s.href}>
                   {s.name}
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
-            <Link
-              href={site.href}
-              aria-label={`Open ${site.name}`}
-              prefetch={false}
+            </NativeSelect>
+            <Button
+              asChild
+              variant="ghost"
+              size="icon"
+              className="hover:text-primary"
             >
-              <ArrowUpRight />
-            </Link>
+              <Link
+                href={site.href}
+                aria-label={`Open ${site.name}`}
+                prefetch={false}
+              >
+                <ArrowUpRight />
+              </Link>
+            </Button>
           </div>
-          <iframe title={site.name} src={site.href} />
-        </section>
+          <iframe className="size-full" title={site.name} src={site.href} />
+        </Card>
       ))}
     </main>
   );
