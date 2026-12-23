@@ -30,7 +30,7 @@ export default function Pair({ sites }: { sites: Entry[] }) {
     window.history.replaceState(null, "", "?" + search);
   }
   return (
-    <main className="gallery-ui grid grid-cols-1 grid-rows-[auto_repeat(2,minmax(460px,72svh))] gap-3 bg-muted px-2 pb-2.5 min-[761px]:h-dvh min-[761px]:grid-cols-2 min-[761px]:grid-rows-[auto_minmax(0,1fr)] min-[761px]:px-3.5 min-[761px]:pb-3.5">
+    <main className="gallery-ui ink-compare grid grid-cols-1 grid-rows-[auto_repeat(2,minmax(460px,72svh))] gap-3 bg-muted px-2 pb-2.5 min-[761px]:h-dvh min-[761px]:grid-cols-2 min-[761px]:grid-rows-[auto_minmax(0,1fr)] min-[761px]:px-3.5 min-[761px]:pb-3.5">
       <header className="sticky top-0 z-10 col-span-full flex items-center justify-between bg-muted py-2.5 min-[761px]:static min-[761px]:pt-3.5 min-[761px]:pb-0.5">
         <Link
           className={cn(
@@ -40,9 +40,11 @@ export default function Pair({ sites }: { sites: Entry[] }) {
           href="/"
           aria-label="Back to gallery"
         >
-          <ArrowLeft /> Gallery
+          <ArrowLeft /> Back
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Compare</h1>
+        <h1 className="text-lg font-medium tracking-wide sm:text-2xl">
+          Compare
+        </h1>
         <Button
           variant="ghost"
           className="font-semibold hover:text-primary"
