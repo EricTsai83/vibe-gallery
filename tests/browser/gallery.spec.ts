@@ -42,10 +42,10 @@ test("filter live work, save, and preview samples", async ({
 test("remember the layout and return focus after closing a preview", async ({
   page,
 }) => {
-  const list = page.getByRole("radio", { name: "List view" });
+  const list = page.getByRole("button", { name: "List view" });
   await list.click();
   await page.reload();
-  await expect(list).toBeChecked();
+  await expect(list).toHaveAttribute("aria-pressed", "true");
   const search = page.getByRole("searchbox");
   await page.keyboard.press("Control+k");
   await expect(search).toBeFocused();
@@ -57,8 +57,10 @@ test("remember the layout and return focus after closing a preview", async ({
   await expect(preview).toBeFocused();
   await page.getByLabel("Clear search").click();
   await expect(search).toHaveValue("");
-  await page.getByRole("radio", { name: "Grid view" }).click();
-  await expect(list).not.toBeChecked();
+  const grid = page.getByRole("button", { name: "Grid view" });
+  await grid.click();
+  await expect(grid).toHaveAttribute("aria-pressed", "true");
+  await expect(list).toHaveAttribute("aria-pressed", "false");
 });
 
 test("switch from React to audio to standalone HTML and back", async ({

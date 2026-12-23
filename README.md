@@ -24,7 +24,7 @@ Playwright starts a local preview of the built site. Set `GALLERY_URL` to run ag
 
 ## Gallery UI
 
-The dashboard, comparison page and switcher use Tailwind CSS v4 and shadcn/ui (Radix Nova). Install components from `apps/in-motion` with the official CLI, for example `npx shadcn add tooltip`. Keep the CLI files in `components/ui` unchanged. Apply local styles with `className` and theme variables in [gallery.css](apps/in-motion/app/gallery.css).
+The dashboard, comparison page and switcher use Tailwind CSS v4 and shadcn/ui with Base UI (`base-nova`). Install components from `apps/in-motion` with the official CLI, for example `npx shadcn add tooltip`. Keep the CLI files in `components/ui` unchanged. Apply local styles with `className` and theme variables in [gallery.css](apps/in-motion/app/gallery.css).
 
 Use `.gallery-ui` on gallery containers and portaled content such as dialogs. The gallery skips global Tailwind Preflight so each work keeps its own browser defaults.
 

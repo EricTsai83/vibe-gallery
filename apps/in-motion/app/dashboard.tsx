@@ -25,7 +25,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogTrigger,
@@ -198,15 +198,17 @@ function SiteCard({
               <DialogDescription>
                 {site.category} · Sample preview only
               </DialogDescription>
-              <DialogClose asChild>
-                <Button
-                  size="icon-lg"
-                  variant="ghost"
-                  className="absolute top-4 right-4"
-                  aria-label="Close preview"
-                >
-                  <X className="size-5" />
-                </Button>
+              <DialogClose
+                render={
+                  <Button
+                    size="icon-lg"
+                    variant="ghost"
+                    className="absolute top-4 right-4"
+                  />
+                }
+                aria-label="Close preview"
+              >
+                <X className="size-5" />
               </DialogClose>
             </DialogHeader>
             <SiteImage site={site} />
@@ -218,7 +220,7 @@ function SiteCard({
         pressed={saved}
         onPressedChange={onSave}
         className={cn(
-          "absolute -right-1.5 size-9 p-0 text-muted-foreground hover:text-primary aria-pressed:bg-transparent data-[state=on]:bg-transparent data-[state=on]:text-primary sm:size-10",
+          "absolute -right-1.5 size-9 p-0 text-muted-foreground hover:text-primary aria-pressed:bg-transparent aria-pressed:text-primary sm:size-10",
           list ? "top-1/2 -translate-y-1/2" : "bottom-0 sm:bottom-1",
         )}
       >
@@ -290,7 +292,7 @@ function SearchBar({
 }
 
 const layoutButton =
-  "h-8.5 w-8 px-0 text-muted-foreground data-[state=on]:bg-background data-[state=on]:text-primary data-[state=on]:shadow-sm sm:w-9.5";
+  "h-8.5 w-8 px-0 text-muted-foreground aria-pressed:bg-background aria-pressed:text-primary aria-pressed:shadow-sm sm:w-9.5";
 
 export default function Dashboard({ sites }: { sites: Site[] }) {
   const { saved, list, showSamples, update } = usePreferences();
@@ -399,15 +401,15 @@ export default function Dashboard({ sites }: { sites: Site[] }) {
               />
             </label>
           )}
-          <Button
-            asChild
-            variant="ghost"
-            className="hidden h-10 w-full justify-between px-3 text-[13px] font-semibold wide:flex"
+          <a
+            className={cn(
+              buttonVariants({ variant: "ghost" }),
+              "hidden h-10 w-full justify-between px-3 text-[13px] font-semibold wide:flex",
+            )}
+            href="https://github.com/EricTsai83"
           >
-            <a href="https://github.com/EricTsai83">
-              GitHub <ArrowUpRight />
-            </a>
-          </Button>
+            GitHub <ArrowUpRight />
+          </a>
         </div>
       </aside>
       <main className="min-w-0 px-(--pad) pb-12">
@@ -429,24 +431,21 @@ export default function Dashboard({ sites }: { sites: Site[] }) {
               window.scrollTo(0, 0);
             }}
           />
-          <Button
-            asChild
-            variant="secondary"
-            className="h-10.5 gap-2 px-2.5 font-semibold hover:bg-accent min-[1141px]:px-3"
+          <Link
+            className={cn(
+              buttonVariants({ variant: "secondary" }),
+              "h-10.5 gap-2 px-2.5 font-semibold hover:bg-accent min-[1141px]:px-3",
+            )}
+            href="/compare/"
+            title="Compare sites"
+            aria-label="Compare sites"
           >
-            <Link
-              href="/compare/"
-              title="Compare sites"
-              aria-label="Compare sites"
-            >
-              <Columns2 className="size-[18px]" />
-              <span className="hidden min-[1141px]:inline">Compare</span>
-            </Link>
-          </Button>
+            <Columns2 className="size-[18px]" />
+            <span className="hidden min-[1141px]:inline">Compare</span>
+          </Link>
           <ToggleGroup
-            type="single"
-            value={list ? "list" : "grid"}
-            onValueChange={(value) => {
+            value={[list ? "list" : "grid"]}
+            onValueChange={([value]) => {
               if (value) update({ list: value === "list" });
             }}
             spacing={1}

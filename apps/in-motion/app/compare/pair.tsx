@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, ArrowLeftRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import {
   NativeSelect,
@@ -31,15 +32,16 @@ export default function Pair({ sites }: { sites: Entry[] }) {
   return (
     <main className="gallery-ui grid grid-cols-1 grid-rows-[auto_repeat(2,minmax(460px,72svh))] gap-3 bg-muted px-2 pb-2.5 min-[761px]:h-dvh min-[761px]:grid-cols-2 min-[761px]:grid-rows-[auto_minmax(0,1fr)] min-[761px]:px-3.5 min-[761px]:pb-3.5">
       <header className="sticky top-0 z-10 col-span-full flex items-center justify-between bg-muted py-2.5 min-[761px]:static min-[761px]:pt-3.5 min-[761px]:pb-0.5">
-        <Button
-          asChild
-          variant="ghost"
-          className="font-semibold hover:text-primary"
+        <Link
+          className={cn(
+            buttonVariants({ variant: "ghost" }),
+            "font-semibold hover:text-primary",
+          )}
+          href="/"
+          aria-label="Back to gallery"
         >
-          <Link href="/" aria-label="Back to gallery">
-            <ArrowLeft /> Gallery
-          </Link>
-        </Button>
+          <ArrowLeft /> Gallery
+        </Link>
         <h1 className="text-2xl font-bold tracking-tight">Compare</h1>
         <Button
           variant="ghost"
@@ -75,20 +77,17 @@ export default function Pair({ sites }: { sites: Entry[] }) {
                 </NativeSelectOption>
               ))}
             </NativeSelect>
-            <Button
-              asChild
-              variant="ghost"
-              size="icon"
-              className="hover:text-primary"
+            <Link
+              className={cn(
+                buttonVariants({ variant: "ghost", size: "icon" }),
+                "hover:text-primary",
+              )}
+              href={site.href}
+              aria-label={`Open ${site.name}`}
+              prefetch={false}
             >
-              <Link
-                href={site.href}
-                aria-label={`Open ${site.name}`}
-                prefetch={false}
-              >
-                <ArrowUpRight />
-              </Link>
-            </Button>
+              <ArrowUpRight />
+            </Link>
           </div>
           <iframe className="size-full" title={site.name} src={site.href} />
         </Card>

@@ -10,7 +10,7 @@ import {
   PanelRightClose,
   PanelsTopLeft,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 type Entry = { name: string; href: string };
@@ -21,6 +21,8 @@ const control = {
   className:
     "font-semibold hover:bg-white/15 hover:text-white focus-visible:ring-white aria-[current=page]:bg-[#704fff]",
 } as const;
+
+const linkClass = cn(buttonVariants(control));
 
 const subscribe = () => () => {};
 
@@ -65,46 +67,47 @@ export default function Switcher({ sites }: { sites: Entry[] }) {
             collapsed === null && "compact-dock:hidden",
           )}
         >
-          <Button asChild {...control}>
-            <Link href="/" aria-label="Back to gallery" title="Back to gallery">
-              <LayoutGrid className="size-4.5" />
-            </Link>
-          </Button>
-          <Button asChild {...control}>
-            <Link
-              prefetch={false}
-              href={previous.href}
-              aria-label={`Previous site: ${previous.name}`}
-              title={previous.name}
-            >
-              <ChevronLeft className="size-4.5" />
-            </Link>
-          </Button>
+          <Link
+            className={linkClass}
+            href="/"
+            aria-label="Back to gallery"
+            title="Back to gallery"
+          >
+            <LayoutGrid className="size-4.5" />
+          </Link>
+          <Link
+            className={linkClass}
+            prefetch={false}
+            href={previous.href}
+            aria-label={`Previous site: ${previous.name}`}
+            title={previous.name}
+          >
+            <ChevronLeft className="size-4.5" />
+          </Link>
           <div className="flex max-h-[42dvh] flex-col gap-[3px] overflow-auto border-y border-white/20 py-[3px] [scrollbar-width:thin] compact-dock:max-w-[calc(100vw-190px)] compact-dock:flex-row compact-dock:border-x compact-dock:border-y-0 compact-dock:px-[3px] compact-dock:py-0">
             {sites.map((site, i) => (
-              <Button key={site.href} asChild {...control}>
-                <Link
-                  href={site.href}
-                  prefetch={false}
-                  title={site.name}
-                  aria-label={site.name}
-                  aria-current={i === index ? "page" : undefined}
-                >
-                  {i + 1}
-                </Link>
-              </Button>
+              <Link
+                key={site.href}
+                className={linkClass}
+                href={site.href}
+                prefetch={false}
+                title={site.name}
+                aria-label={site.name}
+                aria-current={i === index ? "page" : undefined}
+              >
+                {i + 1}
+              </Link>
             ))}
           </div>
-          <Button asChild {...control}>
-            <Link
-              prefetch={false}
-              href={next.href}
-              aria-label={`Next site: ${next.name}`}
-              title={next.name}
-            >
-              <ChevronRight className="size-4.5" />
-            </Link>
-          </Button>
+          <Link
+            className={linkClass}
+            prefetch={false}
+            href={next.href}
+            aria-label={`Next site: ${next.name}`}
+            title={next.name}
+          >
+            <ChevronRight className="size-4.5" />
+          </Link>
           <Button
             {...control}
             aria-label="Hide gallery controls"
