@@ -2,29 +2,22 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
   Bookmark,
-  BriefcaseBusiness,
+  BookOpen,
   CodeXml,
   Compass,
   Columns2,
-  FileText,
-  FlaskConical,
   Grid2X2,
-  LayoutGrid,
   List,
-  PanelsTopLeft,
-  PenTool,
   Search,
   SearchX,
-  ShoppingBag,
-  Wrench,
   X,
-  type LucideIcon,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
@@ -46,70 +39,12 @@ import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { matches, samples, siteId, type Site } from "./catalog";
-
-const icons: Record<string, LucideIcon> = {
-  Portfolio: BriefcaseBusiness,
-  Studio: PenTool,
-  "E-commerce": ShoppingBag,
-  Experimental: FlaskConical,
-  Editorial: FileText,
-  Tools: Wrench,
-  HTML: CodeXml,
-};
+import Appearance from "./appearance";
+import CraneWordmark from "./crane-wordmark";
+import { usePreferences } from "./gallery-preferences";
 
 const ALL = "All sites";
 const SAVED = "Saved";
-const storageKey = "vibe-gallery:preferences";
-
-const defaults = { saved: [] as string[], showSamples: true, list: false };
-let memory: string | null = null;
-
-function subscribe(notify: () => void) {
-  window.addEventListener("storage", notify);
-  window.addEventListener(storageKey, notify);
-  return () => {
-    window.removeEventListener("storage", notify);
-    window.removeEventListener(storageKey, notify);
-  };
-}
-
-function snapshot() {
-  try {
-    return memory ?? localStorage.getItem(storageKey);
-  } catch {
-    return memory;
-  }
-}
-
-function parsePreferences(raw: string | null): typeof defaults {
-  if (!raw) return defaults;
-  try {
-    const data = JSON.parse(raw);
-    return {
-      saved: Array.isArray(data.saved) ? data.saved : [],
-      showSamples: data.showSamples !== false,
-      list: data.list === true,
-    };
-  } catch {
-    return defaults;
-  }
-}
-
-function usePreferences() {
-  const raw = useSyncExternalStore(subscribe, snapshot, () => null);
-  const preferences = parsePreferences(raw);
-  function update(changes: Partial<typeof defaults>) {
-    const next = JSON.stringify({ ...preferences, ...changes });
-    try {
-      localStorage.setItem(storageKey, next);
-      memory = null;
-    } catch {
-      memory = next;
-    }
-    window.dispatchEvent(new Event(storageKey));
-  }
-  return { ...preferences, update };
-}
 
 function SiteImage({ site }: { site: Site }) {
   return site.cover ? (
@@ -122,112 +57,211 @@ function SiteImage({ site }: { site: Site }) {
       className="h-auto w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.035]"
     />
   ) : (
-    <span className="grid h-full place-content-center justify-items-center gap-2.5 bg-linear-to-br from-[#f7faff] to-[#e4ddff] text-lg font-semibold wrap-anywhere text-primary">
+    <span className="grid h-full place-content-center justify-items-center gap-2.5 bg-muted text-lg font-semibold wrap-anywhere text-primary">
       <CodeXml size={36} />
       {site.name}
     </span>
   );
 }
 
+function CatalogueLine({ site }: { site: Site }) {
+  return (
+    <span className="catalogue-line">
+      {site.accession && <span className="accession">{site.accession}</span>}
+      {site.category}
+      {!site.href && <span className="sample-type">Sample</span>}
+    </span>
+  );
+}
+
+function Exhibit({
+  sites,
+  index,
+  onSelect,
+}: {
+  sites: Site[];
+  index: number;
+  onSelect: (index: number) => void;
+}) {
+  const site = sites[index];
+  const textRef = useRef<HTMLDivElement>(null);
+  function step(by: number) {
+    textRef.current?.scrollTo(0, 0);
+    onSelect((index + by + sites.length) % sites.length);
+  }
+  return (
+    <DialogContent
+      showCloseButton={false}
+      className="gallery-ui exhibit"
+      onKeyDown={(event) => {
+        if (
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.shiftKey ||
+          sites.length < 2
+        )
+          return;
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+          event.preventDefault();
+          step(event.key === "ArrowLeft" ? -1 : 1);
+        }
+      }}
+    >
+      <DialogClose
+        render={
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            className="absolute right-3 top-3"
+          />
+        }
+        aria-label="Close preview"
+      >
+        <X className="size-5" />
+      </DialogClose>
+      <span className="ink-frame">
+        <span>
+          <SiteImage site={site} />
+        </span>
+      </span>
+      <div className="exhibit-text" aria-live="polite" ref={textRef}>
+        <DialogHeader>
+          <CatalogueLine site={site} />
+          <DialogTitle>{site.name}</DialogTitle>
+        </DialogHeader>
+        <DialogDescription>
+          {site.reading ?? site.caption ?? "Sample preview"}
+        </DialogDescription>
+      </div>
+      {(site.href || sites.length > 1) && (
+        <div className="exhibit-bar">
+          {site.href && (
+            <Link className="enter-work" href={site.href} prefetch={false}>
+              Visit site <ArrowUpRight size={16} />
+            </Link>
+          )}
+          {sites.length > 1 && (
+            <div className="exhibit-pages">
+              <Button
+                variant="ghost"
+                size="icon-lg"
+                aria-label="Previous work"
+                onClick={() => step(-1)}
+              >
+                <ChevronLeft />
+              </Button>
+              <span>
+                {index + 1} / {sites.length}
+              </span>
+              <Button
+                variant="ghost"
+                size="icon-lg"
+                aria-label="Next work"
+                onClick={() => step(1)}
+              >
+                <ChevronRight />
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+    </DialogContent>
+  );
+}
+
 function SiteCard({
-  site,
+  sites,
+  index,
   list,
   saved,
   onSave,
 }: {
-  site: Site;
+  sites: Site[];
+  index: number;
   list: boolean;
   saved: boolean;
   onSave: (pressed: boolean) => void;
 }) {
-  const openClass = cn(
-    "group block w-full rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-    list && "flex items-center gap-3.5 sm:gap-5",
-  );
+  const site = sites[index];
+  const [page, setPage] = useState(index);
+  const openClass =
+    "entry-link group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
   const content = (
     <>
-      <span
-        className={cn(
-          "relative block aspect-3/2 overflow-hidden bg-muted ring-1 ring-foreground/5 ring-inset [&>img]:h-full",
-          list
-            ? "w-25 shrink-0 rounded-lg"
-            : "rounded-[10px] sm:rounded-[13px]",
-        )}
-      >
-        <SiteImage site={site} />
-      </span>
-      <span
-        className={cn(
-          "grid gap-1 pr-7 sm:pr-10",
-          !list && "pt-2 sm:pt-3.5 sm:pl-0.5",
-        )}
-      >
-        <strong className="flex items-center gap-1 text-[15px] leading-tight font-bold tracking-[-.035em] wrap-anywhere group-hover:text-primary sm:text-[17px]">
-          {site.name}
-          {site.href && <ArrowUpRight className="size-4 shrink-0" />}
-        </strong>
-        <span className="text-xs text-muted-foreground sm:text-[13px]">
-          {site.category}
-          {!site.href && " · Sample"}
+      <span className="ink-frame">
+        <span>
+          <SiteImage site={site} />
         </span>
+      </span>
+      {list && <CatalogueLine site={site} />}
+      <span className="entry-copy">
+        <strong className="site-title">
+          {site.name}
+          {site.href && <ArrowUpRight aria-hidden="true" />}
+        </strong>
+        {!list && <span className="entry-category">{site.category}</span>}
+        {list && site.caption && (
+          <span className="caption">{site.caption}</span>
+        )}
       </span>
     </>
   );
   return (
-    <article className={cn("relative min-w-0", list && "border-b py-3")}>
-      {site.href ? (
-        <Link className={openClass} href={site.href} prefetch={false}>
-          {content}
-        </Link>
-      ) : (
-        <Dialog>
+    <article className={list ? "entry-row" : "entry-card"}>
+      <Dialog
+        onOpenChange={(open) => {
+          if (open) setPage(index);
+        }}
+      >
+        {site.href ? (
+          <Link
+            className={openClass}
+            href={site.href}
+            prefetch={false}
+            title="Visit site"
+          >
+            {content}
+          </Link>
+        ) : (
           <DialogTrigger
             className={openClass}
             aria-label={`Preview ${site.name} sample`}
+            title="Preview sample"
           >
             {content}
           </DialogTrigger>
-          <DialogContent
-            showCloseButton={false}
-            className="gallery-ui max-h-[90dvh] gap-0 overflow-auto rounded-2xl p-0 sm:max-w-3xl"
-          >
-            <DialogHeader className="sticky top-0 z-10 gap-1 bg-popover py-4 pr-16 pl-5">
-              <DialogTitle className="text-xl font-bold tracking-tight">
-                {site.name}
-              </DialogTitle>
-              <DialogDescription>
-                {site.category} · Sample preview only
-              </DialogDescription>
-              <DialogClose
-                render={
-                  <Button
-                    size="icon-lg"
-                    variant="ghost"
-                    className="absolute top-4 right-4"
-                  />
-                }
-                aria-label="Close preview"
-              >
-                <X className="size-5" />
-              </DialogClose>
-            </DialogHeader>
-            <SiteImage site={site} />
-          </DialogContent>
-        </Dialog>
-      )}
-      <Toggle
-        aria-label={`Save ${site.name}`}
-        pressed={saved}
-        onPressedChange={onSave}
-        className={cn(
-          "absolute -right-1.5 size-9 p-0 text-muted-foreground hover:text-primary aria-pressed:bg-transparent aria-pressed:text-primary sm:size-10",
-          list ? "top-1/2 -translate-y-1/2" : "bottom-0 sm:bottom-1",
         )}
-      >
-        <Bookmark
-          className={cn("size-[18px] sm:size-5", saved && "fill-current")}
+        <div className="entry-actions">
+          {site.href && site.reading && (
+            <DialogTrigger
+              className="reading"
+              aria-label={`Curator’s note for ${site.name}`}
+              title="Curator’s note"
+            >
+              <BookOpen size={16} strokeWidth={1.5} />
+              <span>Notes</span>
+            </DialogTrigger>
+          )}
+          <Toggle
+            title={saved ? "Remove from saved" : "Save site"}
+            aria-label={`Save ${site.name}`}
+            pressed={saved}
+            onPressedChange={onSave}
+            className="size-9 p-0 text-muted-foreground hover:text-primary aria-pressed:bg-transparent aria-pressed:text-primary"
+          >
+            <Bookmark
+              strokeWidth={1.55}
+              className={cn("size-[17px]", saved && "fill-current")}
+            />
+          </Toggle>
+        </div>
+        <Exhibit
+          sites={sites}
+          index={sites[page] ? page : index}
+          onSelect={setPage}
         />
-      </Toggle>
+      </Dialog>
     </article>
   );
 }
@@ -258,15 +292,15 @@ function SearchBar({
     search.current?.focus();
   }
   return (
-    <div className="relative flex min-w-0 flex-1 items-center text-muted-foreground wide:w-[clamp(255px,30vw,500px)] wide:flex-none">
-      <Search className="pointer-events-none absolute left-3 size-[18px]" />
+    <div className="ink-search relative flex min-w-0 flex-1 items-center text-muted-foreground">
+      <Search className="pointer-events-none absolute left-2.5 size-[17px]" />
       <Input
         ref={search}
         aria-label="Search sites"
-        placeholder="Search sites…"
+        placeholder="Search sites"
         type="search"
         value={query}
-        className="h-10.5 pr-9 pl-10 text-foreground shadow-xs placeholder:text-sm focus-visible:ring-2 lg:pr-16 [&::-webkit-search-cancel-button]:appearance-none"
+        className="h-10 pr-9 pl-9 text-foreground shadow-xs placeholder:text-sm focus-visible:ring-2 [&::-webkit-search-cancel-button]:appearance-none"
         onChange={(e) => onQuery(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Escape") clear();
@@ -283,16 +317,14 @@ function SearchBar({
           <X />
         </Button>
       ) : (
-        <Kbd className="absolute right-3 hidden border bg-background lg:flex">
-          ⌘ K
-        </Kbd>
+        <Kbd className="absolute right-2.5 hidden bg-transparent">⌘ K</Kbd>
       )}
     </div>
   );
 }
 
 const layoutButton =
-  "h-8.5 w-8 px-0 text-muted-foreground aria-pressed:bg-background aria-pressed:text-primary aria-pressed:shadow-sm sm:w-9.5";
+  "h-8.5 w-8 px-0 text-muted-foreground aria-pressed:bg-transparent aria-pressed:text-primary sm:w-9.5";
 
 export default function Dashboard({ sites }: { sites: Site[] }) {
   const { saved, list, showSamples, update } = usePreferences();
@@ -317,171 +349,140 @@ export default function Dashboard({ sites }: { sites: Site[] }) {
     window.scrollTo(0, 0);
   }
 
-  function filter(name: string, Icon: LucideIcon) {
+  function filter(name: string) {
+    const count = inSection(name).length;
     return (
       <Button
         key={name}
         variant="ghost"
+        aria-label={name}
         aria-pressed={section === name}
         onClick={() => choose(name)}
-        className="h-9.5 justify-start gap-1.5 bg-muted px-2 text-[13px] font-semibold tracking-tight text-sidebar-foreground hover:bg-accent aria-pressed:bg-accent aria-pressed:font-bold aria-pressed:text-primary wide:mb-1 wide:h-10.5 wide:w-full wide:gap-3 wide:bg-transparent wide:px-3 wide:text-sm"
+        className="ink-filter"
       >
-        <Icon className="hidden size-4 min-[381px]:block wide:size-[19px]" />
         {name}
-        <span className="ml-auto text-xs font-medium tabular-nums opacity-80 wide:text-[13px]">
-          {inSection(name).length}
-        </span>
+        {(name === ALL || count > 0) && <small>{count}</small>}
       </Button>
     );
   }
 
   return (
-    <div className="gallery-ui min-h-svh bg-background text-[15px] leading-[1.4] font-medium [--pad:4vw] wide:grid wide:grid-cols-[clamp(216px,17.6vw,260px)_minmax(0,1fr)] wide:[--pad:clamp(24px,2.7vw,50px)]">
-      <aside className="px-(--pad) wide:sticky wide:top-0 wide:flex wide:h-dvh wide:flex-col wide:overflow-auto wide:border-r wide:bg-sidebar wide:px-4">
-        <div className="flex min-h-17.5 items-center wide:min-h-24 wide:px-3">
-          <Image
-            src="/gallery/logo.svg"
-            alt="Vibe Gallery"
-            width={174}
-            height={28}
-            className="h-auto w-38 wide:w-full wide:max-w-[182px]"
-            unoptimized
-            priority
-          />
-        </div>
-        <nav
-          aria-label="Filter sites"
-          className="flex gap-1.5 py-0.5 wide:block wide:pb-9"
-        >
-          <h2 className="mt-4 mb-3 hidden px-3 text-[11px] font-bold tracking-widest text-muted-foreground uppercase wide:block">
-            Library
-          </h2>
-          {filter(ALL, LayoutGrid)}
-          {filter(SAVED, Bookmark)}
-          <div className="hidden wide:block">
-            <h2 className="mt-7 mb-3 px-3 text-[11px] font-bold tracking-widest text-muted-foreground uppercase">
-              Categories
-            </h2>
-            {categories.map((name) =>
-              filter(name, icons[name] ?? PanelsTopLeft),
+    <div className="gallery-ui ink-gallery min-h-svh bg-background">
+      <header id="collection" className="scroll-header">
+        <h1>
+          <span
+            role="img"
+            aria-label="Vibe Gallery"
+            className="gallery-wordmark"
+          >
+            <CraneWordmark />
+          </span>
+        </h1>
+      </header>
+      <main>
+        <div className="ink-toolbar">
+          <nav aria-label="Filter sites">
+            {filter(ALL)}
+            {filter(SAVED)}
+            <NativeSelect
+              aria-label="Category"
+              value={categories.includes(section) ? section : ""}
+              className={cn(
+                "ink-select",
+                categories.includes(section) && "text-primary",
+              )}
+              onChange={(e) => choose(e.target.value || ALL)}
+            >
+              <NativeSelectOption value="">Category</NativeSelectOption>
+              {categories.map((name) => (
+                <NativeSelectOption key={name} value={name}>
+                  {name} ({inSection(name).length})
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            {samples.length > 0 && (
+              <label className="sample-choice">
+                <span className="sample-label">Show samples</span>
+                <span className="sample-short" aria-hidden="true">
+                  Samples
+                </span>
+                <Switch
+                  size="sm"
+                  checked={showSamples}
+                  onCheckedChange={(checked) => {
+                    update({ showSamples: checked });
+                    if (
+                      !checked &&
+                      !sites.some((site) => site.category === section) &&
+                      section !== SAVED
+                    )
+                      setSection(ALL);
+                  }}
+                />
+              </label>
             )}
+          </nav>
+          <div className="ink-actions">
+            <SearchBar
+              query={query}
+              onQuery={(value) => {
+                setQuery(value);
+                window.scrollTo(0, 0);
+              }}
+            />
+            <Link
+              className={cn(
+                buttonVariants({ variant: "secondary" }),
+                "h-9.5 gap-2 px-2.5 font-medium hover:bg-accent min-[1240px]:px-3",
+              )}
+              href="/compare/"
+              prefetch={false}
+              title="Compare sites"
+              aria-label="Compare sites"
+            >
+              <Columns2 className="size-[17px]" />
+              <span className="hidden min-[1060px]:inline">Compare</span>
+            </Link>
+            <ToggleGroup
+              value={[list ? "list" : "grid"]}
+              onValueChange={([value]) => {
+                if (value) update({ list: value === "list" });
+              }}
+              spacing={0}
+              className="layout-switch shrink-0"
+              aria-label="Layout"
+            >
+              <ToggleGroupItem
+                value="grid"
+                title="Grid view"
+                aria-label="Grid view"
+                className={layoutButton}
+              >
+                <Grid2X2 className="size-[17px]" />
+              </ToggleGroupItem>
+              <ToggleGroupItem
+                value="list"
+                title="List view"
+                aria-label="List view"
+                className={layoutButton}
+              >
+                <List className="size-[17px]" />
+              </ToggleGroupItem>
+            </ToggleGroup>
+            <Appearance />
           </div>
-          <NativeSelect
-            aria-label="Category"
-            value={categories.includes(section) ? section : ""}
-            className={cn(
-              "min-w-0 max-w-44 rounded-lg bg-muted wide:hidden [&>select]:h-full [&>select]:truncate [&>select]:border-0 [&>select]:text-[13px] [&>select]:font-semibold",
-              categories.includes(section) && "bg-accent text-primary",
-            )}
-            onChange={(e) => choose(e.target.value || ALL)}
-          >
-            <NativeSelectOption value="">Categories</NativeSelectOption>
-            {categories.map((name) => (
-              <NativeSelectOption key={name} value={name}>
-                {name} ({inSection(name).length})
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </nav>
-        <div className="absolute top-3.5 right-(--pad) text-[13px] font-semibold text-sidebar-foreground wide:static wide:mt-auto wide:border-t wide:pt-3.5 wide:pb-5">
-          {samples.length > 0 && (
-            <label className="flex h-10 items-center justify-between gap-2 rounded-lg wide:px-3 wide:hover:bg-muted">
-              Sample sites
-              <Switch
-                checked={showSamples}
-                onCheckedChange={(checked) => {
-                  update({ showSamples: checked });
-                  if (
-                    !checked &&
-                    !sites.some((site) => site.category === section) &&
-                    section !== SAVED
-                  )
-                    setSection(ALL);
-                }}
-              />
-            </label>
-          )}
-          <a
-            className={cn(
-              buttonVariants({ variant: "ghost" }),
-              "hidden h-10 w-full justify-between px-3 text-[13px] font-semibold wide:flex",
-            )}
-            href="https://github.com/EricTsai83"
-          >
-            GitHub <ArrowUpRight />
-          </a>
         </div>
-      </aside>
-      <main className="min-w-0 px-(--pad) pb-12">
-        <header className="sticky top-0 z-10 flex min-h-19 items-center gap-2.5 bg-background lg:gap-4 wide:min-h-24">
-          <h1 className="mr-auto hidden items-center gap-2 text-2xl leading-tight font-bold tracking-[-.047em] wide:flex lg:gap-3 lg:text-[29px]">
-            {section}
-            <Badge
-              variant="secondary"
-              className="h-6.5 rounded-lg bg-muted text-sm font-semibold tracking-normal text-muted-foreground"
-              aria-live="polite"
-            >
-              {visible.length}
-            </Badge>
-          </h1>
-          <SearchBar
-            query={query}
-            onQuery={(value) => {
-              setQuery(value);
-              window.scrollTo(0, 0);
-            }}
-          />
-          <Link
-            className={cn(
-              buttonVariants({ variant: "secondary" }),
-              "h-10.5 gap-2 px-2.5 font-semibold hover:bg-accent min-[1141px]:px-3",
-            )}
-            href="/compare/"
-            title="Compare sites"
-            aria-label="Compare sites"
-          >
-            <Columns2 className="size-[18px]" />
-            <span className="hidden min-[1141px]:inline">Compare</span>
-          </Link>
-          <ToggleGroup
-            value={[list ? "list" : "grid"]}
-            onValueChange={([value]) => {
-              if (value) update({ list: value === "list" });
-            }}
-            spacing={1}
-            className="shrink-0 rounded-xl bg-muted p-1"
-            aria-label="Layout"
-          >
-            <ToggleGroupItem
-              value="grid"
-              aria-label="Grid view"
-              className={layoutButton}
-            >
-              <Grid2X2 className="size-[18px]" />
-            </ToggleGroupItem>
-            <ToggleGroupItem
-              value="list"
-              aria-label="List view"
-              className={layoutButton}
-            >
-              <List className="size-[18px]" />
-            </ToggleGroupItem>
-          </ToggleGroup>
-        </header>
-        <div
-          className={cn(
-            "grid",
-            list
-              ? "grid-cols-1"
-              : "grid-cols-2 gap-x-3 gap-y-5 sm:gap-x-[clamp(16px,1.7vw,30px)] sm:gap-y-7.5 lg:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]",
-          )}
-        >
-          {visible.map((site) => {
+        <span className="sr-only" aria-live="polite">
+          {section}, {visible.length} {visible.length === 1 ? "site" : "sites"}
+        </span>
+        <div className={cn("grid", list ? "grid-cols-1" : "ink-grid")}>
+          {visible.map((site, index) => {
             const id = siteId(site);
             return (
               <SiteCard
                 key={id}
-                site={site}
+                sites={visible}
+                index={index}
                 list={list}
                 saved={isSaved(site)}
                 onSave={(pressed) =>
@@ -496,19 +497,19 @@ export default function Dashboard({ sites }: { sites: Site[] }) {
           })}
         </div>
         {!visible.length && (
-          <div className="grid justify-items-center gap-2.5 py-[14vh] text-center">
+          <div className="empty-collection grid justify-items-center gap-2.5 py-[14vh] text-center">
             {emptySaved ? (
               <Bookmark className="size-10 text-primary" />
             ) : (
               <SearchX className="size-10 text-primary" />
             )}
             <h2 className="text-2xl font-bold tracking-tight">
-              {emptySaved ? "No saved sites yet" : "No matches"}
+              {emptySaved ? "No saved sites yet" : "No matching sites"}
             </h2>
             <p className="text-muted-foreground">
               {emptySaved
-                ? "Select the bookmark on a site to save it here."
-                : "Try a different search or category."}
+                ? "Use the bookmark on a site to save it here."
+                : "Try another keyword or category."}
             </p>
             <Button
               onClick={() => {
@@ -522,6 +523,15 @@ export default function Dashboard({ sites }: { sites: Site[] }) {
           </div>
         )}
       </main>
+      <footer className="ink-footer">
+        <span>Vibe Gallery</span>
+        <a href="#collection" className="back-top">
+          Back to top <ArrowUpRight size={15} className="-rotate-45" />
+        </a>
+        <a href="https://github.com/EricTsai83">
+          GitHub <ArrowUpRight size={15} />
+        </a>
+      </footer>
     </div>
   );
 }

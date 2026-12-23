@@ -1,9 +1,8 @@
 // Keep the downloadable file independent of Next's router and chunk loader.
 // Bundle the same page and embed the CSS and fonts from the static export.
 import { build } from "esbuild";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { dirname, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { html, styles, licenses, fontFaces } from "./export-styles.mjs";
 
 const { outputFiles } = await build({
   stdin: {
@@ -27,40 +26,25 @@ const script = outputFiles[0].text.replace(
   /\/in-motion\/[-\w]+\.webp/g,
   (path) => "data:image/webp;base64," + readFileSync("out" + path, "base64"),
 );
-const html = readFileSync("out/sites/in-motion/index.html", "utf8");
-const stylesheets = [...html.matchAll(/<link [^>]*href="(\/[^"]+\.css)"/g)];
-const styles = stylesheets
-  .map(([, path]) => "out" + path)
-  .map((file) =>
-    readFileSync(file, "utf8").replace(
-      /url\(["']?([^"')]+\.woff2)["']?\)/g,
-      (_, path) => {
-        const font = resolve(dirname(file), path);
-        return (
-          "url(data:font/woff2;base64," + readFileSync(font, "base64") + ")"
-        );
-      },
-    ),
-  )
-  .join("\n");
 
-const require = createRequire(import.meta.url);
-const licenses = ["newsreader", "dm-sans"]
-  .map((name) =>
-    readFileSync(
-      require.resolve(`@fontsource-variable/${name}/LICENSE`),
-      "utf8",
-    ),
-  )
-  .join("\n");
-writeFileSync("out/font-licenses.txt", licenses);
+// Forma is a separate HTML document, so it needs its own copy of the face.
+const forma = "works/forma/style.css";
+if (existsSync("public/" + forma)) {
+  const dmSans = fontFaces.filter((rule) => rule.includes("DM Sans"));
+  writeFileSync(
+    "out/" + forma,
+    [...dmSans, readFileSync("public/" + forma, "utf8")].join("\n"),
+  );
+}
 
+// Preserve the generated next/font variable classes without loading Next's runtime.
+const root = html.match(/<html\b[^>]*>/)[0];
 const title = html.match(/<title>.*?<\/title>/)[0];
 mkdirSync("dist", { recursive: true });
 writeFileSync(
   "dist/index.html",
   `<!doctype html>
-<html lang="en">
+${root}
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

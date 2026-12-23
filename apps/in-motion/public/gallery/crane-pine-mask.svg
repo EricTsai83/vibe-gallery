@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1774 887">
+  <!-- Follow the main bough and omit the needles visible behind it. -->
+  <path fill-rule="evenodd" d="
+    M0 0H1774V887H1460V473H1074
+    C1046 488 1012 507 996 532
+    Q980 544 964 576
+    C956 595 912 582 885 592
+    L827 621H0Z
+    M864 490H988
+    C988 542 960 535 950 555
+    Q936 568 912 563
+    L864 564Z"/>
+</svg>

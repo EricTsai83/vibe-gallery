@@ -19,7 +19,7 @@ const control = {
   variant: "ghost",
   size: "icon-lg",
   className:
-    "font-semibold hover:bg-white/15 hover:text-white focus-visible:ring-white aria-[current=page]:bg-[#704fff]",
+    "font-semibold hover:bg-white/15 hover:text-white focus-visible:ring-white aria-[current=page]:bg-[#a63826]",
 } as const;
 
 const linkClass = cn(buttonVariants(control));
@@ -43,7 +43,7 @@ export default function Switcher({ sites }: { sites: Entry[] }) {
 
   return (
     <nav
-      className="gallery-ui fixed top-[max(16px,env(safe-area-inset-top))] right-3.5 z-[100] rounded-[14px] bg-[#191923ed] p-1 text-[#fcfcff] shadow-lg ring-1 ring-white/15 ring-inset backdrop-blur-lg compact-dock:top-[max(9px,env(safe-area-inset-top))] compact-dock:right-[9px]"
+      className="gallery-ui fixed top-[max(16px,env(safe-area-inset-top))] right-3.5 z-[100] rounded-md bg-[#191612ed] p-1 text-[#faf1da] shadow-lg ring-1 ring-[#d6bc81]/50 ring-inset backdrop-blur-lg compact-dock:top-[max(9px,env(safe-area-inset-top))] compact-dock:right-[9px]"
       aria-label="Gallery navigation"
     >
       {collapsed !== false && (

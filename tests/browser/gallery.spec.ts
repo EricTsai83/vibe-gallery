@@ -14,10 +14,130 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-test("filter live work, save, and preview samples", async ({
+test("appearance follows the system or a saved override across gallery views", async ({
   page,
-  isMobile,
 }) => {
+  async function choose(mode: string) {
+    await page.getByRole("button", { name: "Appearance", exact: true }).click();
+    await page.getByRole("button", { name: mode, exact: true }).click();
+    await page.getByLabel("Close appearance").click();
+  }
+
+  const gallery = page.locator(".gallery-ui").first();
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(gallery).toHaveCSS("color-scheme", "light");
+  await choose("Dark");
+  await expect(gallery).toHaveCSS("color-scheme", "dark");
+  await page.getByRole("button", { name: "Preview Noma sample" }).click();
+  await expect(page.getByRole("dialog")).toHaveCSS("color-scheme", "dark");
+  await page.getByLabel("Close preview").click();
+  await page.reload();
+  await expect(gallery).toHaveCSS("color-scheme", "dark");
+  await page.getByLabel("Compare sites").click();
+  await expect(page.getByRole("heading", { name: "Compare" })).toBeVisible();
+  await expect(page.getByRole("main")).toHaveCSS("color-scheme", "dark");
+  await page.getByLabel("Back to gallery").click();
+  await choose("Light");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(gallery).toHaveCSS("color-scheme", "light");
+  await choose("System");
+  await expect(gallery).toHaveCSS("color-scheme", "dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(gallery).toHaveCSS("color-scheme", "light");
+});
+
+test("Golden Crane keeps the collection and wordmark across color modes", async ({
+  page,
+}) => {
+  const menu = page.getByRole("button", { name: "Appearance", exact: true });
+  const panel = page.getByRole("dialog", { name: "Appearance" });
+  const banner = page.getByRole("banner");
+  const title = banner.getByRole("img", { name: "Vibe Gallery" });
+  await expect(banner).not.toContainText(/web collection/i);
+  const card = page.getByRole("article").first();
+  const search = page.getByRole("searchbox");
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.getByRole("button", { name: "Save In Motion" }).click();
+  await search.fill("In Motion");
+  await page.evaluate(() => document.fonts.ready);
+  const position = await card.boundingBox();
+  const art = () =>
+    banner.evaluate((el) => getComputedStyle(el, "::before").backgroundImage);
+  await expect.poll(art).toContain("golden-crane-day.webp");
+  const wordmark = title.locator("svg");
+  await expect(wordmark).toBeVisible();
+  const logo = await wordmark.innerHTML();
+  await menu.click();
+  await expect(panel.getByRole("group", { name: "Artwork" })).toHaveCount(0);
+  await expect(panel.getByRole("group", { name: "Color mode" })).toBeVisible();
+  await panel.getByRole("button", { name: "Dark" }).click();
+  await expect.poll(art).toContain("golden-crane-night.webp");
+  await expect(banner).toHaveCSS("background-image", "none");
+  await expect(banner).toHaveCSS("background-color", "rgb(0, 0, 0)");
+  await expect
+    .poll(() =>
+      banner.evaluate((el) => getComputedStyle(el, "::after").backgroundImage),
+    )
+    .toContain("crane-pine.webp");
+  await expect(page.locator(".ink-gallery")).toHaveCSS(
+    "background-color",
+    "rgb(20, 19, 16)",
+  );
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(search).toHaveValue("In Motion");
+  expect(await card.boundingBox()).toEqual(position);
+  await page.reload();
+  await expect.poll(art).toContain("golden-crane-night.webp");
+  await expect(
+    page.getByRole("button", { name: "Save In Motion" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(wordmark).toBeVisible();
+  expect(await wordmark.innerHTML()).toBe(logo);
+});
+
+test("a previous Landscape preference keeps saved works and layout on Golden Crane", async ({
+  page,
+}) => {
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "vibe-gallery:preferences",
+      JSON.stringify({
+        artwork: "landscape",
+        saved: ["/sites/in-motion/"],
+        list: true,
+        showSamples: false,
+      }),
+    ),
+  );
+  await page.reload();
+  await expect(page.getByRole("button", { name: "List view" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByRole("switch")).not.toBeChecked();
+  await expect(
+    page.getByRole("button", { name: "Save In Motion" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect
+    .poll(() =>
+      page.getByRole("banner").evaluate(
+        (el) => getComputedStyle(el, "::before").backgroundImage,
+      ),
+    )
+    .toContain("golden-crane-");
+  await page.getByRole("button", { name: "Grid view" }).click();
+  const preferences = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("vibe-gallery:preferences")!),
+  );
+  expect(preferences).toEqual({
+    saved: ["/sites/in-motion/"],
+    list: false,
+    showSamples: false,
+  });
+});
+
+test("filter live work, save, and preview samples", async ({ page }) => {
   await page.getByRole("button", { name: "Preview Noma sample" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByLabel("Close preview").click();
@@ -25,11 +145,9 @@ test("filter live work, save, and preview samples", async ({
   await expect(
     page.getByRole("button", { name: "Preview Noma sample" }),
   ).toHaveCount(0);
-  if (isMobile)
-    await page
-      .getByLabel("Category", { exact: true })
-      .selectOption("Portfolio");
-  else await page.getByRole("button", { name: /Portfolio/ }).click();
+  await page
+    .getByRole("combobox", { name: "Category" })
+    .selectOption("Portfolio");
   await page.getByRole("searchbox").fill("動畫");
   await expect(page.locator("article")).toHaveCount(1);
   await page.getByRole("button", { name: "Save In Motion" }).click();
@@ -112,4 +230,103 @@ test("compare two interactive pages with reloadable selections", async ({
       .frameLocator("iframe[title='Phase Shift']")
       .getByLabel("Gallery navigation"),
   ).toHaveCount(0);
+});
+
+test("compact grid shows multiple rows of the collection on arrival", async ({
+  page,
+  isMobile,
+}) => {
+  const cards = page.getByRole("article");
+  await expect(cards.first()).not.toContainText("VG-001");
+  const columns = isMobile ? 2 : 4;
+  await expect(cards.nth(isMobile ? 5 : 7)).toBeInViewport({ ratio: 1 });
+  const top = await cards.evaluateAll((items) =>
+    items.map((item) => item.getBoundingClientRect().top),
+  );
+  expect(top.filter((y) => y === top[0])).toHaveLength(columns);
+  await page.getByRole("button", { name: "List view" }).click();
+  await expect(cards.first()).toContainText("VG-001");
+  await expect(cards.first()).toContainText(
+    "A single boat crosses a path of moonlight.",
+  );
+});
+
+test("gallery displays English and accepts Chinese search terms", async ({
+  page,
+}) => {
+  const title = page.getByRole("img", { name: "Vibe Gallery", exact: true });
+  await expect(title).toBeVisible();
+  await expect(page).toHaveTitle("Vibe Gallery");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(
+    page.getByRole("switch", { name: "Show samples" }),
+  ).toBeVisible();
+  expect(await page.locator("body").innerText()).not.toMatch(/\p{Script=Han}/u);
+  await expect(page.getByRole("article").first()).toBeInViewport();
+  await page.getByRole("searchbox").fill("刊物");
+  await expect(page.getByRole("article")).toHaveCount(2);
+  await expect(page.getByRole("article").first()).toContainText("Highland");
+  await expect(page.getByRole("article").last()).toContainText("Crema");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
+
+test("catalogue numbers stay searchable and the reading links to the work", async ({
+  page,
+}) => {
+  const search = page.getByRole("searchbox");
+  await search.fill("vg-002");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByRole("article")).toContainText("Phase Shift");
+  await page
+    .getByRole("button", { name: "Curator’s note for Phase Shift" })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Phase Shift" });
+  await expect(dialog).toContainText("Depth");
+  expect(await dialog.innerText()).not.toMatch(/\p{Script=Han}/u);
+  await dialog.getByRole("link", { name: "Visit site" }).click();
+  await expect(page).toHaveURL(/\/sites\/phase-shift\/?$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("preview pages follow the filtered collection and reopen at the selected work", async ({
+  page,
+}) => {
+  await page
+    .getByRole("combobox", { name: "Category" })
+    .selectOption("Portfolio");
+  const trigger = page.getByRole("button", {
+    name: "Preview Yuki Mori sample",
+  });
+  await trigger.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toHaveAccessibleName("Yuki Mori");
+  await expect(dialog).toContainText("2 / 3");
+  await dialog.getByRole("button", { name: "Next work" }).click();
+  await expect(dialog).toHaveAccessibleName("Mae Lee");
+  await page.keyboard.press("ArrowRight");
+  await expect(dialog).toHaveAccessibleName("In Motion");
+  await expect(
+    dialog.getByRole("link", { name: "Visit site" }),
+  ).toHaveAttribute("href", "/sites/in-motion/");
+  await page.keyboard.press("ArrowLeft");
+  await expect(dialog).toHaveAccessibleName("Mae Lee");
+  await expect(dialog.getByRole("link")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Previous work" }).click();
+  await expect(dialog).toHaveAccessibleName("Yuki Mori");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await expect(dialog).toHaveAccessibleName("Yuki Mori");
+  await page.keyboard.press("Escape");
+  await page.getByRole("searchbox").fill("Yuki Mori");
+  await trigger.click();
+  await expect(dialog).toHaveAccessibleName("Yuki Mori");
+  await expect(dialog.getByRole("button", { name: "Next work" })).toHaveCount(
+    0,
+  );
 });

@@ -1,6 +1,6 @@
 # Vibe Gallery
 
-A Next.js App Router gallery with independent, full-page works. Search titles, tags and categories with **⌘K** or **Ctrl+K**. The dashboard remembers saved sites, layout and sample visibility in your browser. Turn off **Sample sites** to hide the nine preview-only cards.
+A Next.js App Router gallery with independent, full-page works. Search titles, tags, categories, accession numbers and curatorial notes with **⌘K** or **Ctrl+K**. The dashboard remembers saved sites, layout and sample visibility in your browser. Switch to **List view** to see accession numbers, categories and captions. Turn off **Show samples** to hide the nine preview-only cards.
 
 - `/sites/in-motion/` is a React portfolio with three Canvas worlds. Use 1–3 to stay in a scene and Auto to resume touring.
 - `/sites/phase-shift/` is a React synthesizer. Press Play to start audio and adjust the rate, depth and mix.
@@ -24,13 +24,25 @@ Playwright starts a local preview of the built site. Set `GALLERY_URL` to run ag
 
 ## Gallery UI
 
+The gallery pairs Golden Crane artwork with the D4 SVG wordmark. Open **Appearance** with the sun or moon at the right end of the toolbar to choose Light, Dark or System. The browser remembers the color mode for the dashboard, previews and comparison view. Each work keeps its own colors.
+
 The dashboard, comparison page and switcher use Tailwind CSS v4 and shadcn/ui with Base UI (`base-nova`). Install components from `apps/in-motion` with the official CLI, for example `npx shadcn add tooltip`. Keep the CLI files in `components/ui` unchanged. Apply local styles with `className` and theme variables in [gallery.css](apps/in-motion/app/gallery.css).
 
 Use `.gallery-ui` on gallery containers and portaled content such as dialogs. The gallery skips global Tailwind Preflight so each work keeps its own browser defaults.
 
+### Fonts
+
+[RootLayout](apps/in-motion/app/layout.tsx) loads the variable families through `next/font/google`. Use `var(--font-dm-sans)` for interface text and `var(--font-newsreader)` for editorial text. Newsreader includes true italics. Reuse these variables in new works and check `next/font` before adding a font dependency.
+
+A clean build needs access to Google Fonts. Visitors load the fonts from the site itself. [Font notices](apps/in-motion/public/font-licenses.txt) ship with the export. The offline In Motion page embeds the same exported font files.
+
+Forma runs in a separate HTML document. The build embeds DM Sans into its exported stylesheet. Opening the original HTML directly or through `next dev` uses the local font stack. Use `npm run preview` after building to check the exported version.
+
 ## Add a work
 
 Use a unique slug for each page. The gallery, switcher and comparison tool read the same [catalog](apps/in-motion/app/catalog.ts). The dashboard only loads thumbnail images until someone opens a work.
+
+For the collection label, set an optional stable `accession` such as `VG-004` and a one-sentence `caption`. Use `S-` for sample numbers. Captions appear in list view. A live entry with a `reading` gets a book icon that opens the curatorial note. Clicking its cover still goes directly to the work. In a note or sample preview, use the previous and next buttons or the left and right arrow keys to browse the current results. Escape returns focus to the entry that opened the viewer.
 
 ### React and Next.js
 

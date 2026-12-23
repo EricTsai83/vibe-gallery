@@ -72,3 +72,18 @@ test("standalone files and bundles get stable, distinct internal routes", () => 
     );
   }
 });
+
+test("catalogue captions, notes and IDs can be found independently of display order", () => {
+  const curated = collection([]);
+  const items = [...curated, ...samples];
+  assert.equal(new Set(items.map((item) => item.accession)).size, items.length);
+  assert.ok(
+    samples.every((item) => item.accession.startsWith("S-") && item.caption),
+  );
+  assert.ok(
+    curated.every((item) => item.accession.startsWith("VG-") && item.reading),
+  );
+  assert.ok(matches(curated[0], "VG-001 moonlight"));
+  assert.ok(matches(curated[0], "VG-001 小舟"));
+  assert.ok(matches(curated[1], "vg-002 depth"));
+});

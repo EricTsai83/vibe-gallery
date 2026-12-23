@@ -10,7 +10,8 @@ body {
   background: var(--paper);
   color: #080706;
   font:
-    600 clamp(15px, 1.5vw, 24px) / 1.1 "Helvetica Neue",
+    600 clamp(15px, 1.5vw, 24px) / 1.1 "DM Sans",
+    "Helvetica Neue",
     Arial,
     sans-serif;
   overflow-x: hidden;

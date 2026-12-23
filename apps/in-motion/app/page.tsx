@@ -3,9 +3,9 @@ import { liveSites } from "./live-sites";
 import Dashboard from "./dashboard";
 
 export const metadata: Metadata = {
-  title: "Vibe Gallery — Interactive websites",
+  title: "Vibe Gallery",
   description:
-    "Browse and search a collection of interactive websites built with AI.",
+    "Explore a curated collection of interactive websites made with AI. Search, save and compare your favorites.",
   icons: { icon: "/gallery/mark.svg" },
 };
 
