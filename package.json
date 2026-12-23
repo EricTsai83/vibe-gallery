@@ -2,10 +2,15 @@
   "name": "vibe-gallery",
   "private": true,
   "type": "module",
-  "workspaces": ["apps/*"],
+  "workspaces": [
+    "apps/*"
+  ],
   "scripts": {
-    "dev": "npm run dev --workspace @vibe-gallery/in-motion",
+    "dev": "npm run dev --workspace @vibe-gallery/in-motion --",
     "build": "npm run build --workspaces --if-present",
-    "preview": "npm run preview --workspace @vibe-gallery/in-motion"
+    "preview": "npm run preview --workspace @vibe-gallery/in-motion --",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "node --test tests/*.test.mjs"
   }
 }

@@ -4,13 +4,29 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build",
-    "dev": "vite",
-    "preview": "vite preview"
+    "dev": "next dev",
+    "build": "next build && node standalone.mjs",
+    "lint": "eslint",
+    "preview": "serve out --no-clipboard --config ../serve.json",
+    "typecheck": "next typegen && tsc --noEmit"
   },
   "devDependencies": {
     "@fontsource-variable/dm-sans": "^5.2.0",
     "@fontsource-variable/newsreader": "^5.2.0",
-    "vite": "8.4.2"
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "esbuild": "^0.28.2",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "serve": "^14.2.4",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }

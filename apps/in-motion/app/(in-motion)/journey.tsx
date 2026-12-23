@@ -1,0 +1,172 @@
+"use client";
+
+// Canvas needs the original WebP pixels, including the hidden sprite sheets.
+/* eslint-disable @next/next/no-img-element */
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from "react";
+import { mountScene, worlds } from "./animation/scene";
+
+const sprites = {
+  broadside: "/in-motion/stag.webp",
+  canoe: "/in-motion/canoe.webp",
+  stag: "/in-motion/stag-rear.webp",
+  crew: "/in-motion/crew.webp",
+  traveler: "/in-motion/traveler.webp",
+};
+
+export default function Journey({ children }: { children: React.ReactNode }) {
+  const paper = useRef<HTMLSpanElement>(null);
+  const scene = useRef<ReturnType<typeof mountScene> | null>(null);
+  const [{ chosen, running, touring, duration }, setPlayback] = useState({
+    chosen: 0,
+    running: true,
+    touring: true,
+    duration: 0,
+  });
+
+  useEffect(() => {
+    const controller = mountScene(paper.current!, setPlayback);
+    scene.current = controller;
+    function selectByNumber(event: globalThis.KeyboardEvent) {
+      if (
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.shiftKey ||
+        event.isComposing
+      )
+        return;
+      if (/^[1-3]$/.test(event.key)) controller.choose(Number(event.key) - 1);
+    }
+    document.addEventListener("keydown", selectByNumber);
+    return () => {
+      document.removeEventListener("keydown", selectByNumber);
+      controller.dispose();
+      scene.current = null;
+    };
+  }, []);
+
+  function selectByArrow(event: KeyboardEvent<HTMLDivElement>) {
+    if (
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      event.shiftKey ||
+      event.nativeEvent.isComposing
+    )
+      return;
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const offset = event.key === "ArrowLeft" ? -1 : 1;
+    const index = (chosen + offset + worlds.length) % worlds.length;
+    event.currentTarget
+      .querySelectorAll("button")
+      [index].focus({ preventScroll: true });
+    scene.current?.choose(index);
+  }
+
+  const world = worlds[chosen];
+  return (
+    <>
+      <section
+        id="moon"
+        className="relative isolate overflow-hidden"
+        data-world={world.id}
+        style={
+          {
+            "--ground": world.ground,
+            "--duration": duration + "ms",
+          } as CSSProperties
+        }
+        aria-label="Eric Tsai"
+      >
+        {children}
+        <button
+          className="painting absolute inset-0 -z-10 size-full select-none overflow-hidden"
+          aria-label="Switch worlds with Enter, or tap water for ripples and mist to part it"
+          onClick={(event) => scene.current?.tap(event)}
+        >
+          {Object.entries(sprites).map(([name, src]) => (
+            <img key={name} data-sprite={name} hidden src={src} alt="" />
+          ))}
+          <span
+            ref={paper}
+            className="paper pointer-events-none absolute top-0 h-full aspect-[1670/941]"
+          >
+            {worlds.map(({ id, src }, index) => (
+              <img
+                key={id}
+                hidden={index !== 0}
+                src={src}
+                alt=""
+                draggable={false}
+              />
+            ))}
+            <canvas
+              id="pigment"
+              hidden
+              width="1670"
+              height="941"
+              aria-hidden="true"
+            />
+            <canvas id="air" width="1560" height="878" aria-hidden="true" />
+          </span>
+        </button>
+      </section>
+      <div className="tools mx-auto flex max-w-[900px] items-center">
+        <div
+          className="worlds flex flex-1 items-center"
+          role="group"
+          aria-label="Choose a scene"
+          onKeyDown={selectByArrow}
+        >
+          {worlds.map(({ id, title, src }, index) => (
+            <button
+              key={id}
+              className="relative isolate flex flex-1 items-center overflow-hidden whitespace-nowrap text-white"
+              aria-pressed={chosen === index}
+              onClick={() => scene.current?.choose(index)}
+            >
+              <img
+                className="absolute inset-0 -z-20 size-full object-cover"
+                src={src}
+                draggable={false}
+                alt=""
+              />
+              {title}
+            </button>
+          ))}
+        </div>
+        <button
+          id="cycle"
+          className="relative flex items-center justify-center"
+          aria-label="Automatically switch scenes"
+          aria-pressed={touring}
+          title="Automatically switch scenes"
+          onClick={() => scene.current?.toggleTour()}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m15 2 4 4-4 4M19 6H7a4 4 0 0 0-4 4v3m6 9-4-4 4-4M5 18h12a4 4 0 0 0 4-4v-3" />
+          </svg>
+          <span>Auto</span>
+        </button>
+        <button
+          id="motion"
+          className="flex items-center justify-center"
+          aria-label={running ? "Pause animation" : "Play animation"}
+          onClick={() => scene.current?.toggleMotion()}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d={running ? "M8 5v14M16 5v14" : "M7 4l12 8-12 8Z"} />
+          </svg>
+          <span>{running ? "Pause" : "Play"}</span>
+        </button>
+      </div>
+    </>
+  );
+}
