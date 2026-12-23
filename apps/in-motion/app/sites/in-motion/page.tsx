@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import Home from "./home";
-import { htmlProjects } from "./works";
+import Home from "../../(in-motion)/home";
 
 export const metadata: Metadata = {
   title: "Eric Tsai · A Journey Through Three Worlds",
@@ -9,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <Home works={htmlProjects("public/works")} />;
+  return <Home />;
 }

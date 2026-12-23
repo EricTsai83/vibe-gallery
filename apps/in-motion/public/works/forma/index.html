@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Forma® — Objects in rotation</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="objects.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <svg viewBox="0 0 80 80" aria-hidden="true">
+        <path id="spoke" d="M37 35 32 1H48L43 35ZM37 45 32 79H48L43 45Z" />
+        <use href="#spoke" transform="rotate(36 40 40)" />
+        <use href="#spoke" transform="rotate(72 40 40)" />
+        <use href="#spoke" transform="rotate(108 40 40)" />
+        <use href="#spoke" transform="rotate(144 40 40)" />
+      </svg>
+      <nav>
+        <button id="work">Work</button><button id="studio">Studio</button>
+      </nav>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Forma<sup>®</sup></h1>
+        <p>A Swiss design studio<br />for ambitious brands.</p>
+        <button id="next">Next object <span>→</span></button>
+      </div>
+      <canvas
+        width="1200"
+        height="1200"
+        aria-label="Rotatable chrome sculpture"
+        role="img"
+      ></canvas>
+    </main>
+    <footer>
+      <span aria-live="polite" id="caption">01 / 03 &nbsp; Loop</span>
+      <div class="swatches" aria-label="Background color" role="group">
+        <button
+          style="--color: #ff400a"
+          aria-label="Vermilion"
+          aria-pressed="true"
+        ></button>
+        <button
+          style="--color: #d6fc3e"
+          aria-label="Citron"
+          aria-pressed="false"
+        ></button>
+        <button
+          style="--color: #ae9aff"
+          aria-label="Iris"
+          aria-pressed="false"
+        ></button>
+      </div>
+      <button id="turn">Rotate ↻</button>
+    </footer>
+    <dialog>
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <h2>Forma®</h2>
+      <p>Form studies, Zürich</p>
+      <p>
+        Three experiments with a single strand of chrome. Turn the object,
+        change its backdrop, or choose another shape to see how its reflections
+        shift.
+      </p>
+    </dialog>
+  </body>
+</html>

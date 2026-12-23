@@ -1,0 +1,282 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  --paper: #ff400a;
+  margin: 0;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: #080706;
+  font:
+    600 clamp(15px, 1.5vw, 24px) / 1.1 "Helvetica Neue",
+    Arial,
+    sans-serif;
+  overflow-x: hidden;
+}
+header,
+footer,
+nav,
+.swatches {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3vw;
+}
+header,
+footer {
+  padding: 2.5vw 4vw;
+  z-index: 1;
+}
+header {
+  padding-right: max(84px, 7vw);
+}
+header svg {
+  width: clamp(44px, 5.8vw, 100px);
+}
+button {
+  background: none;
+  border: none;
+  padding: 8px 0;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  letter-spacing: -0.04em;
+}
+nav button,
+#turn {
+  background: var(--paper);
+  padding: 6px;
+  border-radius: 6px;
+}
+nav button:hover,
+#turn:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+main {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-height: 42vw;
+}
+.intro {
+  position: relative;
+  padding: 2vw 0 7vw 4vw;
+  pointer-events: none;
+  z-index: 1;
+}
+h1 {
+  font-size: 17vw;
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.078em;
+  margin: 0 0 0 -0.06em;
+}
+sup {
+  font-size: 0.3em;
+  vertical-align: top;
+  line-height: 1.4;
+  letter-spacing: normal;
+  margin-left: 0.1em;
+}
+p {
+  font-size: clamp(22px, 2.9vw, 56px);
+  font-weight: 500;
+  letter-spacing: -0.055em;
+  line-height: 1.04;
+  margin: 1.4em 0;
+}
+#next {
+  border: 2px solid;
+  padding: 0.86em 1.25em;
+  display: flex;
+  align-items: center;
+  gap: 1.4em;
+  pointer-events: auto;
+}
+#next span {
+  font-size: 1.7em;
+  line-height: 0;
+}
+#next:hover {
+  background: black;
+  color: var(--paper);
+  border-color: black;
+}
+canvas {
+  position: absolute;
+  right: -12vw;
+  top: 52%;
+  transform: translateY(-50%);
+  width: 77vw;
+  cursor: grab;
+  touch-action: none;
+}
+canvas:active {
+  cursor: grabbing;
+}
+footer {
+  font-size: clamp(14px, 1.25vw, 20px);
+  letter-spacing: -0.025em;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+#turn {
+  justify-self: end;
+}
+.swatches {
+  gap: 12px;
+  background: #090909;
+  padding: 9px 12px;
+  border-radius: 40px;
+}
+.swatches button {
+  background: var(--color);
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+}
+.swatches [aria-pressed="true"] {
+  outline: 1.5px solid white;
+  outline-offset: 3px;
+}
+dialog {
+  width: min(88vw, 560px);
+  padding: 32px;
+  background: #111;
+  color: var(--paper);
+  border: 0;
+}
+dialog::backdrop {
+  background: #140a0566;
+}
+dialog button {
+  float: right;
+  font-size: 34px;
+  line-height: 1;
+  padding: 0;
+}
+dialog h2 {
+  font-size: 64px;
+  letter-spacing: -0.08em;
+  margin: 0;
+}
+dialog p {
+  font-size: 24px;
+  line-height: 1.15;
+  margin-bottom: 0;
+}
+@media (orientation: portrait) {
+  header,
+  footer {
+    padding-block: 18px;
+  }
+  nav {
+    gap: 20px;
+  }
+  main {
+    align-items: flex-start;
+    min-height: min(130vw, 100svh);
+    overflow: hidden;
+  }
+  .intro {
+    padding: 5vw 0 0 5vw;
+  }
+  h1 {
+    font-size: 27vw;
+  }
+  p {
+    margin: 6vw 0;
+    font-size: min(5.6vw, 3vh);
+  }
+  canvas {
+    width: 117vw;
+    right: -24vw;
+    top: auto;
+    bottom: -20vw;
+    transform: none;
+  }
+  footer {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .swatches {
+    gap: 9px;
+    padding: 8px 10px;
+  }
+  .swatches button {
+    width: 18px;
+    height: 18px;
+  }
+  #next {
+    padding: 10px 14px;
+    gap: 9px;
+    font-size: 13px;
+  }
+}
+@media (orientation: landscape) {
+  body {
+    height: 100svh;
+    overflow: hidden;
+  }
+  main {
+    min-height: 0;
+  }
+  header,
+  footer {
+    padding-block: min(2.5vw, 4svh);
+  }
+  .intro {
+    padding-block: 0 3vh;
+  }
+  canvas {
+    width: min(70vw, 108vh);
+    right: max(-13vw, calc(19vw - 54vh));
+    top: 65%;
+  }
+  h1 {
+    font-size: min(16vw, 25vh);
+  }
+}
+@media (orientation: portrait) and (min-aspect-ratio: 2/3) {
+  main {
+    min-height: 100vw;
+  }
+  .intro {
+    padding-top: 0;
+  }
+  h1 {
+    font-size: 22vw;
+  }
+  canvas {
+    width: 88vw;
+    right: -23vw;
+    bottom: -7vw;
+  }
+  p {
+    margin: 4vw 0;
+  }
+  #next {
+    background: var(--paper);
+  }
+}
+@media (max-height: 420px) and (orientation: landscape) {
+  header,
+  footer {
+    padding-block: 6px;
+  }
+  p {
+    margin: 12px 0;
+    font-size: 18px;
+  }
+  #next {
+    padding: 8px 12px;
+  }
+  header svg {
+    width: 34px;
+  }
+}

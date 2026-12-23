@@ -27,7 +27,7 @@ const script = outputFiles[0].text.replace(
   /\/in-motion\/[-\w]+\.webp/g,
   (path) => "data:image/webp;base64," + readFileSync("out" + path, "base64"),
 );
-const html = readFileSync("out/index.html", "utf8");
+const html = readFileSync("out/sites/in-motion/index.html", "utf8");
 const stylesheets = [...html.matchAll(/<link [^>]*href="(\/[^"]+\.css)"/g)];
 const styles = stylesheets
   .map(([, path]) => "out" + path)

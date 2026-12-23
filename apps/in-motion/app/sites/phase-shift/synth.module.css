@@ -1,0 +1,160 @@
+@font-face {
+  font-family: Phase;
+  src: url("@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2");
+  font-weight: 100 900;
+}
+.synth {
+  min-height: 100svh;
+  box-sizing: border-box;
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  font:
+    500 16px Phase,
+    sans-serif;
+  color: white;
+  background: radial-gradient(ellipse at 25% 49%, #082038, transparent 45%),
+    radial-gradient(ellipse at 80% 41%, #240d3d, transparent 45%), #040509;
+  padding: 24px 4vw 32px;
+}
+.synth canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  z-index: -1;
+  mask-image: linear-gradient(transparent, #000 18%, #000 77%, transparent 98%);
+}
+.synth :where(header, footer, strong, button, label, header div) {
+  display: flex;
+  align-items: center;
+}
+.synth :is(header, footer) {
+  justify-content: space-between;
+  gap: 16px;
+}
+.synth header {
+  padding-right: 55px;
+}
+.synth strong {
+  gap: 12px;
+  font-size: clamp(20px, 2.4vw, 33px);
+  letter-spacing: -0.05em;
+}
+.synth strong svg {
+  width: 1.55em;
+  height: 1.55em;
+}
+.synth button {
+  cursor: pointer;
+  color: inherit;
+  justify-content: center;
+  background: none;
+  border: 0;
+  padding: 10px;
+  font: inherit;
+}
+.synth header div {
+  gap: 1.5vw;
+}
+.synth header button {
+  opacity: 0.65;
+  border-bottom: 2px solid transparent;
+}
+.synth header button:hover,
+.synth button[aria-pressed="true"] {
+  opacity: 1;
+  border-color: #67ecff;
+}
+.synth section {
+  text-align: center;
+  margin: 50px 0;
+  text-shadow: 0 2px 40px #0009;
+}
+.synth h1 {
+  font-size: clamp(54px, 10.6vw, 210px);
+  letter-spacing: -0.07em;
+  line-height: 1;
+  margin: 0;
+  font-weight: 600;
+}
+.synth p {
+  font-size: clamp(10px, 1.39vw, 22px);
+  text-transform: uppercase;
+  letter-spacing: 0.41em;
+  margin: 1.3em 0 2.4em;
+}
+.synth .play {
+  width: clamp(64px, 6.4vw, 98px);
+  aspect-ratio: 1;
+  border: 2px solid white;
+  border-radius: 50%;
+  margin: auto;
+  backdrop-filter: blur(8px);
+  background: #08082266;
+}
+.synth .play:hover {
+  color: black;
+  background: white;
+}
+.play svg {
+  fill: currentColor;
+  width: 42%;
+  height: auto;
+}
+.synth label {
+  gap: 1em;
+  font-size: clamp(12px, 1.2vw, 18px);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.synth output {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.76;
+}
+.synth input {
+  accent-color: white;
+  cursor: pointer;
+  width: 14vw;
+  height: 28px;
+}
+@media (max-width: 760px) {
+  .synth {
+    padding: 14px 6vw 24px;
+  }
+  .synth header {
+    display: grid;
+    gap: 8px;
+  }
+  .synth header button {
+    padding: 8px 14px 6px 0;
+    font-size: 14px;
+  }
+  .synth footer {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+  }
+  .synth footer button {
+    grid-column: 2;
+    grid-row: 1/4;
+  }
+  .synth label {
+    display: grid;
+    grid-template-columns: 4em 3.2em 1fr;
+    gap: 0.5em;
+  }
+  .synth input {
+    width: 100%;
+    min-width: 0;
+  }
+  .synth h1 {
+    font-size: 16vw;
+  }
+  .synth p {
+    letter-spacing: 0.24em;
+  }
+}

@@ -1,53 +1,57 @@
 # Vibe Gallery
 
-An interactive gallery built with Next.js App Router, React, TypeScript and Tailwind CSS. The Next.js app lives in the existing [In Motion workspace](apps/in-motion).
+A Next.js App Router gallery with independent, full-page works. Search titles, tags and categories with **⌘K** or **Ctrl+K**. The dashboard remembers saved sites, layout and sample visibility in your browser. Turn off **Sample sites** to hide the nine preview-only cards.
 
-## Run locally
+- `/sites/in-motion/` is a React portfolio with three Canvas worlds. Use 1–3 to stay in a scene and Auto to resume touring.
+- `/sites/phase-shift/` is a React synthesizer. Press Play to start audio and adjust the rate, depth and mix.
+- `/sites/forma/` runs a standalone HTML work. Drag the sculpture or change the object and background.
+- `/compare/` pairs two live works. The URL records the selection, so a comparison can be shared.
 
-Use Node.js 26 and npm. Run these commands from the repository root.
+## Develop and test
 
-```sh
-npm ci
-npm run dev
-```
-
-Open [localhost:3000](http://localhost:3000). Run `npm run lint`, `npm run typecheck` and `npm test` to check the code.
-
-## In Motion
-
-The homepage follows a traveler through three worlds. Paddle across a moonlit lake in **Ink Wash**, run through the city in **Tech**, and feed a white stag in **Fantasy**.
-
-Use **1**, **2** and **3** to stay in a scene. Choose **Auto** to resume the tour. Tap the lake to make ripples or the mist to part it. Visitors who prefer reduced motion start with the animation paused.
-
-## Build and preview
+Use Node.js 26 and npm at the repository root. Run `npm ci`, then `npm run dev` and open [localhost:3000](http://localhost:3000). The application lives in [apps/in-motion](apps/in-motion).
 
 ```sh
+npm run lint
+npm run typecheck
+npm test
 npm run build
-npm run preview
+npx playwright install chromium webkit
+npm run test:e2e
 ```
 
-- Deploy `apps/in-motion/out/` at the root of a static host. The preview command serves this directory.
-- Open `apps/in-motion/dist/index.html` directly for an offline copy of In Motion. The build bundles the same React page with its artwork, animation, styles, fonts and font licenses. External links need a connection.
+Playwright starts a local preview of the built site. Set `GALLERY_URL` to run against an existing deployment. For manual checks, run `npm run preview`.
 
-To publish from the repository root using the Vercel CLI, run `npm run build` followed by `vercel deploy apps/in-motion/out --project vibe-gallery --prod`. Only the static export is deployed.
+## Add a work
 
-To build this workspace alone, run `npm run build --workspace @vibe-gallery/in-motion`.
+Use a unique slug for each page. The gallery, switcher and comparison tool read the same [catalog](apps/in-motion/app/catalog.ts). The dashboard only loads thumbnail images until someone opens a work.
 
-## Add a plain HTML work
+### React and Next.js
 
-Place a reviewed, static work in [public/works](apps/in-motion/public/works). Choose either layout.
+Create `apps/in-motion/app/sites/<slug>/page.tsx` and add the page to `nativeSites` in the catalog. Keep the page's fonts, client components and CSS Modules beside it. Clean up animation frames, media and listeners when leaving a page. The [shared layout](apps/in-motion/app/sites/layout.tsx) supplies the collapsible navigation.
 
-- For a self-contained file, use `works/Star Map.html`.
-- For a project with assets, use `works/Star Map/index.html` alongside its CSS, scripts, images and audio. Use relative paths such as `./style.css` or `./images/moon.webp`.
+### Plain HTML and Vite
 
-The homepage lists each entry by its file or folder name after the four featured links in **Selected work**. Use the previous arrow from the first item to reach the last one. The full-page link opens the original work with its own styles and scripts. No React or Tailwind conversion is required.
+Put a single HTML file or a folder containing `index.html` under [public/works](apps/in-motion/public/works). Keep relative asset paths such as `./images/moon.webp`. For Vite, run `npx vite build --base=./` in the standalone project and copy the **contents** of its build output into `public/works/<name>/`. If the project uses client-side routing, use hash routes or configure the router for its deployment path.
 
-Run `npm run build` and `npm run preview` to check the gallery, then redeploy the contents of `apps/in-motion/out/`. Preserve explicit HTML URLs so nested assets resolve correctly. The single-file offline edition only includes In Motion and its external featured links.
+The build discovers both formats and generates a gallery page around the original document. The iframe separates styles and scripts. Only publish reviewed code. Files in `public/` are public and run on the gallery's origin. Keep credentials and untrusted uploads outside this directory.
 
-Everything under `public/` is published. Review AI-generated code and third-party scripts before adding them. They run on the gallery's origin. Keep secrets, private files and untrusted submissions outside this directory.
+For a readable URL, thumbnail or custom category, add an entry to [work-details.json](apps/in-motion/app/work-details.json) keyed by the original URL. Encode special characters in that key. A folder uses `/works/<name>/index.html`.
 
-## Add a Next.js page
+```json
+{
+  "/works/Star%20Map.html": {
+    "slug": "star-map",
+    "name": "Star Map",
+    "category": "Experimental",
+    "cover": "/gallery/star-map.webp",
+    "keywords": "astronomy stars 星空"
+  }
+}
+```
 
-Create `apps/in-motion/app/<slug>/page.tsx` for a new URL. The `(in-motion)` route group keeps the current artwork at `/`. Put each page's media in `public/<slug>/` and keep its styles and interactive components next to its page. Import page-specific animation code there so it stays out of the shared layout.
+Restart the dev server after adding files and rebuild before publishing. Check the work at `/sites/star-map/`.
 
-Use Server Components for static content and client components for browser interactions. In Motion uses Tailwind for layout, scoped CSS for scene transitions and responsive masks, and Canvas for frame-by-frame drawing. Its offline build only includes the homepage.
+## Deploy
+
+Run `npm run build`, then `vercel deploy apps/in-motion/out --project vibe-gallery --prod`. The static host must serve the export at the root and preserve relative asset URLs. The separate [offline edition](apps/in-motion/dist/index.html) bundles In Motion alone with its artwork, fonts and font licenses.

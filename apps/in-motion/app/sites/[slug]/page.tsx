@@ -1,0 +1,35 @@
+import { notFound } from "next/navigation";
+import { liveSites } from "../../live-sites";
+
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return liveSites()
+    .filter((site) => site.source)
+    .map((site) => ({
+      slug: site.href.split("/")[2],
+    }));
+}
+
+async function resolveSite({ params }: PageProps<"/sites/[slug]">) {
+  const { slug } = await params;
+  const site = liveSites().find((site) => site.href === `/sites/${slug}/`);
+  if (!site?.source) notFound();
+  return site;
+}
+
+export async function generateMetadata(props: PageProps<"/sites/[slug]">) {
+  return { title: (await resolveSite(props)).name + " · Vibe Gallery" };
+}
+
+export default async function StaticWork(props: PageProps<"/sites/[slug]">) {
+  const site = await resolveSite(props);
+  return (
+    <iframe
+      key={site.href}
+      src={site.source}
+      title={site.name}
+      style={{ display: "block", width: "100%", height: "100dvh", border: 0 }}
+    />
+  );
+}

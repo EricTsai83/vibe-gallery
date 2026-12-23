@@ -1,9 +1,8 @@
 import "./site.css";
 import Journey from "./journey";
 import SelectedWork from "./selected-work";
-import type { Project } from "./works";
 
-export default function Home({ works = [] }: { works?: Project[] }) {
+export default function Home() {
   return (
     <div className="in-motion">
       <main className="@container mx-auto w-full">
@@ -47,7 +46,7 @@ export default function Home({ works = [] }: { works?: Project[] }) {
               web apps and AI tools.
             </p>
           </div>
-          <SelectedWork works={works} />
+          <SelectedWork />
         </Journey>
       </main>
     </div>

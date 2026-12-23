@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { Project } from "./works";
 
-const featured: Project[] = [
+const projects = [
   [
     "estack",
     "Skills for coding agents",
@@ -14,8 +13,7 @@ const featured: Project[] = [
   ["ericts/ui", "Components in motion", "https://ui.ericts.com"],
 ];
 
-export default function SelectedWork({ works }: { works: Project[] }) {
-  const projects = [...featured, ...works];
+export default function SelectedWork() {
   const [index, setIndex] = useState(0);
   const [name, description, href] = projects[index];
   const count = projects.length;
