@@ -6,7 +6,7 @@ import {
   matches,
   samples,
   siteId,
-} from "../apps/in-motion/app/catalog.ts";
+} from "../apps/gallery/app/catalog.ts";
 
 test("samples are isolated from live sites and have local preview images", () => {
   const sites = collection([["Forma", "HTML", "/works/Forma.html"]]);
@@ -22,7 +22,7 @@ test("samples are isolated from live sites and have local preview images", () =>
     if (cover)
       assert.ok(
         existsSync(
-          new URL("../apps/in-motion/public" + cover, import.meta.url),
+          new URL("../apps/gallery/public" + cover, import.meta.url),
         ),
         cover,
       );

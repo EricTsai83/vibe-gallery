@@ -5,15 +5,15 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  // Override default ignores of eslint-config-next.
+  { settings: { next: { rootDir: "apps/gallery/" } } },
   globalIgnores([
     // Default ignores of eslint-config-next:
-    ".next/**",
-    "public/**",
-    "out/**",
-    "build/**",
-    "dist/**",
-    "next-env.d.ts",
+    "**/.next/**",
+    "**/public/**",
+    "**/out/**",
+    "**/build/**",
+    "**/dist/**",
+    "**/next-env.d.ts",
   ]),
 ]);
 

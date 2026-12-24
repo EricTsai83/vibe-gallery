@@ -9,52 +9,67 @@ A Next.js App Router gallery with independent, full-page works. Search titles, t
 
 ## Develop and test
 
-Use Node.js 26 and npm at the repository root. Run `npm ci`, then `npm run dev` and open [localhost:3000](http://localhost:3000). The application lives in [apps/in-motion](apps/in-motion).
+Use Node.js 26 and pnpm 10.33.4 from the repository root. Run `pnpm install --frozen-lockfile`, then `pnpm dev` and open [localhost:3000](http://localhost:3000).
+
+The [Next.js gallery](apps/gallery) and [works](sites) share a pnpm workspace. Turborepo follows the gallery's workspace dependencies and builds the works in parallel. Next.js then renders the gallery and all work routes into one static export. React works share the gallery runtime. Standalone documents run in iframes.
+
+- Run `pnpm build` from the root for a complete release. Each selected workspace runs its uncached clean task before building or restoring cached files. Four clean tasks still run when all four builds hit the cache.
+- Inspect the build graph with `pnpm exec turbo run build --filter=@vibe-gallery/gallery --dry`. For local debugging of one work, use `pnpm exec turbo run build --filter=@static/forma`.
+- Changing a work invalidates its build and the final gallery export. Other work builds can reuse the cache. A fresh runner without a restored cache builds everything. No remote cache credentials are required.
+- In development the React packages use their TypeScript sources. Restart `pnpm dev` after editing standalone works or In Motion's public assets to refresh their staged copies.
 
 ```sh
-npm run lint
-npm run typecheck
-npm test
-npm run build
-npx playwright install chromium webkit
-npm run test:e2e
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm exec playwright install chromium webkit
+pnpm test:e2e
 ```
 
-Playwright starts a local preview of the built site. Set `GALLERY_URL` to run against an existing deployment. For manual checks, run `npm run preview`.
+Playwright starts a local preview of the built site. Set `GALLERY_URL` to run against an existing deployment. For manual checks, run `pnpm preview`.
 
 ## Gallery UI
 
 The gallery pairs Golden Crane artwork with the D4 SVG wordmark. Open **Appearance** with the sun or moon at the right end of the toolbar to choose Light, Dark or System. The browser remembers the color mode for the dashboard, previews and comparison view. Each work keeps its own colors.
 
-The dashboard, comparison page and switcher use Tailwind CSS v4 and shadcn/ui with Base UI (`base-nova`). Install components from `apps/in-motion` with the official CLI, for example `npx shadcn add tooltip`. Keep the CLI files in `components/ui` unchanged. Apply local styles with `className` and theme variables in [gallery.css](apps/in-motion/app/gallery.css).
+The dashboard, comparison page and switcher use Tailwind CSS v4 and shadcn/ui with Base UI (`base-nova`). Install components from `apps/gallery` with the official CLI, for example `pnpm exec shadcn add tooltip`. Keep the CLI files in `components/ui` unchanged. Apply local styles with `className` and theme variables in [gallery.css](apps/gallery/app/gallery.css).
 
 Use `.gallery-ui` on gallery containers and portaled content such as dialogs. The gallery skips global Tailwind Preflight so each work keeps its own browser defaults.
 
 ### Fonts
 
-[RootLayout](apps/in-motion/app/layout.tsx) loads the variable families through `next/font/google`. Use `var(--font-dm-sans)` for interface text and `var(--font-newsreader)` for editorial text. Newsreader includes true italics. Reuse these variables in new works and check `next/font` before adding a font dependency.
+[RootLayout](apps/gallery/app/layout.tsx) loads the variable families through `next/font/google`. Use `var(--font-dm-sans)` for interface text and `var(--font-newsreader)` for editorial text. Newsreader includes true italics. Reuse these variables in new works and check `next/font` before adding a font dependency.
 
-A clean build needs access to Google Fonts. Visitors load the fonts from the site itself. [Font notices](apps/in-motion/public/font-licenses.txt) ship with the export. The offline In Motion page embeds the same exported font files.
+A clean build needs access to Google Fonts. Visitors load the fonts from the site itself. [Font notices](apps/gallery/public/font-licenses.txt) ship with the export. The offline In Motion page embeds the same exported font files.
 
-Forma runs in a separate HTML document. The build embeds DM Sans into its exported stylesheet. Opening the original HTML directly or through `next dev` uses the local font stack. Use `npm run preview` after building to check the exported version.
+Forma runs in a separate HTML document. The build embeds DM Sans into its exported stylesheet. Opening the original HTML directly or through `next dev` uses the local font stack. Use `pnpm preview` after building to check the exported version.
 
 ## Add a work
 
-Use a unique slug for each page. The gallery, switcher and comparison tool read the same [catalog](apps/in-motion/app/catalog.ts). The dashboard only loads thumbnail images until someone opens a work.
+Use a unique slug for each page. The gallery, switcher and comparison tool read the same [catalog](apps/gallery/app/catalog.ts). The dashboard only loads thumbnail images until someone opens a work.
 
 For the collection label, set an optional stable `accession` such as `VG-004` and a one-sentence `caption`. Use `S-` for sample numbers. Captions appear in list view. A live entry with a `reading` gets a book icon that opens the curatorial note. Clicking its cover still goes directly to the work. In a note or sample preview, use the previous and next buttons or the left and right arrow keys to browse the current results. Escape returns focus to the entry that opened the viewer.
 
 ### React and Next.js
 
-Create `apps/in-motion/app/sites/<slug>/page.tsx` and add the page to `nativeSites` in the catalog. Keep the page's fonts, client components and CSS Modules beside it. Clean up animation frames, media and listeners when leaving a page. The [shared layout](apps/in-motion/app/sites/layout.tsx) supplies the collapsible navigation.
+Use [Phase Shift](sites/phase-shift) as a template for a React workspace under `sites/<slug>`. Add the package to the [gallery dependencies](apps/gallery/package.json) with `workspace:*` and run `pnpm install`. Import its component in `apps/gallery/app/sites/<slug>/page.tsx` and add the route to `nativeSites` in the catalog. For Tailwind utilities, include the work's source path in [gallery.css](apps/gallery/app/gallery.css). Disable prefetch on links to works. Clean up animation frames, media and listeners when leaving a page. The [shared layout](apps/gallery/app/sites/layout.tsx) supplies the collapsible navigation.
 
 ### Plain HTML and Vite
 
-Put a single HTML file or a folder containing `index.html` under [public/works](apps/in-motion/public/works). Keep relative asset paths such as `./images/moon.webp`. For Vite, run `npx vite build --base=./` in the standalone project and copy the **contents** of its build output into `public/works/<name>/`. If the project uses client-side routing, use hash routes or configure the router for its deployment path.
+For plain HTML, put a file or a directory with an `index.html` under [apps/gallery/works](apps/gallery/works). Use relative URLs such as `./images/moon.webp`.
+
+For a separate build, follow [Forma](sites/forma). Create a private workspace at `sites/<name>` named `@static/<name>` with a build script producing `dist/index.html` and its assets. Include the same `clean` script as Forma so Turbo can remove obsolete files before restoring a cached build. For Vite, use `vite build --base=./`. Use hash routing or configure client-side routes for the deployment path. Register the workspace from the repository root.
+
+```sh
+pnpm --filter @vibe-gallery/gallery add '@static/<name>@workspace:*'
+```
+
+The [staging script](apps/gallery/stage-works.mjs) copies each declared static package to `/works/<name>/`. The directories `apps/gallery/public/works` and `apps/gallery/public/in-motion` are generated. Staging skips dotfiles and checks existing files against `apps/gallery/.staged-files.json`. If it reports manual changes, move the files to their source directories before retrying. If the record is missing, move the generated directories aside and review their contents before discarding them. Store original files in the source folders above or [In Motion's public directory](sites/in-motion/public).
 
 The build discovers both formats and generates a gallery page around the original document. The iframe separates styles and scripts. Only publish reviewed code. Files in `public/` are public and run on the gallery's origin. Keep credentials and untrusted uploads outside this directory.
 
-For a readable URL, thumbnail or custom category, add an entry to [work-details.json](apps/in-motion/app/work-details.json) keyed by the original URL. Encode special characters in that key. A folder uses `/works/<name>/index.html`.
+For a readable URL, thumbnail or custom category, add an entry to [work-details.json](apps/gallery/app/work-details.json) keyed by the original URL. Encode special characters in that key. A folder uses `/works/<name>/index.html`.
 
 ```json
 {
@@ -72,4 +87,4 @@ Restart the dev server after adding files and rebuild before publishing. Check t
 
 ## Deploy
 
-Run `npm run build`, then `vercel deploy apps/in-motion/out --project vibe-gallery --prod`. The static host must serve the export at the root and preserve relative asset URLs. The separate [offline edition](apps/in-motion/dist/index.html) bundles In Motion alone with its artwork, fonts and font licenses.
+Use one Vercel project with the repository root as its Root Directory. [vercel.json](vercel.json) runs `pnpm build` and publishes only `apps/gallery/out`. The project uses the static preset with no SSR, ISR or Vercel Microfrontends. Keep the pnpm lockfile in version control for package manager detection. The static host must serve the export at the root and preserve relative asset URLs. The separate [offline edition](apps/gallery/dist/index.html) bundles In Motion alone with its artwork, fonts and font licenses.

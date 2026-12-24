@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Home from "../../(in-motion)/home";
+import Home from "@vibe-gallery/in-motion";
 
 export const metadata: Metadata = {
   title: "Eric Tsai · A Journey Through Three Worlds",

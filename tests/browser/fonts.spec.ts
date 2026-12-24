@@ -49,7 +49,7 @@ test("In Motion embeds both families and real italics in its offline file", asyn
   test.skip(!!process.env.GALLERY_URL, "The offline file is built locally.");
   await page.route(/^https?:/, (route) => route.abort());
   await page.goto(
-    pathToFileURL(resolve("apps/in-motion/dist/index.html")).href,
+    pathToFileURL(resolve("apps/gallery/dist/index.html")).href,
   );
   const titles = page.locator(".night-copy h1 span");
   await expectFace(titles.nth(0), "Newsreader");

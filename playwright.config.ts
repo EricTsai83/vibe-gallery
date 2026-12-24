@@ -22,7 +22,7 @@ export default defineConfig({
   webServer: process.env.GALLERY_URL
     ? undefined
     : {
-        command: "npm run preview -- --listen tcp://127.0.0.1:43912",
+        command: "pnpm preview --listen tcp://127.0.0.1:43912",
         url: baseURL,
       },
 });

@@ -1,14 +1,14 @@
 {
-  "name": "@vibe-gallery/in-motion",
+  "name": "@vibe-gallery/gallery",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build && node standalone.mjs",
-    "lint": "eslint",
+    "dev": "node stage-works.mjs && next dev",
+    "build": "node stage-works.mjs && next build && node standalone.mjs",
     "preview": "serve out --no-clipboard --config ../serve.json",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "clean": "node ../../scripts/clean-outputs.mjs"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
@@ -16,22 +16,22 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "esbuild": "^0.28.2",
-    "eslint": "^10",
-    "eslint-config-next": "16.5.3",
     "serve": "^14.2.4",
-    "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "tailwindcss": "4.3.3"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
-    "lucide-react": "^1.96.0",
+    "lucide-react": "catalog:",
     "next": "16.5.3",
     "next-themes": "^0.4.6",
-    "react": "19.3.1",
+    "react": "catalog:",
     "react-dom": "19.3.1",
     "shadcn": "^4.24.1",
-    "tw-animate-css": "^1.5.0"
+    "tw-animate-css": "^1.5.0",
+    "@vibe-gallery/in-motion": "workspace:*",
+    "@vibe-gallery/phase-shift": "workspace:*",
+    "@static/forma": "workspace:*"
   }
 }
