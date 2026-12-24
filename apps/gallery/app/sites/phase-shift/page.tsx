@@ -1,4 +1,4 @@
-import Synth from "./synth";
+import Synth from "@vibe-gallery/phase-shift";
 
 export const metadata = { title: "Phase Shift · Vibe Gallery" };
 

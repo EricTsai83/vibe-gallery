@@ -12,3 +12,8 @@ next-env.d.ts
 !.env.example
 test-results/
 playwright-report/
+.turbo/
+apps/gallery/public/works/
+apps/gallery/public/in-motion/
+apps/gallery/.staged-files.json
+apps/gallery/.stage-*/

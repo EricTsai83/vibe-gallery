@@ -2,19 +2,21 @@
   "name": "vibe-gallery",
   "private": true,
   "type": "module",
-  "workspaces": [
-    "apps/*"
-  ],
   "scripts": {
-    "dev": "npm run dev --workspace @vibe-gallery/in-motion --",
-    "build": "npm run build --workspaces --if-present",
-    "preview": "npm run preview --workspace @vibe-gallery/in-motion --",
-    "lint": "npm run lint --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "dev": "turbo run dev --filter=@vibe-gallery/gallery",
+    "build": "turbo run build --filter=@vibe-gallery/gallery",
+    "preview": "pnpm --filter @vibe-gallery/gallery preview",
+    "lint": "eslint apps/gallery sites/*/src",
+    "typecheck": "turbo run typecheck",
     "test": "node --test tests/*.test.mjs",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "1.61.1"
-  }
+    "@playwright/test": "1.61.1",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "typescript": "^5",
+    "turbo": "2.11.17"
+  },
+  "packageManager": "pnpm@10.33.4"
 }

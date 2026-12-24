@@ -6,6 +6,7 @@
 @import "shadcn/tailwind.css";
 
 @source "../components/ui";
+@source "../../../sites/in-motion/src";
 
 @custom-variant compact-dock {
   @media (max-width: 760px), (max-height: 450px) {

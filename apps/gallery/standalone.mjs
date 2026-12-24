@@ -8,7 +8,7 @@ const { outputFiles } = await build({
   stdin: {
     contents: `
       import { createRoot } from "react-dom/client";
-      import Home from "./app/(in-motion)/home";
+      import Home from "@vibe-gallery/in-motion";
       createRoot(document.body).render(<Home />);
     `,
     resolveDir: process.cwd(),

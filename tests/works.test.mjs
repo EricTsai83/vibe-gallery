@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { htmlProjects } from "../apps/in-motion/app/works.ts";
+import { htmlProjects } from "../apps/gallery/app/works.ts";
 
 test("discover standalone HTML and folder entries without listing assets", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "gallery-"));

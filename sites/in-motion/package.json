@@ -1,0 +1,22 @@
+{
+  "name": "@vibe-gallery/in-motion",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "types": "./src/home.tsx",
+    "development": "./src/home.tsx",
+    "default": "./dist/home.js"
+  },
+  "scripts": {
+    "build": "tsc && node ../copy-styles.mjs",
+    "typecheck": "tsc --noEmit",
+    "clean": "node ../../scripts/clean-outputs.mjs"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "react": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
+  }
+}

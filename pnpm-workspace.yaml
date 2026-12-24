@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - sites/*
+
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
+
+catalog:
+  react: 19.3.1
+  lucide-react: ^1.96.0
