@@ -2403,37 +2403,45 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
       }));
     });
     if (oar > 0 && stow < 1) {
-      const wet = clamp((bladeY - waterline) / 7);
-      const sxAtSurface = bottom[0] - (bladeY - waterline) * Math.tan(bladeAngle);
+      const wet = clamp(contact / 5);
+      const sxAtSurface = bottom[0] - contact * Math.tan(bladeAngle);
       fade(oar * wet * (1-stow), () =>
         local(x + sxAtSurface, y + waterline, -0.21, () => {
-          // Keep the broken glint at the blade. Only taps send out rings.
-          paint("M9 0 Q3 -1.6 -14 1 L-3 1.2 Z M-16 1 L-24 2 L-17 2.1 Z", "#d0f2ff9e");
-          for (let j = 0; j < 12; j++) {
-            const u = fract(lakeTime * 2.72 + j * 0.39);
+          // The blade pushes a low fan of foam astern. Only taps send out rings.
+          const force = .72 + .28 * resistance;
+          c.scale(force, force * (.82 + .18 * wet));
+          c.save();
+          c.scale(1, .68 + .64 * noise(lakeTime * 8, 19));
+          paint("M12 0 Q2 -1 -5 -6 L-4 -3 Q-12 -8 -20 -7 Q-12 -5 -10 -1 L-20 -2 L-14 0 L-35 3 Q-13 5 12 0Z",
+            grad(-3, -6, -3, 4, "#dbf7ffcc", "#7cbde7ac", "#487ca400"));
+          c.restore();
+          paint("M10 0 Q2 -2 -14 1 L-3 1.7 Z M-13 2 L-32 3 L-20 3.7 Z", "#ecfaffdc");
+          for (let j = 0; j < 21; j++) {
+            const u = fract(lakeTime * (2.4 + noise(j, 9)) + j * .618);
+            const dx = (j % 5 ? -1 : 1) * (12 + 33 * noise(j, 6));
+            const height = 4 + 13 * noise(j, 3);
+            const size = (.7 + noise(j, 7)) * ramp(0, .12, u) * (1 - u ** 4);
             oval(
-              -u * 29 + sin(j * 42) * 7,
-              4 * u - 10 * sin(u * Math.PI) * noise(j, 3),
-              1.36 - u,
-              0.86 - u * 0.59,
-              "#d6ecffcc",
+              dx * u + 9 * sin(j * 42),
+              5 * u - 4 * height * u * (1 - u),
+              size * 1.48, size * .78,
+              j % 4 ? "#d6effff0" : "#ffebc5",
+              Math.atan2(5 + 4 * height * (2 * u - 1), dx),
             );
           }
         }),
       );
-      for (let j = 0; j < 5; j++) {
-        const u = (stroke - 0.506 - j * 0.026) / 0.12;
+      // The last beads peel off the raised blade and fall back into the lake.
+      for (let j = 0; j < 8; j++) {
+        const u = (stroke - .502 - j * .017) / (.09 + .04 * noise(j, 8));
         if (u >= 0 && u <= 1)
-          fade(oar * (1-stow) * (1 - u ** 4), () => {
-            const px = x + bottom[0] - u * (12 + j * 4);
-            const py = mix(y+bladeY,edgeX(px),u*u) - (3+j)*4*u*(1-u);
-            oval(
-              px, py,
-              1.03 - .4*u,
-              1.28 + .7*u,
-              "#fff4da",
-              0.1,
-            );
+          fade(oar * (1-stow) * ramp(0, .1, u) * (1 - u ** 4), () => {
+            const offset = 4 * sin(j * 4);
+            const px = x + bottom[0] + offset - u * (22 + 22 * noise(j, 2));
+            const tip = y + bladeY - offset * Math.tan(bladeAngle);
+            const py = mix(tip, edgeX(px), u * (.26 + .74 * u));
+            const size = .85 + .62 * noise(j, 4);
+            oval(px, py, size * (1 - .34*u), size * (1.14 + .82*u), "#fff4da", .25);
           });
       }
     }
