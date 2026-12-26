@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { trails } from "../../sites/little-planet/src/trails";
 
 async function open(page: Page, slug: string) {
@@ -412,67 +412,92 @@ test("Little Planet uses weather controls and switches the cottage lights", asyn
   );
 });
 
-test("Little Planet uses hidden targets, paired clues and weather on every trail", async ({
-  page,
-  browserName,
-}) => {
-  test.slow(
-    browserName === "webkit",
-    "Solving eight clues with weather changes and a retry can take over 30 seconds on Linux WebKit",
-  );
+async function startTrail(
+  page: Page,
+  activate: (button: Locator) => Promise<void>,
+) {
   const site = await open(page, "little-planet");
-  await site.getByRole("button", { name: "Play", exact: true }).click();
-  const clue = site.locator(".guide p");
-  const first = await clue.innerText();
-  const progress = site.getByRole("progressbar");
   const target = (name: string) =>
     site.getByRole("button", { name, exact: true });
+  await activate(target("Play"));
+  const clue = site.locator(".guide p");
+  const progress = site.getByRole("progressbar");
   const currentStep = async () => {
     const text = await clue.textContent();
-    return trails.flat().find((step) => step.clue === text)!;
+    const step = trails.flat().find((step) => step.clue === text);
+    if (!step) throw new Error(`Unknown clue "${text}"`);
+    return step;
   };
-  const setSky = async (name: string, on?: boolean) => {
+  const setSky = async (name: "night" | "rain", on?: boolean) => {
+    if (on === undefined) return;
     const toggle = target("Toggle " + name);
-    if (
-      on !== undefined &&
-      (await toggle.getAttribute("aria-pressed")) !== String(on)
-    ) {
-      await toggle.click();
+    if ((await toggle.getAttribute("aria-pressed")) !== String(on)) {
+      await activate(toggle);
       await expect(toggle).toHaveAttribute("aria-pressed", String(on));
     }
   };
   const solve = async () => {
     const step = await currentStep();
-    await setSky("night", step.sky.night);
-    await setSky("rain", step.sky.rain);
-    await target(step.place).click();
+    await test.step(`Solve the clue for ${step.place}`, async () => {
+      await setSky("night", step.sky.night);
+      await setSky("rain", step.sky.rain);
+      await activate(target(step.place));
+    });
   };
+  return { site, target, clue, progress, currentStep, setSky, solve };
+}
+
+test("Little Planet keeps targets hidden and restarts only the missed pair", async ({
+  page,
+  hasTouch,
+  browserName,
+}) => {
+  test.slow(
+    browserName === "webkit",
+    "WebKit waits for the island to settle between taps and weather changes",
+  );
+  const activate = (button: Locator) =>
+    hasTouch ? button.tap() : button.click();
+  const { site, target, progress, currentStep, setSky, solve } =
+    await startTrail(page, activate);
   const step = await currentStep();
-  await site.getByText("Show hint").click();
+  await activate(target("Show hint"));
   await expect(site.getByText(step.hint)).toBeVisible();
   await expect(
     site.locator(".marker, .place-name, .spot svg, .spot[data-highlight=true]"),
   ).toHaveCount(0);
-  await site.getByText("Hide hint").click();
+  await activate(target("Hide hint"));
   if (step.sky.night !== undefined) await setSky("night", !step.sky.night);
   else await setSky("rain", !step.sky.rain);
-  await target(step.place).click();
+  await activate(target(step.place));
   await expect(site.getByText(/Right place/)).toBeVisible();
   await expect(progress).toHaveAttribute("aria-valuenow", "0");
+
+  for (let i = 1; i <= 3; i++) {
+    await solve();
+    await expect(progress).toHaveAttribute("aria-valuenow", String(i));
+  }
+  const wrong = (await currentStep()).place === "Sheep" ? "Cottage" : "Sheep";
+  await activate(target(wrong));
+  await expect(progress).toHaveAttribute("aria-valuenow", "2");
+  await expect(site.getByText(/Wrong turn/)).toBeVisible();
+  await solve();
+  await expect(progress).toHaveAttribute("aria-valuenow", "3");
+});
+
+test("Little Planet supports all eight clues and replay by keyboard", async ({
+  page,
+}) => {
+  const { site, clue, progress, solve } = await startTrail(page, (button) =>
+    button.press("Enter"),
+  );
+  const first = await clue.innerText();
   for (let index = 0; index < 8; index++) {
     await expect(progress).toHaveAttribute("aria-valuenow", String(index));
-    if (index === 3) {
-      const wrong =
-        (await currentStep()).place === "Sheep" ? "Cottage" : "Sheep";
-      await target(wrong).click();
-      await expect(progress).toHaveAttribute("aria-valuenow", "2");
-      await expect(site.getByText(/Wrong turn/)).toBeVisible();
-      await solve();
-    }
     await solve();
   }
   await expect(site.getByText("All found!")).toBeVisible();
-  await site.getByText("Play again").click();
+  await site.getByRole("button", { name: "Play again" }).press("Enter");
   await expect(progress).toHaveAttribute("aria-valuenow", "0");
   await expect(clue).not.toHaveText(first);
 });
