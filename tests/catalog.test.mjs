@@ -39,9 +39,9 @@ test("samples are isolated from live sites and have local preview images", () =>
 
 test("combine words across title, category and tags, including Chinese", () => {
   const [site] = collection([]);
-  assert.ok(matches(site, "  PORTFOLIO   motion  動畫 "));
+  assert.ok(matches(site, "  ANIMATION   motion  白鹿 "));
   assert.ok(matches(site, "  "));
-  assert.equal(matches(site, "Eric commerce"), false);
+  assert.equal(matches(site, "Eric Tsai"), false);
   assert.equal(samples.filter((s) => matches(s, "電商")).length, 2);
 });
 test("HTML cards can supply a category, cover and search terms by URL", () => {
@@ -96,7 +96,7 @@ test("catalogue captions, notes and IDs can be found independently of display or
   assert.ok(matches(curated[1], "vg-002 depth"));
 });
 
-test("search includes runtime, test tools and the original portfolio name", () => {
+test("search includes runtime, test tools and the original work name", () => {
   const find = (query) =>
     live()
       .filter((site) => matches(site, query))

@@ -147,7 +147,7 @@ test("filter live work, save, and preview samples", async ({ page }) => {
   ).toHaveCount(0);
   await page
     .getByRole("combobox", { name: "Category" })
-    .selectOption("Portfolio");
+    .selectOption("Animation");
   await page.getByRole("searchbox").fill("動畫");
   await expect(page.locator("article")).toHaveCount(1);
   await page.getByRole("button", { name: "Save Between Worlds" }).click();
@@ -248,7 +248,7 @@ test("compact grid shows multiple rows of the collection on arrival", async ({
   await page.getByRole("button", { name: "List view" }).click();
   await expect(cards.first()).toContainText("VG-001");
   await expect(cards.first()).toContainText(
-    "A single boat crosses a path of moonlight.",
+    "Follow a trail of light from a moonlit lake to a forest.",
   );
 });
 
@@ -298,35 +298,39 @@ test("preview pages follow the filtered collection and reopen at the selected wo
 }) => {
   await page
     .getByRole("combobox", { name: "Category" })
-    .selectOption("Portfolio");
+    .selectOption("Experimental");
   const trigger = page.getByRole("button", {
-    name: "Preview Yuki Mori sample",
+    name: "Preview Little Planet sample",
   });
   await trigger.click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toHaveAccessibleName("Yuki Mori");
-  await expect(dialog).toContainText("2 / 3");
+  await expect(dialog).toHaveAccessibleName("Little Planet");
+  await expect(dialog).toContainText("3 / 3");
   await dialog.getByRole("button", { name: "Next work" }).click();
-  await expect(dialog).toHaveAccessibleName("Mae Lee");
+  await expect(dialog).toHaveAccessibleName("Phase Shift");
   await page.keyboard.press("ArrowRight");
-  await expect(dialog).toHaveAccessibleName("Between Worlds");
+  await expect(dialog).toHaveAccessibleName("Forma");
   await expect(
     dialog.getByRole("link", { name: "Visit site" }),
-  ).toHaveAttribute("href", "/sites/in-motion/");
+  ).toHaveAttribute("href", "/sites/forma/");
   await page.keyboard.press("ArrowLeft");
-  await expect(dialog).toHaveAccessibleName("Mae Lee");
-  await expect(dialog.getByRole("link")).toHaveCount(0);
+  await expect(dialog).toHaveAccessibleName("Phase Shift");
+  await expect(dialog.getByRole("link")).toHaveAttribute(
+    "href",
+    "/sites/phase-shift/",
+  );
   await dialog.getByRole("button", { name: "Previous work" }).click();
-  await expect(dialog).toHaveAccessibleName("Yuki Mori");
+  await expect(dialog).toHaveAccessibleName("Little Planet");
+  await expect(dialog.getByRole("link")).toHaveCount(0);
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
   await trigger.click();
-  await expect(dialog).toHaveAccessibleName("Yuki Mori");
+  await expect(dialog).toHaveAccessibleName("Little Planet");
   await page.keyboard.press("Escape");
-  await page.getByRole("searchbox").fill("Yuki Mori");
+  await page.getByRole("searchbox").fill("Little Planet");
   await trigger.click();
-  await expect(dialog).toHaveAccessibleName("Yuki Mori");
+  await expect(dialog).toHaveAccessibleName("Little Planet");
   await expect(dialog.getByRole("button", { name: "Next work" })).toHaveCount(
     0,
   );
@@ -384,7 +388,10 @@ test("synth presets preserve volume, pause and reset", async ({ page }) => {
   );
 });
 
-test("choose a sculpture and control its rotation", async ({ page, isMobile }) => {
+test("choose a sculpture and control its rotation", async ({
+  page,
+  isMobile,
+}) => {
   await page.goto("/sites/forma/");
   const frame = page.frameLocator("iframe");
   await frame.getByRole("button", { name: "Objects" }).click();
@@ -401,4 +408,26 @@ test("choose a sculpture and control its rotation", async ({ page, isMobile }) =
   await expect(swatch).toHaveCSS("width", "44px");
   await swatch.click();
   await expect(swatch).toHaveAttribute("aria-pressed", "true");
+});
+
+test("Between Worlds tells a three-scene story without personal links", async ({
+  page,
+}) => {
+  await page.goto("/sites/in-motion/");
+  await expect(page).toHaveTitle("Between Worlds · Vibe Gallery");
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    /interactive story/,
+  );
+  await expect(page.locator("#pigment")).toBeVisible();
+  const story = page.getByRole("region", { name: "Between Worlds" });
+  await expect(
+    story.getByRole("heading", { name: "Between Worlds" }),
+  ).toBeVisible();
+  await expect(story.getByRole("link")).toHaveCount(0);
+  await expect(story).toContainText("A lantern draws a golden path");
+  await page.getByRole("button", { name: "Tech", exact: true }).click();
+  await expect(story).toContainText("The path turns neon");
+  await page.getByRole("button", { name: "Fantasy" }).click();
+  await expect(story).toContainText("a white stag");
 });

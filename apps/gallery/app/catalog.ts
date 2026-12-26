@@ -113,12 +113,12 @@ const nativeSites: LiveSite[] = [
     stack: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Canvas 2D"],
     tests: ["Node.js test runner", "Playwright"],
     accession: "VG-001",
-    caption: "A single boat crosses a path of moonlight.",
+    caption: "Follow a trail of light from a moonlit lake to a forest.",
     reading:
-      "Follow the warm light at the bow. Against the deep blue, it draws the eye from the moon to the water. Tap the surface to scatter the reflection. Then switch scenes and notice how the same words take on a different mood.",
-    category: "Portfolio",
+      "Watch the lantern’s reflection ripple in the moonlight. In the city, the same light traces the runner’s path. Follow it into the forest to find a white stag. Tap the water, street or trail as the story plays.",
+    category: "Animation",
     keywords:
-      "In Motion Eric Tsai interactive animation canvas ink wash tech fantasy 互動 動畫 月色 小舟",
+      "In Motion interactive story canvas ink wash tech fantasy 互動 故事 月色 小舟 水墨 霓虹 白鹿",
     cover: "/gallery/in-motion.webp",
     href: "/sites/in-motion/",
   },
@@ -161,6 +161,7 @@ export function siteId(site: Site) {
 
 // These category aliases are indexed for search only.
 const categoryAliases: Record<string, string> = {
+  Animation: "動畫",
   Portfolio: "作品集",
   Studio: "工作室",
   "E-commerce": "電商",

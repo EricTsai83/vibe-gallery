@@ -24,11 +24,29 @@ type TouchEffect = { x: number; y: number; start: number };
 
 // The last two channels blend city lights and enchanted forest effects.
 export const worlds = [
-  { id: "ink", title: "Ink Wash", src: "/in-motion/moon.webp", ground: "#06142b", dust: [246, 196, 115, 0, 0] },
-  { id: "tech", title: "Tech", src: "/in-motion/tech.webp", ground: "#020f18", dust: [78, 226, 255, 1, 0] },
+  {
+    id: "ink",
+    title: "Ink Wash",
+    caption: "A lantern draws a golden path across the lake.",
+    hint: "Tap the lake for ripples",
+    src: "/in-motion/moon.webp",
+    ground: "#06142b",
+    dust: [246, 196, 115, 0, 0],
+  },
+  {
+    id: "tech",
+    title: "Tech",
+    caption: "The path turns neon as a runner crosses the city.",
+    hint: "Tap the street for light trails",
+    src: "/in-motion/tech.webp",
+    ground: "#020f18",
+    dust: [78, 226, 255, 1, 0],
+  },
   {
     id: "fantasy",
     title: "Fantasy",
+    caption: "At the forest’s edge, the light settles on a white stag.",
+    hint: "Tap the path for sparks",
     src: "/in-motion/forest-bend.webp",
     ground: "#1a1021",
     dust: [255, 183, 194, 0, 1],

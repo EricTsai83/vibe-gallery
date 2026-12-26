@@ -34,7 +34,7 @@ for (const family of ["DM Sans", "Newsreader"]) {
   }
 }
 
-// Only the offline portfolio needs embedded files.
+// Only the offline story needs embedded files.
 export const styles = hosted.replace(
   /url\(\/([^)]+\.woff2)\)/g,
   (_, path) => "url(data:font/woff2;base64," + readFileSync(new URL(path, out), "base64") + ")",
