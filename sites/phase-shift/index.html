@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Phase Shift · Interactive synthesizer</title>
+    <title>Phase Shift · Interactive particle waves</title>
     <link rel="stylesheet" href="./src/style.css" />
-    <script type="module" src="./src/synth.ts"></script>
+    <script type="module" src="./src/main.ts"></script>
   </head>
   <body>
-    <main class="synth">
+    <main class="waves">
       <canvas aria-hidden="true"></canvas>
       <header>
         <strong>
@@ -23,21 +23,14 @@
           </svg>
           Phase Shift
         </strong>
-        <div role="group" aria-label="Presets"></div>
+        <div role="group" aria-label="Wave presets"></div>
       </header>
       <section>
         <h1>Phase Shift</h1>
-        <p>Generative audio synthesizer</p>
-        <button class="play" aria-label="Play sound">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 3 21 12 6 21Z" />
-            <path d="M5 4h5v16H5zM14 4h5v16h-5z" />
-          </svg>
-        </button>
-        <div role="alert" hidden>Audio is unavailable in this browser.</div>
+        <p>Interactive particle waves</p>
       </section>
       <footer>
-        <button id="reset" aria-label="Reset synth" title="Reset synth">
+        <button id="reset" aria-label="Reset waves" title="Reset waves">
           <svg
             width="24"
             height="24"

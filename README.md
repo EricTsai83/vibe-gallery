@@ -5,13 +5,13 @@ A Next.js App Router gallery with independent, full-page works. Search titles, t
 | Work | Built with | Tested with |
 | --- | --- | --- |
 | [Between Worlds](sites/in-motion) | Next.js, React, TypeScript, Tailwind CSS, Canvas 2D | Node.js test runner, Playwright |
-| [Phase Shift](sites/phase-shift) | Vite, TypeScript, Web Audio, Canvas 2D | Vitest, Playwright |
+| [Phase Shift](sites/phase-shift) | Vite, TypeScript, Canvas 2D | Vitest, Playwright |
 | [Forma](sites/forma) | HTML, CSS, JavaScript, WebGL 2, Canvas 2D, esbuild | Playwright |
 
 Search by technology or test tool, open the book icon on a card for full details, or compare two stacks alongside their works. Grid cards for samples say **Preview only**. Their categories remain available in list view and in the Category filter.
 
 - `/sites/in-motion/` tells an interactive story in three scenes, from a moonlit lake through a neon city to a forest. Between Worlds keeps its original In Motion address and search alias. Choose 1–3 to pin a world, copy its link (such as `?scene=fantasy`), or select Auto to resume touring.
-- `/sites/phase-shift/` runs a standalone Vite synthesizer. Play a chord and adjust the modulation, mix or volume. The canvas responds to the output level unless reduced motion is enabled.
+- `/sites/phase-shift/` draws a field of moving particles. Choose Drift, Orbit or Still, then adjust Rate for speed, Depth for wave height and Mix for the strength of the ripples. A zero rate or the system’s reduced motion setting holds the wave still.
 - `/sites/forma/` exhibits three chrome sculptures. Watch the strand draw itself, then choose Next object to reshape it or Objects to select a piece. Drag in two axes, use arrow keys on the canvas or choose Spin. Change the backdrop to see the reflections shift. Reduced motion skips the entrance, drift and transitions. Canvas 2D provides an interactive fallback when WebGL 2 is unavailable.
 - `/compare/` pairs two live works. The URL records the selection, so a comparison can be shared.
 

@@ -7,17 +7,16 @@
     "stack": [
       "Vite",
       "TypeScript",
-      "Web Audio",
       "Canvas 2D"
     ],
     "tests": [
       "Vitest",
       "Playwright"
     ],
-    "keywords": "synthesizer generative audio music particles vanilla 音樂 和弦 波峰",
+    "keywords": "generative waves particles vanilla 互動 粒子 波浪 波峰",
     "accession": "VG-002",
-    "caption": "Waves of violet light rise with each chord.",
-    "reading": "Press play and watch the wave brighten with the sound. Raise Depth to widen the pitch vibrato, then switch from Drift to Orbit to hear the pulse quicken."
+    "caption": "Cyan and violet particles fold into waves of light.",
+    "reading": "Follow the narrow band of light where the waves cross. Raise Depth to stretch the crests, then lower Mix to smooth the ripples. Set Rate to zero to hold a shape in place."
   },
   "/works/forma/index.html": {
     "name": "Forma",
