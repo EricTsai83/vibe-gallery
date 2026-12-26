@@ -74,19 +74,6 @@ test("Yuki Mori offers the chosen illustration as a print", async ({
   ).toHaveAttribute("href", /Bear%20on%20Air/);
 });
 
-test("Highland saves a trail and opens the full journal entry", async ({
-  page,
-}) => {
-  const site = await open(page, "highland");
-  await site.getByRole("link", { name: "Journeys" }).click();
-  await site.getByLabel("Save The lake beyond the pines").click();
-  await page.reload();
-  await site.getByRole("button", { name: "Saved", exact: true }).click();
-  await expect(site.getByRole("article")).toHaveCount(1);
-  await site.getByText("The lake beyond the pines").click();
-  await expect(site.getByRole("dialog")).toContainText("Bolzano");
-});
-
 test("Poppiq searches flavors and filters stockists", async ({ page }) => {
   const site = await open(page, "poppiq");
   await site.getByLabel("Search flavors").click();

@@ -32,7 +32,6 @@ function snapshot() {
 const formerSamples = new Map([
   ["sample:Noma", "/sites/noma/"],
   ["sample:Yuki Mori", "/sites/yuki-mori/"],
-  ["sample:Highland", "/sites/highland/"],
   ["sample:Poppiq", "/sites/poppiq/"],
   ["sample:Mae Lee", "/sites/mae-lee/"],
   ["sample:Kado", "/sites/kado/"],

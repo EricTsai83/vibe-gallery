@@ -264,9 +264,8 @@ test("gallery displays English and accepts Chinese search terms", async ({
   expect(await page.locator("body").innerText()).not.toMatch(/\p{Script=Han}/u);
   await expect(page.getByRole("article").first()).toBeInViewport();
   await page.getByRole("searchbox").fill("刊物");
-  await expect(page.getByRole("article")).toHaveCount(2);
-  await expect(page.getByRole("article").first()).toContainText("Highland");
-  await expect(page.getByRole("article").last()).toContainText("Crema");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByRole("article")).toContainText("Crema");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -344,7 +343,7 @@ test("stack discovery works in the grid, list, notes and comparison", async ({
   const cards = page.getByRole("article");
   await expect(cards.nth(3)).toContainText("Noma");
   await page.getByRole("searchbox").fill("React Vite Tailwind");
-  await expect(cards).toHaveCount(11);
+  await expect(cards).toHaveCount(10);
   for (const card of await cards.all())
     await expect(card).toContainText("React · Vite");
   await page.getByRole("searchbox").fill("vitest");

@@ -34,7 +34,6 @@
     "@static/forma": "workspace:*",
     "@static/noma": "workspace:*",
     "@static/yuki-mori": "workspace:*",
-    "@static/highland": "workspace:*",
     "@static/poppiq": "workspace:*",
     "@static/mae-lee": "workspace:*",
     "@static/kado": "workspace:*",
