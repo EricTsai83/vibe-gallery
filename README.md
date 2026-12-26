@@ -8,7 +8,7 @@ A Next.js App Router gallery with independent, full-page works. Search titles, t
 | [Phase Shift](sites/phase-shift) | Vite, TypeScript, Web Audio, Canvas 2D | Vitest, Playwright |
 | [Forma](sites/forma) | HTML, CSS, JavaScript, Canvas 2D, esbuild | Playwright |
 
-Search by technology or test tool, open the book icon on a card for full details, or compare two stacks alongside their works. Preview-only samples have no runtime.
+Search by technology or test tool, open the book icon on a card for full details, or compare two stacks alongside their works. Grid cards for samples say **Preview only**. Their categories remain available in list view and in the Category filter.
 
 - `/sites/in-motion/` keeps the original In Motion address and search alias. Choose 1–3 to pin a world, copy its link (such as `?scene=fantasy`), or select Auto to resume touring.
 - `/sites/phase-shift/` runs a standalone Vite synthesizer. Play a chord and adjust the modulation, mix or volume. The canvas responds to the output level unless reduced motion is enabled.
@@ -51,7 +51,7 @@ Use `.gallery-ui` on gallery containers and portaled content such as dialogs. Th
 
 A clean build needs access to Google Fonts. Visitors load the fonts from the site itself. [Font notices](apps/gallery/public/font-licenses.txt) ship with the export. The offline Between Worlds page embeds the same exported font files.
 
-Forma and Phase Shift run in separate documents. The build embeds DM Sans into each exported HTML file. Opening the original HTML directly or through `next dev` uses the local font stack. Use `pnpm preview` after building to check the exported version.
+Forma and Phase Shift run in separate documents. The build adds font rules to each exported HTML file that reference the same cacheable DM Sans assets as the gallery. Opening the original HTML directly or through `next dev` uses the local font stack. Use `pnpm preview` after building to check the exported version.
 
 ## Add a work
 

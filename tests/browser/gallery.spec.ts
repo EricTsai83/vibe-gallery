@@ -337,6 +337,7 @@ test("stack discovery works in the grid, list, notes and comparison", async ({
 }) => {
   const cards = page.getByRole("article");
   await expect(cards.first()).toContainText("Next.js · React");
+  await expect(cards.nth(3)).toContainText("Preview only");
   await expect(cards.nth(1)).toContainText("Vite · TypeScript");
   await expect(cards.nth(2)).toContainText("HTML · CSS");
   await page.getByRole("searchbox").fill("vitest");
@@ -383,7 +384,7 @@ test("synth presets preserve volume, pause and reset", async ({ page }) => {
   );
 });
 
-test("choose a sculpture and control its rotation", async ({ page }) => {
+test("choose a sculpture and control its rotation", async ({ page, isMobile }) => {
   await page.goto("/sites/forma/");
   const frame = page.frameLocator("iframe");
   await frame.getByRole("button", { name: "Objects" }).click();
@@ -393,6 +394,9 @@ test("choose a sculpture and control its rotation", async ({ page }) => {
   await expect(frame.getByRole("button", { name: /Stop/ })).toBeVisible();
   await frame.getByRole("img", { name: /Knot/ }).press("ArrowUp");
   await expect(frame.getByRole("button", { name: /Spin/ })).toBeVisible();
+  if (!isMobile) {
+    await expect(frame.getByRole("banner")).toBeInViewport({ ratio: 1 });
+  }
   const swatch = frame.getByLabel("Iris");
   await expect(swatch).toHaveCSS("width", "44px");
   await swatch.click();

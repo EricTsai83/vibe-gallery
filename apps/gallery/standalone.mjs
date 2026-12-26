@@ -27,7 +27,7 @@ const script = outputFiles[0].text.replace(
   (path) => "data:image/webp;base64," + readFileSync("out" + path, "base64"),
 );
 
-// Embed the face in the HTML so Vite's content-hashed assets stay immutable.
+// Link to the gallery’s cached fonts from HTML so Vite's content-hashed assets stay immutable.
 const dmSans = fontFaces.filter((rule) => rule.includes("DM Sans")).join("\n");
 for (const slug of ["forma", "phase-shift"]) {
   const path = "out/works/" + slug + "/index.html";

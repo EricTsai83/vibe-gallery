@@ -228,9 +228,11 @@ dialog p {
   }
 }
 @media (orientation: landscape) {
+  /* Keep the oversized sculpture from scrolling the header away on focus. */
+  html { overflow: hidden; }
   body {
     height: 100svh;
-    overflow: hidden;
+    overflow: clip;
   }
   main {
     min-height: 0;

@@ -24,8 +24,16 @@ function createVoice() {
     voice.connect(frequency > 230 ? shimmer : volume);
     voice.start();
   }
+  let suspendTimer: number | undefined;
   return {
+    pause() {
+      // Let the gain ramp settle before suspending the oscillators.
+      suspendTimer = window.setTimeout(() => {
+        if (audio.state === "running") void audio.suspend();
+      }, 200);
+    },
     async play() {
+      clearTimeout(suspendTimer);
       await audio.resume();
     },
     level() {
@@ -40,7 +48,10 @@ function createVoice() {
       shimmer.gain.setTargetAtTime(brightness, now, 0.05);
       volume.gain.setTargetAtTime(playing ? gain : 0, now, 0.035);
     },
-    close: () => audio.close(),
+    close() {
+      clearTimeout(suspendTimer);
+      return audio.close();
+    },
   };
 }
 
@@ -101,7 +112,8 @@ play.onclick = async () => {
   play.setAttribute("aria-busy", "true");
   try {
     const current = (voice ??= createVoice());
-    if (!playing) await current.play();
+    if (playing) current.pause();
+    else await current.play();
     if (current === voice) playback(!playing);
     error.hidden = true;
   } catch {
