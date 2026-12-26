@@ -18,7 +18,7 @@ Start at `src/main.tsx` to find the page component and stylesheet. Most template
 
 For Tavola, edit the time-of-day scenes, opening hours, menu, stories and shop products in [content.ts](sites/crema/src/content.ts). Each story names its image so you can reorder stories freely. If you replace the morning image, update the preload in [index.html](sites/crema/index.html) too. The shared type and colors live in `src/style.css`, with separate styles for the postcard, page sections and dialogs. The `crema` folder and route keep existing links working.
 
-Checkout is simulated in the browser. Replace sample products, store listings and `.example` email addresses before launch. Connect your own checkout service for real orders. See [artwork and prompts](ARTWORK.md) for the image sources.
+Checkout is simulated in the browser. Replace sample products, store listings and `.example` email addresses before launch. Connect your own checkout service for real orders.
 
 ### Animation demos
 
@@ -68,7 +68,7 @@ The root test command covers both Node.js tests and the Vitest suite. Playwright
 
 Every pull request runs lint, type checks, unit tests and a complete gallery build. Turbo restores unchanged tasks from the Actions cache. Desktop Chromium and mobile WebKit test the same export in parallel. The `verify` check requires the build and both browsers to pass. Pushing another commit cancels the previous run for that PR.
 
-- Put each work’s browser tests in `tests/browser/sites/<slug>.spec.ts`, using the directory name from `sites/`. A PR limited to those sites and their specs runs their tests plus the shared loading and navigation smoke tests. Edits to `README.md` and `ARTWORK.md` can accompany these changes.
+- Put each work’s browser tests in `tests/browser/sites/<slug>.spec.ts`, using the directory name from `sites/`. A PR limited to those sites and their specs runs their tests plus the shared loading and navigation smoke tests. Edits to `README.md` can accompany these changes.
 - Between Worlds, Phase Shift and Forma also run the gallery and font suites. Update [the scope rules](scripts/browser-scope.ts) when adding cross-site tests.
 - Shared changes, missing site specs and pushes to `main` run the full browser suite. Local runs also default to full coverage. To inspect the selection for a committed branch, run `GALLERY_PR_BASE=$(git merge-base origin/main HEAD) pnpm test:e2e --list`.
 

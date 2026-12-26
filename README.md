@@ -34,4 +34,4 @@ pnpm dev
 
 Open [localhost:3000](http://localhost:3000) for the Next.js gallery. Each project also runs independently with Vite, for example `pnpm --dir sites/forma dev`.
 
-[Development guide](DEVELOPMENT.md) · [Artwork and prompts](ARTWORK.md) · [MIT License](LICENSE)
+[Development guide](DEVELOPMENT.md) · [MIT License](LICENSE)
