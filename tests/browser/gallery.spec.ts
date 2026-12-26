@@ -181,7 +181,7 @@ test("remember the layout and return focus after closing a preview", async ({
   await expect(list).toHaveAttribute("aria-pressed", "false");
 });
 
-test("switch from React to audio to standalone HTML and back", async ({
+test("switch from React to particle waves to standalone HTML and back", async ({
   page,
   isMobile,
 }) => {
@@ -193,11 +193,10 @@ test("switch from React to audio to standalone HTML and back", async ({
   const nav = page.getByRole("navigation", { name: "Gallery navigation" });
   if (isMobile) await nav.getByLabel("Show gallery controls").click();
   await nav.getByLabel("Next site: Phase Shift").click();
-  const synth = page.frameLocator("iframe[title='Phase Shift']");
-  await synth.getByRole("button", { name: "Orbit" }).click();
-  await expect(synth.getByLabel("rate", { exact: true })).toHaveValue("76");
-  await synth.getByLabel("Play sound").click();
-  await expect(synth.getByLabel("Pause sound")).toBeVisible();
+  const waves = page.frameLocator("iframe[title='Phase Shift']");
+  await waves.getByRole("button", { name: "Orbit" }).click();
+  await expect(waves.getByLabel("rate", { exact: true })).toHaveValue("76");
+  await expect(waves.locator("canvas")).toBeVisible();
   await nav.getByLabel("Forma", { exact: true }).click();
   const frame = page.frameLocator("iframe");
   await frame.getByRole("button", { name: /Next object/ }).click();
@@ -224,7 +223,7 @@ test("compare two interactive pages with reloadable selections", async ({
   await page.reload();
   await expect(page.getByLabel("Second site")).toHaveValue("/sites/forma/");
   await expect(
-    page.frameLocator("iframe[title='Phase Shift']").getByLabel("Play sound"),
+    page.frameLocator("iframe[title='Phase Shift']").getByLabel("Wave presets"),
   ).toBeVisible();
   await expect(
     page
@@ -347,7 +346,7 @@ test("stack discovery works in the grid, list, notes and comparison", async ({
   await page.getByRole("searchbox").fill("vitest");
   await expect(cards).toHaveCount(1);
   await page.getByLabel("List view").click();
-  await expect(cards).toContainText("Web Audio");
+  await expect(cards).toContainText("Canvas 2D");
   await page.getByLabel("Curator’s note for Phase Shift").click();
   await expect(page.getByRole("dialog")).toContainText("Vitest · Playwright");
   await page.getByLabel("Close preview").click();
@@ -370,19 +369,31 @@ test("pin a scene, reload, then resume touring", async ({ page }) => {
   await expect(page).toHaveURL(/in-motion\/?\?ref=gallery$/);
 });
 
-test("synth presets preserve volume, pause and reset", async ({ page }) => {
+test("Phase Shift controls only the wave and can reset its shape", async ({ page }) => {
   await page.goto("/sites/phase-shift/");
-  const synth = page.frameLocator("iframe");
-  const volume = synth.getByLabel("volume", { exact: true });
-  await volume.fill("25");
-  await synth.getByRole("button", { name: "Still" }).click();
-  await expect(volume).toHaveValue("25");
-  await synth.getByLabel("Play sound").click();
-  await synth.getByLabel("Pause sound").click();
-  await expect(synth.getByLabel("Play sound")).toBeVisible();
-  await synth.getByLabel("Reset synth").click();
-  await expect(volume).toHaveValue("60");
-  await expect(synth.getByRole("button", { name: "Drift" })).toHaveAttribute(
+  const waves = page.frameLocator("iframe[title='Phase Shift']");
+  const canvas = waves.locator("canvas");
+  const rate = waves.getByLabel("rate", { exact: true });
+  await expect(canvas).toBeVisible();
+  const sliders = waves.getByRole("slider");
+  await expect(sliders).toHaveCount(3);
+  expect(
+    await sliders.evaluateAll((inputs: HTMLInputElement[]) =>
+      inputs.map((input) => input.labels?.length),
+    ),
+  ).toEqual([1, 1, 1]);
+  await expect(waves.locator("audio, video")).toHaveCount(0);
+  await expect(waves.getByRole("button", { name: /sound/i })).toHaveCount(0);
+  await waves.getByRole("button", { name: "Still" }).click();
+  await expect(rate).toHaveValue("18");
+  await rate.fill("0");
+  await expect(rate).toHaveValue("0");
+  await waves.getByLabel("depth", { exact: true }).fill("88");
+  await expect(waves.getByLabel("depth", { exact: true })).toHaveValue("88");
+  await waves.getByLabel("Reset waves").click();
+  await expect(rate).toHaveValue("42");
+  await expect(waves.getByLabel("depth", { exact: true })).toHaveValue("78");
+  await expect(waves.getByRole("button", { name: "Drift" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );

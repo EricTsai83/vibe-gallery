@@ -102,7 +102,7 @@ test("search includes runtime, test tools and the original work name", () => {
       .filter((site) => matches(site, query))
       .map(siteId);
   assert.deepEqual(find("react in motion"), ["/sites/in-motion/"]);
-  assert.deepEqual(find("vite web audio vitest"), ["/sites/phase-shift/"]);
+  assert.deepEqual(find("vite canvas vitest 粒子"), ["/sites/phase-shift/"]);
   assert.deepEqual(find("html javascript 雕塑"), ["/sites/forma/"]);
   assert.equal(find("playwright").length, 3);
 });
