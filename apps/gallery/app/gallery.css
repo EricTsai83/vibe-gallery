@@ -284,10 +284,14 @@
   white-space: nowrap;
 }
 .ink-filter small {
-  font-size: 11px;
+  min-width: 20px;
+  padding-inline: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 11%, transparent);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
   font-variant-numeric: tabular-nums;
-  align-self: center;
-  margin-top: -0.6em;
 }
 .ink-toolbar .ink-filter[aria-pressed="true"],
 .ink-select.text-primary select {
