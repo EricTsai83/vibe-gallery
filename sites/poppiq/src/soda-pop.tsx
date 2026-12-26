@@ -5,11 +5,11 @@ import { useSplash } from "./use-splash";
 // prettier-ignore
 const layers = [
   { image: "wedge", kind: "fruit", pose: [45, 9, 20, 44], roll: 5, delay: 89 },
-  { image: "half", kind: "fruit", pose: [91, 42, 18, 14], roll: 5, delay: 151 },
-  { image: "orange-can", kind: "can", pose: [70.5, 41, 30, 9] },
-  { image: "strawberry-can", kind: "can", pose: [28, 48, 32, -13] },
-  { image: "strawberry", kind: "fruit", pose: [12.5, 72, 20, -31], roll: -4, delay: 74 },
-  { image: "slice", kind: "fruit", pose: [84, 75, 28, 9], roll: 3, delay: 115 },
+  { image: "half", kind: "fruit", pose: [86, 42, 18, 14], roll: 5, delay: 151 },
+  { image: "orange-can", kind: "can", pose: [66.5, 41, 30, 12] },
+  { image: "strawberry-can", kind: "can", pose: [32.5, 48, 32, -13] },
+  { image: "strawberry", kind: "fruit", pose: [17, 72, 20, -31], roll: -4, delay: 74 },
+  { image: "slice", kind: "fruit", pose: [79, 75, 28, 9], roll: 3, delay: 115 },
 ];
 
 // Repeatable variation keeps the droplets in place across renders.
