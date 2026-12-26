@@ -423,7 +423,10 @@ test("choose a sculpture and control its rotation", async ({
 
 test("Between Worlds tells a three-scene story without personal links", async ({
   page,
+  browserName,
 }) => {
+  test.slow(browserName === "webkit", "Canvas transitions can take longer on Linux WebKit");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/sites/in-motion/");
   await expect(page).toHaveTitle("Between Worlds · Vibe Gallery");
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
@@ -437,8 +440,16 @@ test("Between Worlds tells a three-scene story without personal links", async ({
   ).toBeVisible();
   await expect(story.getByRole("link")).toHaveCount(0);
   await expect(story).toContainText("A lantern draws a golden path");
-  await page.getByRole("button", { name: "Tech", exact: true }).click();
-  await expect(story).toContainText("The path turns neon");
-  await page.getByRole("button", { name: "Fantasy" }).click();
-  await expect(story).toContainText("a white stag");
+  for (const [label, id, caption] of [
+    ["Tech", "tech", "The path turns neon"],
+    ["Fantasy", "fantasy", "a white stag"],
+  ]) {
+    await page.getByRole("button", { name: label, exact: true }).click();
+    // Selection is immediate. The caption follows the painted scene.
+    await expect(story).toHaveAttribute("data-world", id);
+    await expect(story).toHaveAttribute("data-tone", id, {
+      timeout: browserName === "webkit" ? 30_000 : 5_000,
+    });
+    await expect(story).toContainText(caption);
+  }
 });

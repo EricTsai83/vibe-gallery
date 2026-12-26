@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
+// Advancing the virtual clock still paints every requested canvas frame.
+// Linux WebKit can take over 30 seconds to rasterize the long street sequence.
+test.beforeEach(({ browserName }) => {
+  if (browserName === "webkit") test.setTimeout(180_000);
+});
+
 // Jump one animation frame at a time, independently of the host display.
 // Keep each step below the painting's long-frame clamp.
 async function step(page: Page, ms: number) {
