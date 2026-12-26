@@ -2407,27 +2407,36 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
       const sxAtSurface = bottom[0] - contact * Math.tan(bladeAngle);
       fade(oar * wet * (1-stow), () =>
         local(x + sxAtSurface, y + waterline, -0.21, () => {
-          // The blade pushes a low fan of foam astern. Only taps send out rings.
+          // Keep the low wake trailing astern while the blade throws water
+          // out from both edges. Stagger the crests so they break separately.
           const force = .72 + .28 * resistance;
           c.scale(force, force * (.82 + .18 * wet));
-          c.save();
-          c.scale(1, .68 + .64 * noise(lakeTime * 8, 19));
-          paint("M12 0 Q2 -1 -5 -6 L-4 -3 Q-12 -8 -20 -7 Q-12 -5 -10 -1 L-20 -2 L-14 0 L-35 3 Q-13 5 12 0Z",
-            grad(-3, -6, -3, 4, "#dbf7ffcc", "#7cbde7ac", "#487ca400"));
-          c.restore();
-          paint("M10 0 Q2 -2 -14 1 L-3 1.7 Z M-13 2 L-32 3 L-20 3.7 Z", "#ecfaffdc");
-          for (let j = 0; j < 21; j++) {
-            const u = fract(lakeTime * (2.4 + noise(j, 9)) + j * .618);
-            const dx = (j % 5 ? -1 : 1) * (12 + 33 * noise(j, 6));
-            const height = 4 + 13 * noise(j, 3);
-            const size = (.7 + noise(j, 7)) * ramp(0, .12, u) * (1 - u ** 4);
-            oval(
-              dx * u + 9 * sin(j * 42),
-              5 * u - 4 * height * u * (1 - u),
-              size * 1.48, size * .78,
-              j % 4 ? "#d6effff0" : "#ffebc5",
-              Math.atan2(5 + 4 * height * (2 * u - 1), dx),
-            );
+          paint("M12 0 Q2 -2 -14 1 L-3 1.7 Z M-13 2 L-36 3 L-20 3.7 Z", "#ecfaffdc");
+          for (const side of [-1, 1]) {
+            const curl = noise(lakeTime * 6, 19 + side);
+            c.save();
+            c.translate(4 * side, 1);
+            c.scale(side * (.78 + .42 * curl), .62 + .68 * noise(lakeTime * 8, 9 + side));
+            paint("M-5 1 Q1 -1 6 -8 L5 -4 Q13 -10 20 -7 Q13 -7 9 -1 L19 -3 L14 0 L26 2 Q9 4 -5 1Z",
+              grad(0, -8, 0, 4, "#e2f9ffda", "#7cbde7ac", "#487ca400"));
+            paint("M2 -1 Q9 -8 16 -8 Q9 -6 7 -2 Z M5 1 L19 -1 L11 1Z", "#dcf5ffcc");
+            c.restore();
+
+            for (let j = 0; j < 14; j++) {
+              const seed = 2 * j + (side > 0 ? 1 : 0);
+              const u = fract(lakeTime * (2.4 + noise(seed, 9)) + seed * .618);
+              const dx = side * (22 + 30 * noise(seed, 6)) - 3;
+              const dy = 7 + 5 * side + 12 * noise(seed, 4);
+              const height = 6 + 13 * noise(seed, 3);
+              const size = (.7 + noise(seed, 7)) * ramp(0, .12, u) * (1 - u ** 4);
+              oval(
+                side * (3 + 5 * noise(seed, 5)) + dx * u,
+                dy * u - 4 * height * u * (1 - u),
+                size * 1.48, size * .78,
+                j % 4 ? "#d6effff0" : "#ffebc5",
+                Math.atan2(dy + 4 * height * (2 * u - 1), dx),
+              );
+            }
           }
         }),
       );
@@ -2436,12 +2445,14 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
         const u = (stroke - .502 - j * .017) / (.09 + .04 * noise(j, 8));
         if (u >= 0 && u <= 1)
           fade(oar * (1-stow) * ramp(0, .1, u) * (1 - u ** 4), () => {
-            const offset = 4 * sin(j * 4);
-            const px = x + bottom[0] + offset - u * (22 + 22 * noise(j, 2));
+            const side = j % 2 ? 1 : -1;
+            const offset = side * (2 + 2 * noise(j, 3));
+            const drift = side * (14 + 12 * noise(j, 2)) - 8;
+            const px = x + bottom[0] + offset + drift * u;
             const tip = y + bladeY - offset * Math.tan(bladeAngle);
             const py = mix(tip, edgeX(px), u * (.26 + .74 * u));
             const size = .85 + .62 * noise(j, 4);
-            oval(px, py, size * (1 - .34*u), size * (1.14 + .82*u), "#fff4da", .25);
+            oval(px, py, size * (1 - .34*u), size * (1.14 + .82*u), "#fff4da", -.25 * side);
           });
       }
     }
