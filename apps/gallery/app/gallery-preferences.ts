@@ -28,12 +28,30 @@ function snapshot() {
   }
 }
 
+// Keep bookmarks made before these works had live routes.
+const formerSamples = new Map([
+  ["sample:Noma", "/sites/noma/"],
+  ["sample:Yuki Mori", "/sites/yuki-mori/"],
+  ["sample:Highland", "/sites/highland/"],
+  ["sample:Poppiq", "/sites/poppiq/"],
+  ["sample:Mae Lee", "/sites/mae-lee/"],
+  ["sample:Kado", "/sites/kado/"],
+  ["sample:Little Planet", "/sites/little-planet/"],
+  ["sample:Crema", "/sites/crema/"],
+]);
+
 function parsePreferences(raw: string | null): typeof defaults {
   if (!raw) return defaults;
   try {
     const data = JSON.parse(raw);
     return {
-      saved: Array.isArray(data.saved) ? data.saved : [],
+      saved: Array.isArray(data.saved)
+        ? [
+            ...new Set<string>(
+              data.saved.map((id: string) => formerSamples.get(id) ?? id),
+            ),
+          ]
+        : [],
       showSamples: data.showSamples !== false,
       list: data.list === true,
     };

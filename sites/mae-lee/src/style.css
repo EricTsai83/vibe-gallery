@@ -1,0 +1,247 @@
+@import "tailwindcss";
+@import "@fontsource-variable/dm-sans/index.css";
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 1rem;
+}
+body {
+  font-family: "DM Sans Variable", sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+button,
+a {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button,
+a,
+img {
+  transition:
+    color 0.25s,
+    background-color 0.25s,
+    opacity 0.25s,
+    transform 0.45s;
+}
+button:active {
+  transform: scale(0.97);
+}
+:focus-visible {
+  outline: 2px dashed currentColor;
+  outline-offset: 4px;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog {
+  width: min(92vw, 620px);
+  max-height: 88dvh;
+  margin: auto;
+  padding: clamp(22px, 4vw, 48px);
+  color: var(--ink);
+  background: var(--paper);
+  overscroll-behavior: contain;
+}
+dialog[open] {
+  animation: appear 0.32s ease-out;
+}
+dialog::backdrop {
+  background: #12100e88;
+  backdrop-filter: blur(6px);
+}
+dialog h2 {
+  font-size: clamp(1.9rem, 4vw, 3.4rem);
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  margin-right: 36px;
+}
+dialog p {
+  margin-top: 1em;
+  line-height: 1.55;
+}
+.dismiss {
+  position: sticky;
+  z-index: 3;
+  float: right;
+  top: 0;
+  margin: -8px -8px 0 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid;
+  background: var(--paper);
+  border-radius: 50%;
+}
+.dismiss:hover {
+  transform: rotate(90deg);
+}
+.topbar {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 0 3.5vw;
+  min-height: clamp(68px, 6vw, 100px);
+  z-index: 3;
+}
+.gallery-frame .topbar {
+  padding-right: max(6vw, 80px);
+}
+.topbar nav,
+.tools {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 3.4vw, 72px);
+}
+.topbar nav > *:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.tools {
+  gap: clamp(12px, 1.7vw, 32px);
+}
+.tools button {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  position: relative;
+}
+.tools svg {
+  width: clamp(20px, 2vw, 32px);
+  height: auto;
+  stroke-width: 1.6;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+@media (max-width: 760px) {
+  .topbar {
+    padding: 12px 5vw;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .gallery-frame .topbar {
+    padding-right: 68px;
+  }
+  .topbar nav {
+    width: 100%;
+    order: 3;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: clamp(12px, 3.3vw, 15px);
+  }
+  .gallery-frame .topbar nav {
+    margin-right: calc(5vw - 68px);
+    width: calc(100% + 68px - 5vw);
+  }
+  .topbar nav > * {
+    padding-block: 7px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+:root {
+  --ink: white;
+  --paper: #121212;
+}
+.hero {
+  position: relative;
+  height: 100svh;
+  min-height: 48vw;
+  background:
+    linear-gradient(#0003, transparent 48%, #0002),
+    url(/hero.webp) center 41% / cover;
+}
+.topbar,
+.hero p,
+.counter {
+  text-transform: uppercase;
+  letter-spacing: 0.27em;
+  font-size: clamp(12px, 1.19vw, 23px);
+  font-weight: 550;
+}
+.logo {
+  font-size: 1.65em;
+  letter-spacing: 0.25em;
+}
+.topbar nav {
+  margin-left: auto;
+  margin-right: 6vw;
+  gap: 5vw;
+}
+.hero p {
+  margin: 5vw 3.5vw;
+  line-height: 1.65;
+}
+.hero p:after {
+  content: "";
+  display: block;
+  margin-top: 1.6em;
+  background: white;
+  width: 4em;
+  height: 1px;
+}
+h1 {
+  position: absolute;
+  bottom: 1.25vw;
+  left: 1.5%;
+  width: 97%;
+  animation: appear 0.8s;
+}
+h1 svg {
+  fill: white;
+  font: 240px/1 "DM Sans Variable";
+  font-weight: 370;
+  letter-spacing: -0.055em;
+  overflow: visible;
+}
+h2 {
+  font-size: clamp(38px, 5vw, 90px);
+  letter-spacing: -0.06em;
+  line-height: 1;
+}
+.photo:nth-child(even) {
+  margin-top: 6vw;
+}
+dialog {
+  width: min(92vw, 860px);
+}
+dialog nav {
+  display: grid;
+  gap: 1rem;
+  font-size: clamp(2rem, 6vw, 84px);
+}
+dialog nav a:hover {
+  opacity: 0.6;
+}
+@media (max-width: 760px) {
+  .topbar nav {
+    display: none;
+  }
+  .hero {
+    background-position: 60% center;
+  }
+  .hero p {
+    margin: 6vw 5vw;
+    font-size: 10px;
+  }
+  .hero h1 {
+    bottom: 6vw;
+  }
+}

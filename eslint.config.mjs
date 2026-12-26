@@ -6,6 +6,11 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   { settings: { next: { rootDir: "apps/gallery/" } } },
+  // The independent Vite templates serve their own optimized WebP assets.
+  {
+    files: ["sites/*/src/**/*.tsx"],
+    rules: { "@next/next/no-img-element": "off" },
+  },
   globalIgnores([
     // Default ignores of eslint-config-next:
     "**/.next/**",

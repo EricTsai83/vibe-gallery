@@ -2,33 +2,25 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import details from "../apps/gallery/app/work-details.json" with { type: "json" };
 import { existsSync } from "node:fs";
-import {
-  collection,
-  matches,
-  samples,
-  siteId,
-} from "../apps/gallery/app/catalog.ts";
+import { collection, matches, siteId } from "../apps/gallery/app/catalog.ts";
 
 const live = () =>
   collection(
-    [
-      ["forma", "HTML", "/works/forma/index.html"],
-      ["phase-shift", "HTML", "/works/phase-shift/index.html"],
-    ],
+    Object.entries(details).map(([path, site]) => [site.slug, "HTML", path]),
     details,
   );
 
-test("samples are isolated from live sites and have local preview images", () => {
+test("all eleven works have live routes and local covers", () => {
   const sites = live();
   assert.deepEqual(sites.slice(0, 2).map(siteId), [
     "/sites/in-motion/",
     "/sites/phase-shift/",
   ]);
   assert.equal(sites[2].source, "/works/forma/index.html");
-  assert.ok(samples.every((site) => !site.href));
-  const all = [...sites, ...samples];
-  assert.equal(new Set(all.map(siteId)).size, all.length);
-  for (const { cover } of all) {
+  assert.equal(sites.length, 11);
+  assert.ok(sites.every((site) => site.href && site.cover));
+  assert.equal(new Set(sites.map(siteId)).size, sites.length);
+  for (const { cover } of sites) {
     if (cover)
       assert.ok(
         existsSync(new URL("../apps/gallery/public" + cover, import.meta.url)),
@@ -42,7 +34,7 @@ test("combine words across title, category and tags, including Chinese", () => {
   assert.ok(matches(site, "  ANIMATION   motion  白鹿 "));
   assert.ok(matches(site, "  "));
   assert.equal(matches(site, "Eric Tsai"), false);
-  assert.equal(samples.filter((s) => matches(s, "電商")).length, 2);
+  assert.equal(live().filter((s) => matches(s, "電商")).length, 2);
 });
 test("HTML cards can supply a category, cover and search terms by URL", () => {
   const path = "/works/Star%20Map.html";
@@ -83,11 +75,12 @@ test("standalone files and bundles get stable, distinct internal routes", () => 
 
 test("catalogue captions, notes and IDs can be found independently of display order", () => {
   const curated = live();
-  const items = [...curated, ...samples];
-  assert.equal(new Set(items.map((item) => item.accession)).size, items.length);
-  assert.ok(
-    samples.every((item) => item.accession.startsWith("S-") && item.caption),
+  assert.equal(
+    new Set(curated.map((item) => item.accession)).size,
+    curated.length,
   );
+  assert.ok(matches(curated[3], "S-001 Noma"));
+  assert.ok(matches(curated[10], "VG-011 Crema"));
   assert.ok(
     curated.every((item) => item.accession.startsWith("VG-") && item.reading),
   );
@@ -106,5 +99,5 @@ test("search includes runtime, test tools and the original work name", () => {
   assert.deepEqual(find("webgl 雕塑"), ["/sites/forma/"]);
   assert.deepEqual(find("react vite typescript tailwind"), live().map(siteId));
   assert.deepEqual(find("vanilla"), []);
-  assert.equal(find("playwright").length, 3);
+  assert.equal(find("playwright").length, 11);
 });
