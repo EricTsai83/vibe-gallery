@@ -47,10 +47,10 @@
     "slug": "noma",
     "compact": true,
     "cover": "/gallery/samples/noma.webp",
-    "keywords": "quiet living furniture interior chair shop 傢俱 家具 S-001",
+    "keywords": "quiet living furniture interior chair shop daylight sunlight seaside exhibition 日光展間 海邊 展覽 傢俱 家具 日光 光影 S-001",
     "accession": "VG-004",
-    "caption": "Slanting light traces the curve of a chair.",
-    "reading": "The olive Shop button picks up the fabric of the lounge chair. Filter the collection by Seating to compare its rounded profile with the straighter lines of the sofa.",
+    "caption": "Four pieces share a sunlit room overlooking the sea.",
+    "reading": "Hover over the furniture to trace its silhouette, then click to see the piece. On a touch screen, press and hold, then release.",
     "stack": [
       "React",
       "Vite",

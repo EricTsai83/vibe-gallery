@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import WorkFrame from "../../work-frame";
 import { liveSites } from "../../live-sites";
 
 export const dynamicParams = false;
@@ -15,7 +16,7 @@ async function resolveSite({ params }: PageProps<"/sites/[slug]">) {
   const { slug } = await params;
   const site = liveSites().find((site) => site.href === `/sites/${slug}/`);
   if (!site?.source) notFound();
-  return site;
+  return { ...site, source: site.source };
 }
 
 export async function generateMetadata(props: PageProps<"/sites/[slug]">) {
@@ -25,11 +26,8 @@ export async function generateMetadata(props: PageProps<"/sites/[slug]">) {
 export default async function StaticWork(props: PageProps<"/sites/[slug]">) {
   const site = await resolveSite(props);
   return (
-    <iframe
-      key={site.href}
-      src={site.source}
-      title={site.name}
-      style={{ display: "block", width: "100%", height: "100dvh", border: 0 }}
-    />
+    <div style={{ height: "100dvh" }}>
+      <WorkFrame key={site.href} src={site.source} title={site.name} />
+    </div>
   );
 }
