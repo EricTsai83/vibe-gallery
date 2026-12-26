@@ -3,10 +3,12 @@ import { X } from "lucide-react";
 
 export default function Dialog({
   title,
+  className,
   close,
   children,
 }: {
   title: string;
+  className?: string;
   close: () => void;
   children: ReactNode;
 }) {
@@ -19,6 +21,7 @@ export default function Dialog({
   return (
     <dialog
       ref={ref}
+      className={className}
       aria-label={title}
       onCancel={close}
       onClick={(e) => {

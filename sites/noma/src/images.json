@@ -1,0 +1,32 @@
+{
+  "room": {
+    "width": 1672,
+    "height": 941,
+    "widths": [1280, 1672],
+    "sizes": "(max-aspect-ratio: 5/4) 135vw, 104vw"
+  },
+  "portrait": {
+    "width": 941,
+    "height": 1672,
+    "widths": [800, 941],
+    "sizes": "104vw"
+  },
+  "morning": {
+    "width": 1672,
+    "height": 941,
+    "widths": [1280],
+    "sizes": "100vw"
+  },
+  "material": {
+    "width": 1672,
+    "height": 941,
+    "widths": [1000, 1672],
+    "sizes": "(max-width: 700px) 1000px, 100vw"
+  },
+  "product": {
+    "width": 615,
+    "height": 615,
+    "widths": [360, 615],
+    "sizes": "(max-aspect-ratio: 1/1) 43.5vw, (max-width: 700px) 43.5vw, 21.375vw"
+  }
+}

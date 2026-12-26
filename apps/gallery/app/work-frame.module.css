@@ -1,0 +1,85 @@
+.stage {
+  position: relative;
+  min-height: 0;
+  height: 100%;
+  isolation: isolate;
+  background: #f3ecde;
+}
+
+.stage iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.stage .loader {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: #f3ecde;
+  color: #393825;
+  font:
+    500 10px/1.4 system-ui,
+    sans-serif;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.loader strong {
+  font:
+    normal 48px/1 Georgia,
+    serif;
+  letter-spacing: -0.065em;
+  text-transform: none;
+}
+
+.loader button {
+  cursor: pointer;
+  font-size: 14px;
+  text-decoration: underline;
+}
+
+.sun {
+  width: 48px;
+  height: 48px;
+  background: repeating-conic-gradient(
+    currentColor 0 3deg,
+    transparent 3deg 15deg
+  );
+  mask: radial-gradient(
+    circle,
+    transparent 32%,
+    black 34% 68%,
+    transparent 70%
+  );
+  animation: turn 10s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stage iframe:not([inert]) {
+    animation: reveal 280ms ease-out;
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sun {
+    animation: none;
+  }
+}

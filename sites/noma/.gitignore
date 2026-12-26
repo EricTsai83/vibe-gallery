@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.turbo/
+.DS_Store
+public/optimized/
+public/room.webp
+public/portrait.webp
+public/linen.webp
+public/wool.webp
+public/oak.webp

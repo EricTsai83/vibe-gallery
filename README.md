@@ -14,7 +14,7 @@ Search by technology or test tool, open the book icon on a card for full details
 
 | Template | Try it |
 | --- | --- |
-| [Noma](sites/noma) | Filter furniture by category, inspect dimensions and review a shopping bag. |
+| [Noma](sites/noma) | Hover or hold to outline a piece. Release to open its card. |
 | [Yuki Mori](sites/yuki-mori) | Explore the illustrations and draft a print request by email. |
 | [Poppiq](sites/poppiq) | Choose a favorite flavor, find a store by city and fill a bag. |
 | [Mae Lee](sites/mae-lee) | Read track notes for the fictional K-pop mini album Air Kiss and save concept photos. |
@@ -37,7 +37,9 @@ Copy one folder from `sites/` without `node_modules`, `.turbo` or `dist`. Run `p
 
 Start at `src/main.tsx` to find the page component and stylesheet. React handles controls and playback state. The hooks connect the page to the TypeScript renderers and release their resources on unmount. The animation loops draw directly to the canvas. Keep the accompanying CSS for masks, keyframes and responsive layout. The three animation demos use Tailwind utilities without Preflight.
 
-The other seven templates include Tailwind Preflight. Edit content in `src/app.tsx`, replace the WebP files under `public/` and adjust type, color and responsive rules in `src/style.css`. Each template includes its own dialog component. Noma, Poppiq and Crema also include a local `useBag` hook in `src/bag.tsx`. These files travel with the template so you can copy a single folder without the gallery.
+The other seven templates include Tailwind Preflight. For most of them, edit content in `src/app.tsx`, replace the WebP files under `public/` and adjust type, color and responsive rules in `src/style.css`. Each template includes its own dialog component. Noma, Poppiq and Crema also include a local `useBag` hook in `src/bag.tsx`. These files travel with the template so you can copy a single folder without the gallery.
+
+Follow the [Noma setup and customization guide](sites/noma/README.md) to run the furniture template independently. Edit [the catalog](sites/noma/src/catalog.ts) to add products, reorder cards or pair material studies with products. The image build generates responsive AVIF files and WebP fallbacks. The optional WebGL viewer loads on the first eligible card interaction.
 
 For example, copy `use-particle-waves.ts`, `waves.ts` and `controls.ts` from Phase Shift into a React 19 project for a standalone background.
 
@@ -71,6 +73,17 @@ pnpm test:e2e
 ```
 
 The CI workflow runs these checks on pull requests to main and pushes to main. The root test command covers both Node.js tests and the Vitest suite. Playwright starts a local preview of the built site. Set `GALLERY_URL` to run against an existing deployment. For manual checks, run `pnpm preview`.
+
+### Measure Noma image delivery
+
+Run [the benchmark](scripts/measure-noma.mjs) against two static exports at different URLs. Keep a copy of the first export outside `apps/gallery/out` before rebuilding. Serve each with the same configuration as `pnpm preview`.
+
+```sh
+node scripts/measure-noma.mjs http://127.0.0.1:43921 http://127.0.0.1:43922 > runs.json
+SHOP=click RUNS=3 node scripts/measure-noma.mjs http://127.0.0.1:43921 http://127.0.0.1:43922 > shop.json
+```
+
+The script alternates builds in fresh Chromium contexts with 4 Mbps down, 1 Mbps up and 100 ms simulated latency. Compare medians by profile. `showroomMs` measures from Gallery navigation to the frame following loader removal with a loaded hero and enabled controls. `initialBytes` counts encoded photo bodies through network idle before scrolling. `totalImageBytes` includes the collection and studio. `gridReadyMs` measures time to decode all four product images after an instant jump, or after activating Shop collection with `SHOP=click`. In click mode, `scrollMs` records when both the grid is decoded and the anchor has reached the top.
 
 ## Gallery UI
 

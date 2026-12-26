@@ -3,10 +3,108 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Noma — Quiet Living</title>
+    <meta
+      name="description"
+      content="Explore the Noma furniture collection in a sunlit coastal room. Discover seating, lighting and tables in wool, linen, paper and oak."
+    />
+    <meta name="theme-color" content="#f5f1e8" />
+    <title>Noma — A Day by the Sea</title>
+    <!-- A hidden frame has no usable width for choosing a crop. -->
+    <link
+      rel="preload"
+      as="image"
+      type="image/avif"
+      fetchpriority="high"
+      media="(min-width: 1px) and (max-aspect-ratio: 4/5)"
+      imagesrcset="./optimized/portrait-800.avif 800w, ./optimized/portrait-941.avif 941w"
+      imagesizes="104vw"
+    />
+    <link
+      rel="preload"
+      as="image"
+      type="image/avif"
+      fetchpriority="high"
+      media="(min-width: 1px) and (aspect-ratio > 4/5)"
+      imagesrcset="./optimized/room-1280.avif 1280w, ./optimized/room-1672.avif 1672w"
+      imagesizes="(max-aspect-ratio: 5/4) 135vw, 104vw"
+    />
+    <style>
+      #opening {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 18px;
+        background: #f3ecde;
+        color: #393825;
+        font:
+          500 10px/1.4 system-ui,
+          sans-serif;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+      }
+      #opening strong {
+        font:
+          normal 48px/1 Georgia,
+          serif;
+        letter-spacing: -0.065em;
+        text-transform: none;
+      }
+      #opening::before {
+        content: "";
+        width: 48px;
+        height: 48px;
+        background: repeating-conic-gradient(
+          currentColor 0 3deg,
+          transparent 3deg 15deg
+        );
+        mask: radial-gradient(
+          circle,
+          transparent 32%,
+          black 34% 68%,
+          transparent 70%
+        );
+        animation: sunrise 10s linear infinite;
+      }
+      #opening a {
+        position: absolute;
+        top: calc(50% + 94px);
+        color: inherit;
+        text-decoration: underline;
+        animation: retry 12s step-end;
+      }
+      @keyframes retry {
+        from {
+          visibility: hidden;
+        }
+      }
+      @keyframes sunrise {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #opening::before {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="opening" role="status">
+      <strong>Noma</strong>Loading<a href="">Retry</a>
+    </div>
+    <noscript>
+      <style>
+        #opening {
+          display: none;
+        }
+      </style>
+      <p>Enable JavaScript to explore Noma’s furniture collection.</p>
+    </noscript>
+    <div id="root" inert></div>
     <script type="module" src="./src/main.tsx"></script>
   </body>
 </html>

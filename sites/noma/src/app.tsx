@@ -1,128 +1,73 @@
 import { useState } from "react";
-import { Search, ArrowUpRight } from "lucide-react";
+import { useSection } from "./use-section";
+import { categories, pieces, price, type Piece } from "./catalog";
+import PieceCard from "./piece-card";
+import Photo from "./photo";
+import Studio from "./studio";
+import Showroom from "./showroom";
+import { Search, ArrowUp } from "lucide-react";
 import { useBag } from "./bag";
 import Dialog from "./dialog";
 
-const pieces = [
-  {
-    name: "Moss lounge chair",
-    price: 1280,
-    category: "Seating",
-    detail:
-      "Olive wool bouclé over a kiln-dried beech frame. The wide seat curls gently around you.",
-    size: "92 × 84 × 71",
-  },
-  {
-    name: "Oval coffee table",
-    price: 740,
-    category: "Tables",
-    detail:
-      "A solid white oak top and two turned legs. Finished by hand with a clear hard wax oil.",
-    size: "118 × 58 × 32",
-  },
-  {
-    name: "Cloud floor lamp",
-    price: 360,
-    category: "Lighting",
-    detail:
-      "Layers of mulberry paper soften the light around a slender bamboo spine.",
-    size: "42 × 42 × 128",
-  },
-  {
-    name: "Dune sofa",
-    price: 2450,
-    category: "Seating",
-    detail:
-      "Two deep cushions in a removable oatmeal linen cover, raised on short oak feet.",
-    size: "184 × 88 × 76",
-  },
-].map((p, i) => ({ ...p, image: "./" + i + ".webp" }));
 export default function App() {
   const bag = useBag(pieces);
+  const {
+    section: collection,
+    near: showPhotos,
+    prepare: prepareShop,
+  } = useSection("0px 0px -1px");
   const [filter, choose] = useState("All");
   const [query, search] = useState("");
-  const [selected, set] = useState<(typeof pieces)[number]>();
+  const [selected, set] = useState<Piece>();
   const [journal, read] = useState(false);
+  const term = query.trim().toLowerCase();
   const results = pieces.filter(
     (p) =>
       (filter === "All" || filter === p.category) &&
-      [p.name, p.detail, p.category]
+      [p.name, p.detail, p.category, p.material]
         .join(" ")
         .toLowerCase()
-        .includes(query.toLowerCase().trim()),
+        .includes(term),
   );
   function browse() {
+    prepareShop();
     choose("All");
     search("");
   }
   return (
     <main>
-      <section className="hero">
-        <header className="topbar">
-          <a className="logo" href="#">
-            Noma
-          </a>
-          <nav>
-            <a href="#shop" onClick={browse}>
-              Shop
-            </a>
-            <a
-              href="#shop"
-              onClick={() => {
-                choose("Seating");
-                search("");
-              }}
-            >
-              Collections
-            </a>
-            <a href="#about">About</a>
-            <button onClick={() => read(true)}>Journal</button>
-          </nav>
-          <div className="tools">
-            <button
-              aria-label="Search furniture"
-              onClick={() => {
-                browse();
-                document.getElementById("find")?.focus();
-              }}
-            >
-              <Search />
-            </button>
-            {bag.trigger}
-          </div>
-        </header>
-        <div className="intro">
-          <h1>
-            Quiet
-            <br />
-            Living
-          </h1>
-          <p>
-            Timeless furniture for
-            <br />
-            calmer spaces.
-          </p>
-          <a href="#shop" className="cta" onClick={browse}>
-            Shop
-          </a>
-        </div>
-      </section>
-      <section className="p-[5vw] py-20" id="shop">
-        <h2>Collections</h2>
-        <div className="flex flex-wrap items-center gap-5 mt-8 mb-10">
-          {["All", "Seating", "Tables", "Lighting"].map((f) => (
+      <Showroom
+        inspect={set}
+        prepareShop={prepareShop}
+        browse={browse}
+        journal={() => read(true)}
+        bag={bag.trigger}
+      />
+      <section id="shop" ref={collection} aria-label="Collection">
+        <h2>
+          The pieces{" "}
+          <sup aria-hidden="true">
+            ({String(results.length).padStart(2, "0")})
+          </sup>
+        </h2>
+        <span className="sr-only" aria-live="polite">
+          {results.length} {results.length === 1 ? "piece" : "pieces"} found
+        </span>
+        <div className="filters">
+          {categories.map((f) => (
             <button
               key={f}
               aria-pressed={filter === f}
-              className="aria-pressed:underline underline-offset-8"
+              className="filter"
               onClick={() => choose(f)}
             >
               {f}
             </button>
           ))}
-          <label className="flex items-center border-b sm:ml-auto">
-            <Search size={17} />
+          <label className="flex items-center sm:ml-auto">
+            <Search size={17} aria-hidden="true" />
             <input
+              aria-label="Search furniture"
               type="search"
               id="find"
               placeholder="Search furniture"
@@ -132,80 +77,72 @@ export default function App() {
             />
           </label>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
+        <div className="pieces">
           {results.map((p) => (
-            <button
-              className="text-left group"
-              onClick={() => set(p)}
-              key={p.name}
-            >
-              <div className="overflow-hidden">
-                <img className="group-hover:scale-105" src={p.image} alt="" />
-              </div>
-              <h3 className="mt-4">{p.name}</h3>${p.price}
-            </button>
+            <PieceCard
+              key={p.id}
+              piece={p}
+              showPhotos={showPhotos}
+              inspect={() => set(p)}
+            />
           ))}
         </div>
         {!results.length && (
-          <button onClick={browse}>
-            No matching pieces. <u>Clear filters</u>
-          </button>
+          <div className="empty-results">
+            <p>No matching pieces</p>
+            <button onClick={browse}>Clear filters</button>
+          </div>
         )}
       </section>
-      <section
-        id="about"
-        className="grid md:grid-cols-2 items-center bg-[#33301d] text-[#fff8ed]"
-      >
-        <img
-          src="./3.webp"
-          alt="Dune sofa in natural light"
-          className="w-full"
-        />
-        <div className="p-[7vw]">
-          <h2>
-            Made for
-            <br />
-            slow days.
-          </h2>
-          <p className="my-8 text-lg">
-            Noma is a small furniture studio working with local joiners and
-            upholsterers. We choose natural materials for the way they change
-            with everyday use.
-          </p>
-          <button className="flex gap-3 border-b" onClick={() => read(true)}>
-            From the journal <ArrowUpRight />
-          </button>
-        </div>
-      </section>
+      <Studio inspect={set} journal={() => read(true)} />
+      <footer>
+        <a className="logo" href="#top">
+          noma
+        </a>
+        <a href="#top">
+          Back to top <ArrowUp size={16} />
+        </a>
+      </footer>
       {selected && (
-        <Dialog title={selected.name} close={() => set(undefined)}>
-          <h2>{selected.name}</h2>
-          <img
-            className="mt-5 max-h-[40vh] w-full object-cover"
-            src={selected.image}
-            alt={selected.name}
-          />
-          <p>{selected.detail}</p>
-          <p>W × D × H · {selected.size} cm</p>
-          <button
-            className="cta mt-6"
-            onClick={() => {
-              bag.add(selected);
-              set(undefined);
-            }}
-          >
-            Add to bag · ${selected.price}
-          </button>
+        <Dialog
+          title={selected.name}
+          className="product-card"
+          close={() => set(undefined)}
+        >
+          <Photo src={selected.image} alt={selected.name} />
+          <div className="product-info">
+            <h2>{selected.name}</h2>
+            <p>{selected.detail}</p>
+            <dl className="specs">
+              <div>
+                <dt>Material</dt>
+                <dd>{selected.material}</dd>
+              </div>
+              <div>
+                <dt>W × D × H</dt>
+                <dd>{selected.size} cm</dd>
+              </div>
+            </dl>
+            <button
+              className="cta mt-6"
+              onClick={() => {
+                bag.add(selected);
+                set(undefined);
+              }}
+            >
+              Add to bag <span>{price(selected.price)}</span>
+            </button>
+          </div>
         </Dialog>
       )}
       {journal && (
         <Dialog title="Journal" close={() => read(false)}>
           <h2>A chair by the window</h2>
           <p>Journal No. 01 · At home</p>
-          <img
+          <Photo
             className="my-5"
-            alt="Moss in the afternoon sun"
-            src="./hero.webp"
+            alt="Morning light on the Moss chair by the sea"
+            src="./morning.webp"
           />
           <p>
             We spent a week moving a chair around the studio. In the morning it

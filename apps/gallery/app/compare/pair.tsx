@@ -11,6 +11,7 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 
+import WorkFrame from "../work-frame";
 import type { LiveSite } from "../catalog";
 
 type Entry = Pick<LiveSite, "name" | "href" | "stack" | "tests" | "source">;
@@ -101,11 +102,7 @@ export default function Pair({ sites }: { sites: Entry[] }) {
               </div>
             )}
           </div>
-          <iframe
-            className="size-full"
-            title={site.name}
-            src={site.source ?? site.href}
-          />
+          <WorkFrame title={site.name} src={site.source ?? site.href} />
         </Card>
       ))}
     </main>
