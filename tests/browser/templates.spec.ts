@@ -308,13 +308,20 @@ test("Poppiq clinks on entry, settles and only replays on demand", async ({
   const animations = () =>
     cans.evaluate((el) => el.getAnimations({ subtree: true }).length);
   await expect(cans).toBeVisible();
+  // Start paused so even a slow runner can inspect the 28 ms contact flash.
+  const pause = await cans.evaluateHandle((stage) => {
+    const style = stage.ownerDocument.createElement("style");
+    style.textContent =
+      ".splash *, .splash *::after { animation-play-state: paused !important }";
+    stage.ownerDocument.head.append(style);
+    return style;
+  });
   // Enabling motion also opts into loading and decoding the water atlas.
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(cans).toHaveAttribute("data-clinking", "true");
+  await expect(cans).toHaveAttribute("data-spray", "true");
   const timing = await cans.evaluate((stage) => {
     const active = stage.getAnimations({ subtree: true });
-    // Freeze the clock while seeking so the browser cannot advance mid-sample.
-    for (const animation of active) animation.pause();
     const named = (name: string) =>
       active.filter(
         (a) => a instanceof CSSAnimation && a.animationName === name,
@@ -389,7 +396,6 @@ test("Poppiq clinks on entry, settles and only replays on demand", async ({
     const [start, peak, fall] = [45, 330, 680].map((time) => waterShape(time));
     sheet.currentTime = column.currentTime = previous;
     const drop = stage.querySelector<HTMLElement>(".droplet")!;
-    for (const animation of active) animation.play();
     return {
       approaches,
       spark,
@@ -406,6 +412,7 @@ test("Poppiq clinks on entry, settles and only replays on demand", async ({
       dropBelowHero: drop.getBoundingClientRect().top - hero.bottom,
     };
   });
+  await pause.evaluate((style) => style.remove());
   expect(timing.spark).toBeLessThan(500);
   expect(timing.waterLead).toBeGreaterThanOrEqual(0);
   expect(timing.waterLead).toBeLessThan(100);
