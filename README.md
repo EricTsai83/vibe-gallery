@@ -72,7 +72,15 @@ pnpm exec playwright install chromium webkit
 pnpm test:e2e
 ```
 
-The CI workflow runs these checks on pull requests to main and pushes to main. The root test command covers both Node.js tests and the Vitest suite. Playwright starts a local preview of the built site. Set `GALLERY_URL` to run against an existing deployment. For manual checks, run `pnpm preview`.
+The root test command covers both Node.js tests and the Vitest suite. Playwright starts a local preview of the built site. Set `GALLERY_URL` to run against an existing deployment. For manual checks, run `pnpm preview`.
+
+### CI coverage
+
+Every pull request runs lint, type checks, unit tests and a complete gallery build. Turbo restores unchanged tasks from the Actions cache. Desktop Chromium and mobile WebKit test the same export in parallel. The `verify` check requires the build and both browsers to pass. Pushing another commit cancels the previous run for that PR.
+
+- Put each work’s browser tests in `tests/browser/sites/<slug>.spec.ts`, using the directory name from `sites/`. A PR limited to those sites and their specs runs their tests plus the shared loading and navigation smoke tests. Edits to `README.md` and `ARTWORK.md` can accompany these changes.
+- Between Worlds, Phase Shift and Forma also run the gallery and font suites. Update [the scope rules](scripts/browser-scope.ts) when adding cross-site tests.
+- Shared changes, missing site specs and pushes to `main` run the full browser suite. Local runs also default to full coverage. To inspect the selection for a committed branch, run `GALLERY_PR_BASE=$(git merge-base origin/main HEAD) pnpm test:e2e --list`.
 
 ### Measure Noma image delivery
 
