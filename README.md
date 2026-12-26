@@ -19,7 +19,7 @@ Search by technology or test tool, open the book icon on a card for full details
 | [Poppiq](sites/poppiq) | Choose a favorite flavor, find a store by city and fill a bag. |
 | [Mae Lee](sites/mae-lee) | Read track notes for the fictional K-pop mini album Air Kiss and save concept photos. |
 | [Kado](sites/kado) | Explore the studio’s projects and design journal in Japanese. Compare the three covers on the standalone site with `?edition=print`, `?edition=engawa` (default) and `?edition=shade`. |
-| [Little Planet](sites/little-planet) | Explore an illustrated 2D island, change the weather and solve four clues. |
+| [Little Planet](sites/little-planet) | Explore six places or solve four pairs of clues by changing the weather and time of day. |
 | [Crema](sites/crema) | Browse coffee stories and recipes and order a sample print issue. |
 
 Each template has a route under `/sites/<folder-name>/`. Checkout is simulated in the browser. Replace store listings, sample products and `.example` email addresses before launch. Connect your own checkout service for real orders. See [artwork and prompts](ARTWORK.md) for the local images.
