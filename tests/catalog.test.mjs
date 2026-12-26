@@ -103,6 +103,8 @@ test("search includes runtime, test tools and the original work name", () => {
       .map(siteId);
   assert.deepEqual(find("react in motion"), ["/sites/in-motion/"]);
   assert.deepEqual(find("vite canvas vitest 粒子"), ["/sites/phase-shift/"]);
-  assert.deepEqual(find("html javascript 雕塑"), ["/sites/forma/"]);
+  assert.deepEqual(find("webgl 雕塑"), ["/sites/forma/"]);
+  assert.deepEqual(find("react vite typescript tailwind"), live().map(siteId));
+  assert.deepEqual(find("vanilla"), []);
   assert.equal(find("playwright").length, 3);
 });

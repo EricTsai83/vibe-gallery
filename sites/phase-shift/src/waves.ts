@@ -21,10 +21,11 @@ export function createWaves(ctx: CanvasRenderingContext2D, initial: Settings) {
   });
   resize.observe(canvas);
   reduced.addEventListener("change", schedule);
-  document.addEventListener("visibilitychange", () => {
+  function resume() {
     last = 0;
     if (!document.hidden) schedule();
-  });
+  }
+  document.addEventListener("visibilitychange", resume);
 
   function draw(now: number) {
     frame = undefined;
@@ -43,9 +44,17 @@ export function createWaves(ctx: CanvasRenderingContext2D, initial: Settings) {
     paint(ctx, params, phase);
   }
 
-  return (settings: Settings) => {
-    params = waveParameters(settings);
-    schedule();
+  return {
+    update(settings: Settings) {
+      params = waveParameters(settings);
+      schedule();
+    },
+    dispose() {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      resize.disconnect();
+      reduced.removeEventListener("change", schedule);
+      document.removeEventListener("visibilitychange", resume);
+    },
   };
 }
 

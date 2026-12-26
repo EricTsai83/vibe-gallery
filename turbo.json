@@ -1,12 +1,6 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
-  "globalDependencies": [
-    ".nvmrc",
-    "sites/tsconfig.json",
-    "sites/copy-styles.mjs",
-    "sites/styles.d.ts",
-    "scripts/clean-outputs.mjs"
-  ],
+  "globalDependencies": [".nvmrc", "scripts/clean-outputs.mjs"],
   "tasks": {
     "build": {
       "dependsOn": ["^build", "clean"],

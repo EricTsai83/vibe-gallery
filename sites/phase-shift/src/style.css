@@ -1,53 +1,30 @@
+@layer theme, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "@fontsource-variable/dm-sans/index.css";
+
 body {
   margin: 0;
 }
 .waves {
-  min-height: 100svh;
-  box-sizing: border-box;
-  isolation: isolate;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  overflow: hidden;
   font:
-    500 16px "DM Sans",
+    500 16px "DM Sans", "DM Sans Variable",
     sans-serif;
-  color: white;
   background:
     radial-gradient(ellipse at 25% 49%, #082038, transparent 45%),
     radial-gradient(ellipse at 80% 41%, #240d3d, transparent 45%), #040509;
   padding: 24px 4vw 32px;
 }
 .waves canvas {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  inset: 0;
-  z-index: -1;
   mask-image: linear-gradient(transparent, #000 18%, #000 77%, transparent 98%);
 }
-.waves :where(header, footer, strong, button, label, header div) {
-  display: flex;
-  align-items: center;
-}
-.waves :is(header, footer) {
-  justify-content: space-between;
-  gap: 16px;
-}
-.waves header {
-  padding-right: 55px;
-}
 .waves strong {
-  gap: 12px;
   font-size: clamp(20px, 2.4vw, 33px);
   letter-spacing: -0.05em;
 }
-.waves strong svg {
-  width: 1.55em;
-  height: 1.55em;
-}
 .waves button {
+  display: flex;
+  align-items: center;
   min-height: 44px;
   cursor: pointer;
   color: inherit;
@@ -56,9 +33,6 @@ body {
   border: 0;
   padding: 10px;
   font: inherit;
-}
-.waves header div {
-  gap: 1.5vw;
 }
 .waves header button {
   opacity: 0.65;
@@ -70,39 +44,21 @@ body {
   border-color: #67ecff;
 }
 .waves section {
-  text-align: center;
   margin: clamp(12px, 4vh, 50px) 0;
   text-shadow: 0 2px 40px #0009;
 }
 .waves h1 {
   font-size: clamp(54px, 10.6vw, 210px);
   letter-spacing: -0.07em;
-  line-height: 1;
-  margin: 0;
-  font-weight: 600;
 }
 .waves p {
   font-size: clamp(10px, 1.39vw, 22px);
-  text-transform: uppercase;
   letter-spacing: 0.41em;
   margin: 1.3em 0 0;
 }
 .waves label {
-  gap: 0.6em;
   font-size: clamp(12px, 1.2vw, 18px);
   letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.waves label span {
-  font-variant-numeric: tabular-nums;
-  opacity: 0.76;
-}
-.waves input {
-  accent-color: white;
-  cursor: pointer;
-  width: 15vw;
-  height: 40px;
-  margin: 0;
 }
 @media (max-width: 760px) {
   .waves {

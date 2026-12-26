@@ -181,7 +181,7 @@ test("remember the layout and return focus after closing a preview", async ({
   await expect(list).toHaveAttribute("aria-pressed", "false");
 });
 
-test("switch from React to particle waves to standalone HTML and back", async ({
+test("switch between the story, particle waves and sculpture and back", async ({
   page,
   isMobile,
 }) => {
@@ -339,10 +339,10 @@ test("stack discovery works in the grid, list, notes and comparison", async ({
   page,
 }) => {
   const cards = page.getByRole("article");
-  await expect(cards.first()).toContainText("Next.js · React");
   await expect(cards.nth(3)).toContainText("Preview only");
-  await expect(cards.nth(1)).toContainText("Vite · TypeScript");
-  await expect(cards.nth(2)).toContainText("HTML · CSS");
+  await page.getByRole("searchbox").fill("React Vite Tailwind");
+  await expect(cards).toHaveCount(3);
+  for (const card of await cards.all()) await expect(card).toContainText("React · Vite");
   await page.getByRole("searchbox").fill("vitest");
   await expect(cards).toHaveCount(1);
   await page.getByLabel("List view").click();
@@ -351,10 +351,10 @@ test("stack discovery works in the grid, list, notes and comparison", async ({
   await expect(page.getByRole("dialog")).toContainText("Vitest · Playwright");
   await page.getByLabel("Close preview").click();
   await page.getByLabel("Compare sites").click();
-  await expect(page.getByText(/Next.js · React/)).toBeVisible();
+  await expect(page.getByText(/Next\.js \(Gallery\)/)).toBeVisible();
   await expect(page.getByText(/Vitest · Playwright/)).toBeVisible();
   await page.getByLabel("First site").selectOption({ label: "Forma" });
-  await expect(page.getByText(/HTML · CSS · JavaScript/)).toBeVisible();
+  await expect(page.getByText(/Tailwind CSS · WebGL 2 · Canvas 2D/)).toBeVisible();
 });
 
 test("pin a scene, reload, then resume touring", async ({ page }) => {
