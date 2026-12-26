@@ -1,6 +1,6 @@
 # Vibe Gallery
 
-A Next.js App Router gallery with independent, full-page works. Search titles, tags, categories, accession numbers and curatorial notes with **⌘K** or **Ctrl+K**. The dashboard remembers saved sites, layout and sample visibility in your browser. Switch to **List view** to see accession numbers, categories and captions. Turn off **Show samples** to hide the nine preview-only cards.
+A Next.js App Router gallery with independent, full-page works. Search titles, tags, categories, accession numbers and curatorial notes with **⌘K** or **Ctrl+K**. The dashboard remembers saved sites, layout and sample visibility in your browser. Switch to **List view** to see accession numbers, categories and captions. Turn off **Show samples** to hide the preview-only cards.
 
 | Work | Built with | Tested with |
 | --- | --- | --- |

@@ -41,15 +41,6 @@ export const samples: Site[] = [
     "Start at the arrow at the foot of the page. The path leads past the hiker, over the ridge and into the mist. The white letters above the mountains take on the light of the clouds.",
   ],
   [
-    "Orbit",
-    "Tools",
-    "orbit",
-    "dashboard analytics finance chart SaaS 儀表板",
-    "S-004",
-    "A thread of violet links the charts.",
-    "Trace the violet line from the lower left to the ring on the right. The change from a rising curve to a closed circle marks a change in the question, from how much the portfolio grew to what it holds.",
-  ],
-  [
     "Poppiq",
     "E-commerce",
     "poppiq",
