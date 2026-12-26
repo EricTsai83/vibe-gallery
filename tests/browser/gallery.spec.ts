@@ -145,9 +145,8 @@ test("filter live work, save, and open template notes", async ({ page }) => {
     "href",
     "/sites/noma/",
   );
-  await page
-    .getByRole("combobox", { name: "Category" })
-    .selectOption("Animation");
+  await page.getByRole("combobox", { name: "Category" }).click();
+  await page.getByRole("option", { name: /Animation/ }).click();
   await page.getByRole("searchbox").fill("動畫");
   await expect(page.locator("article")).toHaveCount(1);
   await page.getByRole("button", { name: "Save Between Worlds" }).click();
@@ -155,6 +154,38 @@ test("filter live work, save, and open template notes", async ({ page }) => {
   await page.getByRole("button", { name: /Saved/ }).click();
   await expect(page.locator("article")).toHaveCount(1);
   await expect(page.locator("article")).toContainText("Between Worlds");
+});
+
+test("category menu follows search results and resets from Saved", async ({
+  page,
+}) => {
+  const category = page.getByRole("combobox", { name: "Category" });
+  const experimental = page.getByRole("option", { name: /Experimental/ });
+  await page.getByRole("searchbox").fill("Phase Shift");
+  await category.click();
+  await expect(experimental).toContainText("1");
+  await expect(page.getByRole("option", { name: /Animation/ })).toContainText(
+    "0",
+  );
+  await experimental.click();
+  await expect(category).toHaveText(/Experimental\s*1/);
+  await page.getByLabel("Clear search").click();
+  await expect(page.getByRole("article")).toHaveCount(3);
+  await expect(category).toHaveText(/Experimental\s*3/);
+  await category.press("Enter");
+  await expect(experimental).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Escape");
+  await expect(category).toBeFocused();
+  await expect(category).toContainText("Experimental");
+  await page.getByRole("button", { name: "Saved", exact: true }).click();
+  await expect(category).toHaveText("Category");
+  await category.click();
+  await page.getByRole("option", { name: /All categories/ }).click();
+  await expect(page.getByRole("button", { name: "All sites" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });
 
 test("remember the layout and return focus after closing a preview", async ({
@@ -294,9 +325,8 @@ test("catalogue numbers stay searchable and the reading links to the work", asyn
 test("preview pages follow the filtered collection and reopen at the selected work", async ({
   page,
 }) => {
-  await page
-    .getByRole("combobox", { name: "Category" })
-    .selectOption("Experimental");
+  await page.getByRole("combobox", { name: "Category" }).click();
+  await page.getByRole("option", { name: /Experimental/ }).click();
   const trigger = page.getByRole("button", {
     name: "Curator’s note for Little Planet",
   });

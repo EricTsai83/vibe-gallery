@@ -3,20 +3,31 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { Select } from "@base-ui/react/select";
 import {
   ArrowUpRight,
+  Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Bookmark,
   BookOpen,
+  BriefcaseBusiness,
+  Clapperboard,
   CodeXml,
   Compass,
   Columns2,
+  FlaskConical,
   Grid2X2,
   List,
+  Newspaper,
+  PenTool,
   Search,
   SearchX,
+  Shapes,
+  ShoppingBag,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -30,10 +41,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -45,6 +52,83 @@ import { usePreferences } from "./gallery-preferences";
 
 const ALL = "All sites";
 const SAVED = "Saved";
+
+const categoryIcons: Record<string, LucideIcon> = {
+  Animation: Clapperboard,
+  Experimental: FlaskConical,
+  "E-commerce": ShoppingBag,
+  Portfolio: BriefcaseBusiness,
+  Studio: PenTool,
+  Editorial: Newspaper,
+};
+
+function CategorySelect({
+  section,
+  options,
+  onChoose,
+}: {
+  section: string;
+  options: { name: string; count: number }[];
+  onChoose: (name: string) => void;
+}) {
+  const active = options.find(({ name }) => name !== ALL && name === section);
+  const Icon = categoryIcons[section] ?? Shapes;
+
+  return (
+    <Select.Root
+      value={section === SAVED ? null : section}
+      onValueChange={(value) => onChoose(value ?? ALL)}
+      modal={false}
+    >
+      <Select.Trigger
+        aria-label="Category"
+        className="category-trigger"
+        data-active={active ? true : undefined}
+      >
+        <Icon size={16} strokeWidth={1.75} />
+        <Select.Value className="truncate">
+          {active?.name ?? "Category"}
+        </Select.Value>
+        {active && <small>{active.count}</small>}
+        <ChevronDown size={15} />
+      </Select.Trigger>
+      <Select.Portal>
+        <Select.Positioner
+          align="start"
+          alignItemWithTrigger={false}
+          sideOffset={8}
+          collisionPadding={12}
+          className="z-40"
+        >
+          <Select.Popup
+            className="gallery-ui category-menu"
+            aria-label="Category"
+          >
+            {options.map(({ name, count }) => {
+              const ItemIcon = categoryIcons[name] ?? Shapes;
+              return (
+                <Select.Item
+                  key={name}
+                  value={name}
+                  className="category-option"
+                >
+                  <ItemIcon size={16} strokeWidth={1.75} />
+                  <Select.ItemText>
+                    {name === ALL ? "All categories" : name}
+                  </Select.ItemText>
+                  <Select.ItemIndicator>
+                    <Check size={15} strokeWidth={2.25} />
+                  </Select.ItemIndicator>
+                  <small>{count}</small>
+                </Select.Item>
+              );
+            })}
+          </Select.Popup>
+        </Select.Positioner>
+      </Select.Portal>
+    </Select.Root>
+  );
+}
 
 function SiteImage({ site }: { site: Site }) {
   return site.cover ? (
@@ -418,22 +502,14 @@ export default function Dashboard({ sites }: { sites: Site[] }) {
           <nav aria-label="Filter sites">
             {filter(ALL)}
             {filter(SAVED)}
-            <NativeSelect
-              aria-label="Category"
-              value={categories.includes(section) ? section : ""}
-              className={cn(
-                "ink-select",
-                categories.includes(section) && "text-primary",
-              )}
-              onChange={(e) => choose(e.target.value || ALL)}
-            >
-              <NativeSelectOption value="">Category</NativeSelectOption>
-              {categories.map((name) => (
-                <NativeSelectOption key={name} value={name}>
-                  {name} ({inSection(name).length})
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+            <CategorySelect
+              section={section}
+              options={[ALL, ...categories].map((name) => ({
+                name,
+                count: inSection(name).length,
+              }))}
+              onChoose={choose}
+            />
             {samples.length > 0 && (
               <label className="sample-choice">
                 <span className="sample-label">Show samples</span>
