@@ -241,6 +241,7 @@
   aspect-ratio: 1;
   margin-top: 0.255em;
   background: url("/gallery/mark.svg") center / contain no-repeat;
+  transform: rotate(-3deg);
 }
 .ink-gallery main,
 .ink-footer {
