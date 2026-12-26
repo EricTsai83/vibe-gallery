@@ -2407,7 +2407,8 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
       const sxAtSurface = bottom[0] - (bladeY - waterline) * Math.tan(bladeAngle);
       fade(oar * wet * (1-stow), () =>
         local(x + sxAtSurface, y + waterline, -0.21, () => {
-          oval(0, 0, 11, 2.1, "#d0f2ff9e");
+          // Keep the broken glint at the blade. Only taps send out rings.
+          paint("M9 0 Q3 -1.6 -14 1 L-3 1.2 Z M-16 1 L-24 2 L-17 2.1 Z", "#d0f2ff9e");
           for (let j = 0; j < 12; j++) {
             const u = fract(lakeTime * 2.72 + j * 0.39);
             oval(
@@ -2420,31 +2421,6 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
           }
         }),
       );
-      c.save();
-      c.beginPath();
-      c.moveTo(bx - 200, edgeX(bx - 200) - 1);
-      c.lineTo(bx + 200, edgeX(bx + 200) - 1);
-      c.lineTo(bx + 200, by + 150);
-      c.lineTo(bx - 200, by + 150);
-      c.closePath();
-      c.clip();
-      for (let j = 0; j < 5; j++) {
-        const u = fract(stroke - 0.105 - j * 0.094) / 0.48;
-        if (u < 1)
-          fade(0.83 * oar * (1-stow) * sin(u * Math.PI), () => {
-            oval(
-              x + 98 - j * 15 - u * 37,
-              edgeX(x + 98 - j * 15 - u * 37) + 2 + u * 6,
-              6 + u * 38,
-              1 + u * 4,
-              null,
-              -0.05,
-              "#c5efffa6",
-              0.87,
-            );
-          });
-      }
-      c.restore();
       for (let j = 0; j < 5; j++) {
         const u = (stroke - 0.506 - j * 0.026) / 0.12;
         if (u >= 0 && u <= 1)
