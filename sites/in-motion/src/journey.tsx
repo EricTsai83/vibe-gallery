@@ -23,11 +23,13 @@ const sprites = {
 export default function Journey({ children }: { children: React.ReactNode }) {
   const paper = useRef<HTMLSpanElement>(null);
   const scene = useRef<ReturnType<typeof mountScene> | null>(null);
-  const [{ chosen, running, touring, duration }, setPlayback] = useState({
+  const [playback, setPlayback] = useState({
     chosen: 0,
     running: true,
     touring: true,
-    duration: 0,
+    presented: 0,
+    copyVisible: true,
+    hintVisible: true,
   });
 
   useEffect(() => {
@@ -71,16 +73,18 @@ export default function Journey({ children }: { children: React.ReactNode }) {
     scene.current?.choose(index);
   }
 
-  const world = worlds[chosen];
+  const { chosen, presented, running, touring, copyVisible, hintVisible } = playback;
+  const world = worlds[presented];
+  const selected = worlds[chosen];
   const [shared, setShared] = useState("");
   const [explored, setExplored] = useState(false);
   const messageTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => clearTimeout(messageTimer.current), []);
   async function share() {
-    const url = sceneLink(location.href, world.id);
+    const url = sceneLink(location.href, selected.id);
     try {
       await navigator.clipboard.writeText(url);
-      setShared(world.title + " link copied");
+      setShared(selected.title + " link copied");
       clearTimeout(messageTimer.current);
       messageTimer.current = window.setTimeout(() => setShared(""), 2500);
     } catch {
@@ -92,13 +96,10 @@ export default function Journey({ children }: { children: React.ReactNode }) {
       <section
         id="moon"
         className="relative isolate overflow-hidden"
-        data-world={world.id}
-        style={
-          {
-            "--ground": world.ground,
-            "--duration": duration + "ms",
-          } as CSSProperties
-        }
+        data-world={selected.id}
+        data-tone={world.id}
+        data-copy={copyVisible ? "visible" : "hidden"}
+        style={{ "--ground": world.ground } as CSSProperties}
         aria-labelledby="story-title"
       >
         {children}
@@ -108,7 +109,7 @@ export default function Journey({ children }: { children: React.ReactNode }) {
           aria-atomic="true"
         >
           <div className="eyebrow flex items-center">
-            <span>Scene {String(chosen + 1).padStart(2, "0")}</span>
+            <span>Scene {String(presented + 1).padStart(2, "0")}</span>
             <span className="scene-rule" />
             {world.title}
           </div>
@@ -153,8 +154,13 @@ export default function Journey({ children }: { children: React.ReactNode }) {
           </span>
         </button>
         <div className="scene-actions">
-          {running && !explored && !shared && <span>{world.hint}</span>}
-          <span role="status">{shared}</span>
+          <span
+            className="scene-tip"
+            data-visible={Boolean(shared || (running && hintVisible && !explored))}
+          >
+            <span role="status">{shared}</span>
+            {!shared && <span aria-hidden="true">{world.hint}</span>}
+          </span>
           <button
             type="button"
             aria-label="Copy scene link"

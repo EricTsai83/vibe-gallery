@@ -13,7 +13,15 @@ export const ease = (x: number) => x * x * (3 - 2 * x);
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 export const TAU = 2 * Math.PI,
   { sin, cos } = Math;
-export const runCycle = .64; // seconds per pair of steps, shared with the street
+// Count pairs of steps from the first landing in the city. The slight
+// changes of pace move the road and the planted foot by the same distance.
+export const strideLength = 196;
+export function runCycles(streetAge: number) {
+  // Both entrances touch down about 1.62 s into the wash. Start three
+  // cycles ahead so the curb light offsets stay positive on the approach.
+  const t = streetAge - 1.62;
+  return 3 + t * (170 / 120) + .016 * sin(2.04 * t) + .008 * sin(3.05 * t);
+}
 
 export function createNoise() {
   let seed = 319;

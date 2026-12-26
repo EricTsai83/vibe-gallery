@@ -1,4 +1,4 @@
-import { buffer, clamp, cos, ease, mix, runCycle, sin, TAU, unitX, unitY } from "./drawing";
+import { buffer, clamp, cos, ease, mix, runCycles, sin, strideLength, TAU, unitX, unitY } from "./drawing";
 
 type Point = [number, number];
 type Offset = { x: number; y: number };
@@ -17,9 +17,49 @@ type JourneyOptions = {
 type JourneyFrame = {
   chosen: number;
   forestEpoch: number;
-  transition: { simple: boolean; leavingTrail?: boolean } | null;
+  streetAge: number;
+  transition: { sourceIndex: number; time: number; duration: number } | null;
   departure: number;
+  ripples: { x: number; y: number; start: number }[];
 };
+
+// Timing informed by the 3.5 m/s trials in Fukuchi et al. (2017),
+// https://doi.org/10.6084/m9.figshare.4543435. Distances and angles
+// here are fitted to the traveller's proportions in painting units.
+const footOffset = 3.6;
+const toeOff = .31;
+const landingDepth = 32;
+const contactDepth = (p: number) => landingDepth - p * strideLength;
+// One vertical cycle per step. The hips catch the weight before
+// mid-stance and continue rising after the heel has lifted.
+const stepHeights = [
+  [0, 77.6], [.10, 75.1], [.265, 72.8], [.40, 74.1],
+  [.60, 79.1], [.78, 81.8], [.90, 80.35], [1, 77.6],
+];
+// Stride fraction, toe depth, sole clearance and foot pitch. The heel
+// trails the knee on recovery and the shoe sweeps back before contact.
+const footPath = [
+  [0, landingDepth, 0, -.145],
+  [.06, contactDepth(.06), 0, 0],
+  [.14, contactDepth(.14), 0, .02],
+  [.20, contactDepth(.20), 0, .15],
+  [.25, contactDepth(.25), 0, .36],
+  [toeOff, contactDepth(toeOff), 0, .79],
+  [.35, -35.8, 1.85, 1.035],
+  [.40, -43.8, 7.2, 1.28],
+  [.45, -48.5, 14, 1.48],
+  [.50, -49, 21, 1.69],
+  [.55, -45, 25, 1.8],
+  [.60, -36, 24, 1.75],
+  [.65, -25.6, 20.5, 1.56],
+  [.70, -13.3, 15, 1.23],
+  [.75, .6, 9, .86],
+  [.80, 15, 5, .5],
+  [.85, 28, 5, .15],
+  [.90, 36.7, 5.3, -.105],
+  [.95, 38.3, 3.45, -.19],
+  [1, landingDepth, 0, -.145],
+];
 
 export const feedingStart = 2.36;
 const swallowAt = 3.025;
@@ -52,6 +92,7 @@ export function paddleMotion(seconds: number) {
 export function createJourney({ air, sprites, mask, noise, halo, riderCenter, panFromTrail, exitOffset, shotOffset }: JourneyOptions) {
   const jawWash = buffer(240,208), jawMask = buffer(240,208);
   jawMask.setTransform(4,0,0,4,120,80);
+  const reflectedRunner = buffer(96,174);
   const stagWash = buffer(air.canvas.width,air.canvas.height);
   // Feather the painted fabric once. Each section follows its own bone,
   // leaving the soft light across the arm independent of the wrist angle.
@@ -111,11 +152,10 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
 
   // A single traveller shares the same hip, shoulder and contact anchors.
   return function drawJourney(t: number, tech: number, magic: number, lakeTime: number, progress: number, {
-    chosen, forestEpoch, transition, departure,
+    chosen, forestEpoch, streetAge, transition, departure, ripples,
   }: JourneyFrame) {
     if (!sleeveWeave) prepareFabric();
     let c = air;
-    const ink = clamp(1 - tech - magic);
     function local(x: number, y: number, a: number, f: () => void) {
       c.save();
       c.translate(x, y);
@@ -168,27 +208,38 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
     // Time is in seconds. Local axes are in the painting's 1040 × 585 space.
     const fract = (v: number) => v - Math.floor(v);
     const ramp = (a: number, b: number, p: number) => ease(clamp((p - a) / (b - a)));
-    // Recover the linear cue time from the eased scene mix, including reverse cuts.
-    const cue = (p: number) => 0.5 - sin(Math.asin(1 - 2 * clamp(p)) / 3);
-    const lake = cue(ink),
-      wood = cue(magic);
+    // Prop visibility follows the actual route. Inferring a lake visit
+    // from 1 - tech - magic can flash a canoe on rounding error alone.
+    const source = transition?.sourceIndex;
+    const cut = transition ? clamp(transition.time / transition.duration) : 1;
+    const lake = chosen === 0 ? cut : source === 0 ? 1 - cut : 0;
+    const wood = chosen === 2 ? cut : source === 2 ? 1 - cut : 0;
+    const ink = ease(lake);
     const boating = ramp(0.36, 0.62, lake),
       riding = ramp(0.35, 0.66, wood);
     const blend = (a: number, b: number, d: number) => mix(mix(b, d, riding), a, boating);
-    const dismount = magic > 0.001 && chosen === 0;
+    const dismount = source === 2 && chosen === 0;
+    const toStreet = source === 2 && chosen === 1;
+    const leaving = toStreet || dismount;
+    const boarding = chosen === 2 && transition !== null;
+    const shortcut = boarding && source === 0;
+    const away = 1 - wood;
     const boardingFromStag = dismount ? ramp(0, 0.11, wood) : 0;
     const seated = mix(
       ramp(0.62, 0.932, lake),
       ramp(0.552, 0.763, lake),
       boardingFromStag,
     );
-    const hull = ramp(0.455, 0.61, lake),
-      oar = ramp(0.852, 0.99, lake);
-    const mount = dismount ? ramp(.535,.455,lake) : ramp(0.015, 0.079, wood);
+    // The direct crossing needs a clean gap between the gunwale and hooves.
+    const hull = shortcut ? ramp(.445,.335,wood) : ramp(.455,.61,lake);
+    const oar = ramp(.815,.925,lake);
+    const mount = leaving ? ramp(toStreet ? .60 : .535,.45,away)
+      : ramp(shortcut ? .45 : .39,.56,wood);
     const flight = (p: number, a: number, b: number) => sin(Math.PI * clamp((p - a) / (b - a))) ** 2;
-    const leap = flight(wood, chosen === 2 ? 0.304 : 0.338, 0.66),
+    const leap = flight(wood, boarding ? .265 : .338, .66),
       stepOut = flight(lake, 0.32, 0.62);
-    const direct = Math.min(1, Math.max(0, 4 * lake * wood));
+    const preparation = leaving ? flight(away,.185,.35) : 0;
+    const launch = boarding ? flight(wood,.165,.30) : 0;
     const jump = mix(
       Math.max(leap, stepOut),
       ramp(0.337, 0.448, lake) * ramp(0.596, 0.474, lake),
@@ -217,22 +268,29 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
         );
       });
     }
-    const stride = fract(t / runCycle);
-    // One compression per footfall. The hips sink as the stance knee
-    // folds, then rise through toe-off to a soft crest in flight.
-    // Both ankle placement and the leg solver use this same hip height.
+    const stride = fract(runCycles(streetAge));
     const stepPhase = 2 * TAU * stride;
     const runWeight = ramp(.35, .96, tech);
-    const loadPhase = stepPhase - 1.92;
-    const runH = 71.55 - 5.2*cos(loadPhase);
-    // The upper body follows the pelvis by about 8 ms, with slightly
-    // less travel. Keep the original shoulder and pelvis counter-rotation.
-    const chestHeight = 71.70 - 5.04*cos(loadPhase-.16);
+    const bounce = 1 - ramp(.02, .55, jump);
+    function compression(delay: number) {
+      const [height] = trackPose(stepHeights, 2 * stride - delay);
+      return bounce * (77 - height);
+    }
+    const load = compression(0);
+    // Tuck back into the airborne pose when leaving the running cycle.
+    const neutralHeight = mix(70.6, 77, bounce);
+    const runH = neutralHeight - load;
+    // The shoulders settle just after the hips, followed by the pack.
+    const chestHeight = neutralHeight + .15 - .97 * compression(.038);
     const torsoY = (runH - chestHeight) * runWeight;
     // The pelvis settles over the loaded leg, with the shoulders following later.
-    const roll = cos(TAU * (stride - 0.105));
+    const roll = cos(TAU * (stride - .16));
     const { stroke, distance } = paddleMotion(lakeTime);
     const row = stroke * TAU;
+    const resistance = ramp(.102,.19,stroke)*ramp(.49,.33,stroke);
+    const stow = ramp(.997,.875,lake);
+    const liftOff = chosen !== 0 ? flight(lake,.61,.86) : 0;
+    const splashDown = chosen === 0 ? flight(lake,.563,.735) : 0;
     // The stroke controls shoulder rotation, torso lean and hull surge.
     // Arm lengths are independent of the stroke and the waterline.
     const [pull, torso, surge] = trackPose([
@@ -250,7 +308,7 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
     // the skiff forward in the frame, even when the shot is held.
     const bx = 678 + 4.2 * (distance - lakeTime),
       by =
-        452 -
+        452 + 2.2*liftOff + 1.7*resistance -
         surge * 0.54 +
         1.4 * sin(row) +
         0.55 * sin(2 * row) +
@@ -258,18 +316,24 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
         boardingFromStag *
           (3.7 * flight(lake, 0.594, 0.676) - 2.1 * flight(lake, 0.68, 0.792));
     const rocking =
-      -0.009 * cos(row) -
+      -.018*resistance + .016*liftOff - .009 * cos(row) -
       0.004 * sin(2 * row) +
       boardingFromStag *
         (0.021 * flight(lake, 0.57, 0.705) - 0.011 * flight(lake, 0.7, 0.846));
+    // Swing lags the load. The lamp and its broken reflection use the
+    // same angular displacement, including the settling overshoot.
+    const swing = .052*sin(row-.64) - 1.9*rocking
+      + (chosen === 0 ? .19*flight(lake,.63,.81)-.10*flight(lake,.785,.97)
+        : -.155*flight(lake,.58,.79)+.08*flight(lake,.48,.61));
     const hipOffset = 8 - 32 * seated;
     // Clamp the handoff at the resting pose for the rest of this visit.
     // Breathing and blinking continue on the independent scene clock.
     const age = Math.max(0,t - forestEpoch);
     const brake = clamp((age - 1.42) / .93);
-    const rest = ease(brake);
+    const departing = toStreet ? ramp(.32,.56,away) : 0;
+    const rest = ease(brake) * (1-departing);
     const hoofTime = Math.min(1.42, age) + .93 * (brake - brake**3 + .5 * brake**4);
-    const gait = fract((hoofTime - 1.35) / .675 + .504), phase = gait * TAU;
+    const gait = fract((hoofTime + departing*.35 - 1.35) / .675 + .504), phase = gait * TAU;
     const breath = sin(2.28 * age);
     const beat = Math.min(5.1, Math.max(0,age - feedingStart));
     const presence = chosen === 2 ? 1 : ramp(.60,1,wood);
@@ -291,7 +355,7 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
     // starts to roll once the fingers have cleared the muzzle.
     const lower = gesture(3.04,4.49);
     const pronate = ramp(3.16,4.34,beat);
-    const turnHead = gesture(.63,1.98) * gesture(4.71,3.49) * presence;
+    const turnHead = gesture(.63,1.98) * gesture(4.78,3.78) * presence;
     const nibble = gesture(1.82,2.39) * gesture(3.55,3.06) * presence;
     const eat = ramp(2.51,swallowAt,beat);
     const chew = sin(15*beat)*ramp(2.38,2.63,beat)*ramp(4.1,3.66,beat);
@@ -313,8 +377,10 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
       gait,
     );
     // Keep the spine low as the hind legs drive the body forward.
-    const rise = mix(.76 * heave, .85 * breath, rest);
-    const pitch = mix(runningPitch, -.014 + .007 * breath, rest);
+    const foreLoad = flight(age,1.51,1.99);
+    const rearLoad = flight(age,1.82,2.32);
+    const rise = mix(.76 * heave, .85 * breath, rest) + 3*foreLoad + 2*rearLoad + 2*preparation;
+    const pitch = mix(runningPitch, -.014 + .007 * breath, rest) + .045*(foreLoad-rearLoad);
     const neck = neckBase + 0.027 + 0.215 * (0.5 - 0.5 * cos(phase + 0.22));
 
     // The rider folds at contact, then opens at extension. Head follows later.
@@ -322,20 +388,22 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
       mix(0.232 + 0.046 * cos(p - 0.86) - 0.056 * cos(2 * p + 0.46), .092 + .175*offer + .05*reachFruit + .016*breath, rest);
     const trailX = 674,
       trailY = 455;
-    const approach = 1 - ramp(0.163, 0.535, wood);
-    const exit = dismount ? ramp(0.367, 0.633, lake) : 0;
-    const bound = dismount ? exit : approach;
+    const approach = 1 - ramp(.38,.61,wood);
+    const exit = leaving ? ramp(.367,.633,away) : 0;
+    const bound = leaving ? exit : approach;
     const stagX = trailX + rest * 1.34 * sin(1.86 * age);
 
     const settle =
       5 * flight(wood, 0.637, 0.704) - 2 * flight(wood, 0.703, 0.775);
-    const vault = dismount ? 0 : 23 * flight(wood, 0.33, 0.546);
+    const vault = boarding ? 10 * flight(wood,.42,.62) : 0;
     const stagY = trailY - 110 + rise + settle - vault;
     // Stay centred over the saddle, not the hindquarters. Flexion at the
     // hips absorbs the second beat without separating the pelvis and saddle.
     const seatX = stagX + 0.8 + 1.2 * sin(phase - 0.65);
     const seatY = trailY - 118 + rise * 0.86 + 1.1 * sin(2 * phase - 1.62) + settle;
-    const hipRunX = 674 - 1.9 * roll;
+    // Let the hips slow slightly during loading and drive forward
+    // again at toe-off, independently of the tracking camera.
+    const hipRunX = 674 - 1.1 * roll + .85 * bounce * cos(stepPhase + .92);
     const x =
       mix(
         mix(hipRunX, mix(hipRunX, seatX, ramp(0.51, 0.66, wood)), riding),
@@ -359,21 +427,25 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
       ) -
       4 * 66 * arc * (1 - arc);
     const weight = boardingFromStag * ramp(0.322, 0.356, lake);
+    // Land pelvis first over the saddle. Keep the legs tucked until the
+    // stag has arrived below the rider, regardless of the last running foot.
+    const arcHeight = boarding ? 64*leap : toStreet ? 61*leap : 19*jump;
+    const pushOff = boarding && !shortcut ? 5*launch : 0;
     const y = mix(
-      blend(landingY, 455 - runH, seatY) - jump * (19 + 24 * leap + 8 * direct),
+      blend(landingY, 455 - runH, seatY) - arcHeight + pushOff + 4*preparation,
       arcY + 4.5 * brace,
       weight,
     );
     const lean =
       blend(
         0.095 +
-          seated * (torso - 0.095 + 0.014 * sin(row - 0.8)) +
+          seated * (torso - 0.095 - .032*resistance + 0.014 * sin(row - 0.8)) +
           0.42 * sin(Math.PI * seated) +
           crouch * 0.018,
-        0.148 + .006 * cos(stepPhase - 2.35) + .021 * cos(TAU*stride - .28),
+        0.145 + .012 * cos(stepPhase - 2.35) + .012 * cos(TAU*stride - .28),
         rideAngle(phase),
       ) +
-      0.115 * jump;
+      0.115 * jump + .18*preparation + .12*launch;
     const sx = 58 * sin(lean);
     const reach = ramp(.16,.025,stroke) + ramp(.85,.985,stroke);
     // The upper arms and clavicles share a single pair of opposed swings.
@@ -381,18 +453,36 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
     const strideAngle = TAU*stride;
     // Finish the last swing during takeoff, regardless of which foot
     // was down when the viewer chose the forest.
-    const fromStreet = chosen === 2 && lake < .001 && wood < .96;
+    const fromStreet = boarding && source === 1 && wood < .96;
     const gather = fromStreet ? ramp(.262,.49,wood) : 0;
-    const armSwing = mix(Math.asin(.982*cos(strideAngle))/Math.asin(.982),-.84,gather);
-    const shoulderSwing = .58*armSwing + .42*cos(strideAngle);
+    function sampleStep(p: number) {
+      const [depth, clearance, a] = trackPose(
+        footPath,
+        p,
+        // Match the pavement speed throughout stance while the foot rolls.
+        (time, axis) => time <= toeOff || time === 1 ? [-strideLength, 0][axis] : undefined,
+      );
+      // The toe lifts around the heel at contact. Round the change of
+      // pivot only in mid-air so the knee doesn't jerk as the shoe levels.
+      const pitch = sin(a);
+      const heelRoll = .5 * (Math.hypot(pitch, .12 * flight(p, .75, .97)) - pitch);
+      return { p, depth, clearance, a, heelRoll };
+    }
+    const leftStep = sampleStep(stride);
+    const rightStep = sampleStep(fract(stride + .5));
+    // The right arm leads exactly while the left foot is farther up
+    // the street. Both arms pass neutral as the feet pass one another.
+    const lead = Math.max(-1, Math.min(1, (leftStep.depth - rightStep.depth) / 86));
+    const armSwing = mix(lead, -.84, gather);
+    const shoulderSwing = mix(.8 * lead + .2 * cos(strideAngle + .68), -.84, gather);
     const turn = runWeight * shoulderSwing * (1-gather);
-    const yaw = .295 * turn;
+    const yaw = .175 * turn;
     // Pivot the last part of the forward reach about the far clavicle.
     // The yoke and backpack follow the ribs, the sleeve rolls a bit farther.
     const nearReach = runWeight*(1-gather)*ramp(-.65,1,shoulderSwing);
     const extraTurn = .043*nearReach;
     const chestWidth = cos(yaw) + .345*sin(yaw) + extraTurn;
-    const slope = -.445*sin(yaw);
+    const slope = -.32*sin(yaw);
     // Counter the hip's lateral travel at shoulder height so it doesn't
     // cancel the near shoulder's forward reach. Pivot at the spine.
     const chestDrift = runWeight*(.36*cos(strideAngle)+.78*sin(strideAngle))
@@ -413,12 +503,15 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
     const pivot = shoulderPose(1,0,0).shoulder;
     const lift = ramp(.371,.537,stroke)*ramp(.99,.685,stroke);
     const gripAngle = pull + .637;
-    const bladeAngle = gripAngle + .38*lift - .098*reach;
+    const bladeAngle = mix(gripAngle + .38*lift - .098*reach, 1.41, stow);
     const foreAngle = .414 - gripAngle;
     const upperSpan = 26;
     const drawElbow = [pivot[0]+upperSpan*sin(pull),pivot[1]+upperSpan*cos(pull)];
     const foreSpan = 20.5;
-    const grip: Point = [drawElbow[0]+foreSpan*cos(foreAngle),drawElbow[1]+foreSpan*sin(foreAngle)];
+    const grip: Point = [
+      mix(drawElbow[0]+foreSpan*cos(foreAngle),31,stow),
+      mix(drawElbow[1]+foreSpan*sin(foreAngle),-2,stow),
+    ];
     const onShaft = (offset: number): Point => [grip[0]+offset*sin(bladeAngle),grip[1]+offset*cos(bladeAngle)];
     // The far grip sits against the sternum. Both grips stay on the
     // same rigid shaft while the right hand sweeps past the knee.
@@ -553,6 +646,18 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
         );
       }
     });
+    // Project taps from the painting into the moving boat's frame.
+    let wave = 0;
+    if (hull && ripples.length) {
+      const lamp = c.getTransform().transformPoint(new DOMPoint(bx+95,by+30));
+      for (const drop of ripples) {
+        const age = t - drop.start;
+        const dx = lamp.x*unitX/c.canvas.width - drop.x;
+        const dy = lamp.y*unitY/c.canvas.height - drop.y;
+        const offset = Math.hypot(dx,dy*3.5) - 39*age;
+        wave += 8*sin(.27*offset)*Math.exp(-Math.abs(offset)/43)*ramp(4,1,age);
+      }
+    }
     function skiff(front: boolean) {
       const t = lakeTime;
       const drift = 1 - ramp(0.39, 0.63, lake);
@@ -572,9 +677,10 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
               -0.072,
             );
             oval(
-              97 + sin(j * 7 + 2 * t) * 12,
+              97 - 26*sin(swing) + wave*cos(u*9) +
+                sin(j*7+2*t)*(8 + 7*resistance) + 4*sin(row-9*u),
               4 + u * 110,
-              (4 + 13 * u) * a + 0.3,
+              (4 + 13 * u + 8*resistance) * a + 0.3,
               0.8 + 1.3 * a,
               "rgba(255,182,83," + a * (1 - u) + ")",
             );
@@ -614,7 +720,7 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
           fade(dismount ? ramp(0.61, 0.725, lake) : 1, () => {
             paint("M74 -8 Q80 -67 98 -66 Q107 -65 105 -59", null, "#251921", 3.3);
             paint("M75 -8 Q81 -66 98 -66 L105 -64", null, bronze, 0.9);
-            local(104, -60, 0.055 * sin(t * 2.24), () => {
+            local(104, -60, swing, () => {
               line(
                 [
                   [0, -3],
@@ -696,6 +802,33 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
       }
       skiff(false);
     });
+    // A low veil of spray follows the old hull on the direct crossing.
+    if (shortcut && wood > .295 && wood < .585) {
+      const u = (wood-.295)/.29;
+      fade(sin(Math.PI*u)**2, () => {
+        trailShadow(bx,by,175,31,"200,231,255",-.14,.56);
+        for (let i=0;i<35;i++) {
+          const dx = (noise(i,25)-.5)*330;
+          const py = by-dx*.14-(16+49*noise(i,7))*4*u*(1-u);
+          oval(bx+dx*(.7+u),py,1.5+noise(i,44)*5,1,"#dfedffbc",-.24);
+        }
+      });
+    }
+    // Stretch the last gold reflection along the vanishing line. Cyan
+    // takes over at the leading edge before the first shoe lands.
+    if (chosen === 1 && lake > .23 && lake < .68) {
+      const u = (.68-lake)/.45;
+      fade(.71*sin(Math.PI*u)**2, () => {
+        trailShadow(bx+83,by+17,94,16,"255,197,108",-.19,.48);
+        for (let i=0;i<12;i++) {
+          const px = bx+93-7*i+5*sin(i*8), py = by+6+5*i;
+          const len = (12+114*u)*(.5+noise(i,18));
+          const dx = len * (854-px)/(py-344);
+          const glow = grad(px,py,px+dx,py-len,"#ffd58a00","#ffd58ac9","#86efffc9","#64eaff00");
+          line([[px,py],[px+dx,py-len]],glow,1.1+noise(i,32)*2);
+        }
+      });
+    }
     // Four-beat collected gallop. The offsets leave a short free flight after
     // the leading forefoot releases. Positions below are relative to the saddle.
     function stag() {
@@ -753,14 +886,15 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
             ],
             p,
           );
-          const fold = strideFold * (1-rest);
+          const plantWeight = ramp(fore ? 1.42 : 1.61,fore ? 2.15 : 2.35,age)*(1-departing);
+          const fold = strideFold * (1-plantWeight);
           const plant = (fore ? 54 : -59) - side * 10;
-          const z = mix(p <= support ? reach - p * travel : dx, plant, rest);
+          const z = mix(p <= support ? reach - p * travel : dx, plant, plantWeight);
           const ground = trailY;
           const tip: Point = [
             stagX + z,
             ground -
-              (p <= support ? 0 : Math.max(0, height)) * (1-rest) +
+              (p <= support ? 0 : Math.max(0, height)) * (1-plantWeight) +
               settle * fold -
               vault,
           ];
@@ -957,7 +1091,7 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
         const dx = (20.3 - 2.5*nibble)*facing;
         const dy = 11.2 + 6.6*front + 2.4*a + 1.7*nibble;
         const pollX = mix(stagX+88 + 1.35*sin(sway) - 6.4*arch + 1.7*front, nose[0]-dx, nibble);
-        const pollY = mix(stagY-44 + 1.4*sin(sway-.3) - 10.5*arch + 4*(1-rest)*neck, nose[1]-dy, nibble) + .28*chew;
+        const pollY = mix(stagY-44 - 4.5*flight(beat,3.11,4.05)*presence + 1.4*sin(sway-.3) - 10.5*arch + 4*(1-rest)*neck, nose[1]-dy, nibble) + .28*chew;
         const muzzleX = pollX + dx, muzzleY = pollY + dy;
         mouth = [muzzleX-x, muzzleY-y];
         const ivory = "#fff4da";
@@ -996,8 +1130,9 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
         for(let j=0;j<9;j++){
           const k=j/9, strand=new Path2D();
           strand.moveTo(napeX-10+6*k,napeY+1+5*k);
-          strand.bezierCurveTo(napeX-22+6*k,napeY+21,stagX+54+6*k,stagY-30+12*k,
-            stagX+27+8*k,stagY-12+3*k);
+          const flutter = (1.4 + 3.2*(1-rest) + 2.8*rearLoad)*sin(8*age-3*k);
+          strand.bezierCurveTo(napeX-22+6*k,napeY+21,stagX+54+6*k,stagY-30+12*k+flutter,
+            stagX+27+8*k+flutter,stagY-12+3*k+.6*flutter);
           paint(strand,null,j%2?"#ffdaa8b8":"#fff3ddcc",.54+.41*sin(j*12));
         }
         local(pollX,pollY,0,()=>{
@@ -1014,7 +1149,7 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
             });
           }
           for(const sign of [-1,1]) {
-            local((7+2*front)*sign-3.1*facing,-2+sign*2*facing,sign*(.13*a + .29*flight(beat,2.55,2.93)+.17*flight(beat,.42,.83)+.08*sin(4*age+sign)),()=>{
+            local((7+2*front)*sign-3.1*facing,-2+sign*2*facing,sign*(.13*a + .29*flight(beat,2.55,2.93)+.34*flight(beat,.23,.83)+.08*sin(4*age+sign)),()=>{
               c.scale(sign,1);
               paint("M-2 2 Q4 -10 18 -9 Q12 6 -2 2Z",
                 grad(1,0,15,-9,"#eca778",ivory,"#ffdfc3"),"#bb7956",.53);
@@ -1197,7 +1332,8 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
       local(stagX,stagY,pitch*.55-.045,()=>{
         c.scale(.193,.193);
         c.translate(-1003,-443);
-        local(717,470,-.28-.33*rest+.071*sin(age*2.6),()=>{
+        local(717,470,-.28-.33*rest+.071*sin(age*2.6)
+          +.10*(1-rest)*sin(phase-.6)+.14*flight(age,1.96,2.62)-.066*flight(age,2.52,3.18),()=>{
           c.scale(.78,.78);
           c.translate(-685,-454);
           coat("M0 265 H797 L697 440 Q611 521 554 548 L451 569 386 599 346 616 233 625 0 676Z");
@@ -1216,55 +1352,31 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
         c.drawImage(stagCoat,540,340);
       });
     }
-    // Toe is the contact anchor. The ankle rotates up around it at toe-off.
+    // Keep the knee and shoe on the same projected leg throughout the stride.
     function socket(side: number) {
       // The hip above the advancing thigh follows the forward rotation
       // of the pelvis. The opposite shoulder leads the counter-swing.
       return side * (8 - 4.3*cos(TAU * (stride + .106)));
     }
-    function foot(side: number) {
-      const p = fract(stride + (side > 0 ? 0.5 : 0));
-      // Roll off the forefoot before folding the knee. The first part
-      // of flight continues backwards while the other thigh swings up.
-      // Start recovering the knee as the heel rises. Keep one clock for
-      // the ankle, thigh, and opposite arm, including the landing.
-      const [z, lift, a] = trackPose(
-        [
-          [0, 20, 0, -.045],
-          [.15, -3.7, 0, 0],
-          [.24, -17.92, 0, .18],
-          [.32, -30.56, 0, .555],
-          [.365, -37.1, 1.72, .80],
-          [.424, -42.8, 8.9, 1.079],
-          [.485, -43.6, 18.9, 1.242],
-          [.55, -36.3, 26.6, 1.26],
-          [.62, -20.9, 28.3, 1.116],
-          [.70, .9, 24.7, .845],
-          [.779, 20.8, 19.1, .529],
-          [.846, 31.5, 13.1, .279],
-          [.896, 32.9, 7.56, .107],
-          [.952, 27.4, 1.94, -.009],
-          [1, 20, 0, -.045],
-        ],
-        p,
-        // At takeoff and landing match the road speed with no vertical
-        // slip. Retain the natural ankle rotation through both contacts.
-        (time, axis) => time <= .32 || time === 1 ? [-158,0][axis] : undefined,
-      );
-      const depth = p <= .32 ? 20 - p * 158 : z;
-      const h = p <= .32 ? 0 : lift;
-      const [toeX, toeY] = street(depth, side * (5.0 - 2.6 * flight(p,.54,1)));
+    function solveLeg(side: number) {
+      const { p, depth, clearance, a, heelRoll } = side < 0 ? leftStep : rightStep;
+      const [toeX, toeY, scale] = street(depth, side * (footOffset - 1.65 * flight(p,.54,1)));
+      // As the heel rises the sole turns towards the viewer. Account for
+      // its projected length in both the boot and the ankle attachment.
       const angle = a - .14;
+      const sole = ramp(.18, 1.45, a);
+      const shoeScale = .67 + .24 * sole;
+      const toeLift = clearance * scale + 23 * shoeScale * heelRoll;
       const ankle: Point = [
-        toeX - 11.39 * cos(angle) + 6 * sin(angle) - hipRunX,
-        toeY - 11.39 * sin(angle) - 6 * cos(angle) - h - 455 + runH,
+        toeX - 17 * shoeScale * cos(angle) + 6 * sin(angle) - hipRunX,
+        toeY - 17 * shoeScale * sin(angle) - 6 * cos(angle) - toeLift - 455 + runH,
       ];
 
       // Solve in the direction of travel with the toe-to-ankle vector
       // rotated by the same angle as the foot. Project the resulting knee
       // relative to the two endpoints so it follows their line at extension.
       const forward = depth - 17*cos(a) + 6*sin(a);
-      const down = runH - 6*cos(a) - 17*sin(a) - h;
+      const down = runH - 6*cos(a) - 17*sin(a) - clearance - 22*heelRoll;
       const length = Math.hypot(forward, down);
       const bend = Math.sqrt(Math.max(0, 37**2 - length**2 / 4));
       const kneeZ = forward*.5 + down/length * bend;
@@ -1273,29 +1385,49 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
       const ankleWeight = .5 * (1 + .00265 * forward) * q;
       const knee: Point = [
         mix(socket(side), ankle[0], ankleWeight) + (854 - hipRunX) * .00265 * (kneeZ - forward*.5) * q,
-        ankleWeight * ankle[1] + ((kneeY - down*.5) + (runH - 111) * .00265 * (kneeZ - forward*.5)) * q,
+        (111 - runH + kneeY) * q - (111 - runH),
       ];
-      return { p, ankle, knee, angle, toeX, toeY, h };
+      return { p, ankle, knee, angle, toeX, toeY, clearance, shoeScale, sole };
     }
+    const leftLeg = solveLeg(-1), rightLeg = solveLeg(1);
     fade(tech * (1 - jump), () => {
       for (const side of [-1, 1]) {
-        const { p, toeX, toeY, h } = foot(side);
+        const { p, toeX, toeY, clearance } = side < 0 ? leftLeg : rightLeg;
+        // The contact patch rolls from the heel to the ball of the foot.
+        const heel = 1 - ramp(0, toeOff, p) + ramp(.62, .94, p);
+        const contactX = toeX - 2 - 11 * heel;
+        const contactY = toeY + 2 * heel;
         trailShadow(
-          toeX - 6,
-          toeY,
+          contactX,
+          contactY,
           17,
           4.3,
           "0,4,12",
           -0.18,
-          0.7 * ramp(25, 0, h),
+          0.7 * ramp(18, 0, clearance),
         );
-        if (p < 0.37)
-          fade(sin((Math.PI * p) / 0.37), () => {
-            halo(toeX - 5, toeY, 9, 0.105, "71,210,241");
+        // Spray lags heel strike. Its origin continues down the same
+        // projected street as the tile the foot has just left.
+        if (p < .42) {
+          const u = p/.42;
+          const [px,py] = street(contactDepth(p) - 19, side * footOffset);
+          fade(.54*(1-u)*ramp(0,.12,u), () => {
+            for (let j=0;j<8;j++) {
+              const z = u*(j%2 ? 1 : -1);
+              const dx = z*(9+noise(j,2)*20) - 7*u;
+              const dy = -4*u*(1-u)*(3+noise(j,5)*10) - .18*dx;
+              oval(px+dx,py+dy,.72,.64+1.28*u,j%3 ? "#9eeaff" : "#fff0ca",z);
+            }
+            oval(px,py+1,4+19*u,1+2*u,null,-.2,"#80e5ff99",.8);
+          });
+        }
+        if (p < toeOff)
+          fade(sin((Math.PI * p) / toeOff), () => {
+            halo(contactX, contactY, 9, 0.105, "71,210,241");
             line(
               [
-                [toeX - 12, toeY + 1],
-                [toeX, toeY - 1],
+                [contactX - 5, contactY + 1],
+                [contactX + 5, contactY - 1],
               ],
               "#6af3ff55",
               1,
@@ -1412,7 +1544,10 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
           weave(pivot,end,7.1);
         });
       }
-      if (side < 0) paint(outline, "#04061540");
+      if (side < 0) {
+        paint(outline, "#04061540");
+        if (!sleeve) fade(runWeight, () => paint(outline, "#03091558"));
+      }
       if (!sleeve) fade(runWeight,()=>{
         paint(outline,grad(0,-3,0,17,"#10111def","#151726a6","#15172600"));
       });
@@ -1448,7 +1583,7 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
     const waistSpan = 7.35 + 7.5*(chestWidth-1);
     const seatShift = -.57 + .58*roll;
     function leg(side: number) {
-      const { knee: runKnee, ankle: runAnkle, angle } = foot(side);
+      const { knee: runKnee, ankle: runAnkle, angle, shoeScale, sole } = side < 0 ? leftLeg : rightLeg;
       const hip = [mix(side * rightHip[0], socket(side), tech), 0];
       const far = side < 0;
       const bootX = (far ? 2 : 14) + 1.2 * sin(phase - 1.08);
@@ -1477,7 +1612,7 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
       const ankle: Point = [
         blend(footX, runAnkle[0], bootX) -
           jump * 8,
-        blend(footY, runAnkle[1], bootY) -
+        blend(footY, runAnkle[1], bootY) - pushOff - 4*preparation -
           jump * 16 -
           9 * release -
           4.5 * brace,
@@ -1486,12 +1621,12 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
       // Keep its knee between the hip and foot, then settle into the stirrup
       // just after the rider's weight transfers.
       if (!far && chosen === 2) {
-        const clear = ramp(0.36, 0.49, wood) * ramp(0.69, 0.56, wood);
+        const clear = ramp(.315,.445,wood) * ramp(.695,.57,wood);
         const settle = ramp(0.52, 0.68, wood);
-        knee[0] = mix(knee[0], 37 - 4 * settle, clear);
+        knee[0] = mix(knee[0], 28 + 5 * settle, clear);
         knee[1] = mix(knee[1], 12 + 13 * settle, clear);
-        ankle[0] = mix(ankle[0], 34 - 10 * settle, clear);
-        ankle[1] = mix(ankle[1], 42 + 16 * settle, clear);
+        ankle[0] = mix(ankle[0], 16 + 8 * settle, clear);
+        ankle[1] = mix(ankle[1], 32 + 26 * settle, clear);
       }
       if (!far) fade(ramp(0.76, 1, riding) * (1 - jump), () => {
         const strap = new Path2D();
@@ -1506,7 +1641,16 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
       ];
       garment(top, knee, ankle, false, side);
       local(...ankle, blend(-0.09, angle, 0.05 + side * 0.08 + 0.05 * sin(phase - 0.84)), () => {
-        c.scale(1 - 0.33 * tech - 0.38 * riding, 1);
+        c.scale(1 - (1 - shoeScale) * tech - 0.38 * riding, 1);
+        fade(runWeight * sole, () => {
+          c.save();
+          c.translate(0, 5);
+          c.scale(1, sole);
+          paint("M-6 0 Q-6 5 -3 5 L5 4 Q18 7 17 0Z", "#1a1f2c", "#636976", .7);
+          line([[-2, 1], [-1, 4]], "#5a5d69", 1);
+          line([[10, 1], [11, 4]], "#5a5d69", 1);
+          c.restore();
+        });
         paint(
           "M-5 -4 Q1 -2 5 -4 L9 1 Q20 1 17 6 Q8 8 -6 6Z",
           "#0b101c",
@@ -1581,15 +1725,19 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
         shoulder[1]=mix(shoulder[1],guideShoulder[1],oar);
       }
       // Build an orthonormal frame on the upper arm. The bent forearm
-      // rotates toward the sternum in depth, without changing either bone
-      // length or the angle at the elbow. Positive Z points away from us.
-      const elbowAngle = 74*Math.PI/180;
+      // rotates toward the sternum in depth, opening slightly on the
+      // backswing. Positive Z points away from us.
+      const flex = side * cos(strideAngle + .14) * (1 - gather);
+      const elbowAngle = (82 - 6 * flex) * Math.PI / 180;
       const through = advance;
-      const pitchArm = side>0 ? mix(-.34,.305,advance) : mix(-.89,.29,advance);
-      const upperTilt = side>0 ? (.038 + .65*advance**1.48) : mix(-.12,.34,advance);
+      const pitchArm = side>0 ? mix(-.54,.22,advance) : mix(-.72,.24,advance);
+      const upperTilt = side>0 ? (-.09 + .54*advance) : mix(-.12,.34,advance);
       const sA=sin(pitchArm), cA=cos(pitchArm), sz=sin(upperTilt), cz=cos(upperTilt);
-      const turnIn = side>0 ? (.347 - .084*advance - .829*ramp(.335,1,advance)) : .46;
-      const across = sin(turnIn), away = cos(turnIn);
+      // On the forward drive the right wrist tracks towards the sternum.
+      // The near sleeve then hides part of the fist in this rear view.
+      const inward = ramp(.32, 1, advance) * (1 - gather);
+      const forearmYaw = side > 0 ? mix(.44, .505, advance) - .19 * inward : .46;
+      const across = sin(forearmYaw), away = cos(forearmYaw);
       const reach = sin(elbowAngle), fold = -cos(elbowAngle);
       const runElbow = [
         shoulder[0] + 25*sA*cz,
@@ -1641,8 +1789,8 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
         elbow[1] = mix(elbow[1],mix(-18.65,restY,lower),repose);
       }
       const paddleElbow = side>0 ? drawElbow : guideElbow;
-      elbow[0] = mix(elbow[0],paddleElbow[0],oar);
-      elbow[1] = mix(elbow[1],paddleElbow[1],oar);
+      elbow[0] = mix(elbow[0],paddleElbow[0],oar*(1-stow));
+      elbow[1] = mix(elbow[1],paddleElbow[1],oar*(1-stow));
       elbow[0] = mix(elbow[0],runElbow[0],running);
       elbow[1] = mix(elbow[1],runElbow[1]-jump*5,running);
       // Keep a single curled hand during the vault. Bring the near elbow
@@ -1669,7 +1817,6 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
       }
       // Tuck the top of the sleeve under the fabric yoke. The elbow stays
       // free to swing while the jacket covers the seam at every arm angle.
-      // From this angle the cuff hides the base of the running fist.
       // Draw the outside of the curled knuckles first, then the long cuff.
       const sleeveLead = side>0 ? (fromStreet ? ramp(.78,.58,wood) : running) : 0;
       const carry = fromStreet && side>0 ? ramp(.87,.72,wood) : sleeveLead;
@@ -1703,9 +1850,9 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
       const farFold = side<0 ? oar : 0;
       // Turn the hem of the far sleeve back under the backpack.
       const sleeveEnd = along(cuff,along(elbow,upper,.23),farFold);
-      // At the back of the swing the viewer can see the side of the wrist.
+      // Show a little more of the wrist at the back of the swing.
       // Cut the sleeve along the ribbed hem, leaving the knuckles behind it.
-      const reveal = sleeveLead * ramp(.83,.15,advance);
+      const reveal = sleeveLead * (.75 + .25 * ramp(.83,.15,advance));
       if (reveal > 0) {
         c.save();
         const a = Math.atan2(hand[1]-elbow[1],hand[0]-elbow[0]);
@@ -1749,8 +1896,7 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
       if (oar < 1) beam(elbow, hand, (l) => {
         c.translate(l+1.68*sleeveLead,0);
         c.scale(1,cuffScale);
-        // The far edge of the ribbed cuff falls in shadow behind the chest.
-        c.globalAlpha*=(1-oar)*(1-crossChest);
+        c.globalAlpha *= 1 - oar;
         paint("M-7 -4.6 L-3 -4 -2 4 -7 4.8Z",grad(0,-5,0,5,"#a34322","#5a2017","#34171b"),"#44191a",.45);
         paint("M-6 -3.6 L-6 3.6 M-4.8 -3.4L-4.8 3.4",null,"#da864651",.56);
         fade(reveal,()=>{
@@ -2060,7 +2206,7 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
         c.translate(498 + 43*riding, 396);
         c.rotate(
           -lean * 0.57 +
-            0.032 * sin(row) * ink - .021 * tech * cos(TAU*stride - .28) + .18 * turnHead +
+            0.032 * sin(row) * ink - .012 * tech * cos(TAU*stride - .28) + .18 * turnHead +
             riding * (rideAngle(phase - 0.48) - rideAngle(phase)) * 0.57,
         );
         c.translate(-498, -396);
@@ -2099,20 +2245,34 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
             "M395 374 L293 361 228 409 203 462 166 499 Q54 554 77 731 L143 806 107 1050 130 1394 147 1522 822 1536 827 1234 733 967 738 788 Q783 642 747 550 L725 482 655 410 599 370 506 355Z",
           ),
         );
-        c.drawImage(cloth, 0, 0);
+        if (runWeight > 0) {
+          // The pack hangs from the yoke. Keep the strap fixed and let
+          // the load settle just after each footfall. The hood and hem
+          // respond to different phases of the same stride.
+          const lag = runWeight * (compression(.09) - load);
+          const sway = 10*runWeight*sin(strideAngle-.7);
+          const stretch = lag*.008;
+          c.transform(1,0,sway/930,1+stretch,-sway*.54,-500*stretch);
+          const hood = 15*runWeight*sin(stepPhase-.6);
+          const hem = 20*runWeight*sin(stepPhase-1.54);
+          c.drawImage(cloth,0,0,cloth.naturalWidth,530,0,hood,cloth.naturalWidth,531-hood);
+          c.drawImage(cloth,0,530,cloth.naturalWidth,820,0,530,cloth.naturalWidth,821);
+          c.drawImage(cloth,0,1350,cloth.naturalWidth,200,0,1350,cloth.naturalWidth,200+hem);
+        } else c.drawImage(cloth, 0, 0);
         c.restore();
       });
     }
     // The camera looks across the right flank. The whole left leg passes
     // behind the animal: its natural silhouette occludes the far shin and boot.
     // Move it behind only once the rider's feet have cleared the saddle.
-    const astride = dismount ? lake < 0.48 : wood > 0.32;
+    const astride = mount > 0;
     if (astride) local(x, y, 0, () => leg(-1));
 
     // Cut the deer out with the same wet edge that reveals the lake.
     // Compositing the whole animal at once keeps the overlaps opaque.
-    const wipe = dismount && mount>0 && transition && !transition.simple && lake>.39;
-    if (wipe) {
+    const wipe = dismount && mount > 0 && lake > .39;
+    const isolateStag = wipe || (mount > 0 && mount < 1);
+    if (isolateStag) {
       c = stagWash;
       c.save();
       c.resetTransform();
@@ -2120,29 +2280,29 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
       c.setTransform(air.getTransform());
       c.lineCap = c.lineJoin = "round";
     }
-    fade(wipe ? 1 : mount, () => {
-      // The stag stays on the ground even as the traveller steps off.
-      const scale = dismount ? 1 : 1 + .275 * approach;
-      if (!dismount) c.translate(-161 * approach - 35 * sin(Math.PI * approach),382*approach);
+    fade(isolateStag ? 1 : mount, () => {
+      // Approach along the path, with the muzzle always ahead of the
+      // traveller. On the reverse cut the stag runs on past the landing.
+      if (boarding) c.translate(-26*approach, 7*approach);
+      if (toStreet) c.translate(96*exit, -19*exit);
       if (dismount && exit > 0) {
         const q = mix(1,departure/progress,ramp(0,.32,exit));
-        const pan = transition?.leavingTrail && !transition.simple ? panFromTrail(lake) : 0;
+        const pan = panFromTrail(lake);
         const release = ramp(0,.26,exit);
         c.translate(854+release*(exitOffset.x + pan - shotOffset.x)/progress,
           344+release*(exitOffset.y-shotOffset.y)/progress);
         c.scale(q,q);
         c.translate(-854,-344);
       }
-      c.translate(854, 344);
-      c.scale(scale, scale);
-      c.translate(-854, -344);
       stag();
     });
-    if (wipe) {
-      c.resetTransform();
-      c.globalCompositeOperation = "destination-out";
-      c.drawImage(mask.canvas,0,0,c.canvas.width,c.canvas.height);
-      c.drawImage(mask.canvas,0,0,c.canvas.width,c.canvas.height);
+    if (isolateStag) {
+      if (wipe) {
+        c.resetTransform();
+        c.globalCompositeOperation = "destination-out";
+        c.drawImage(mask.canvas,0,0,c.canvas.width,c.canvas.height);
+        c.drawImage(mask.canvas,0,0,c.canvas.width,c.canvas.height);
+      }
       c.restore();
       c = air;
       c.save();
@@ -2171,7 +2331,9 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
         line([[0,-1.5],[l,-1.5]],"#ffc175",1.1);
       }));
       jacket();
-      fade(hull, () => local(-x, -y, 0, () => skiff(true)));
+      // Roll the blade over the near gunwale before letting go of it.
+      const behindRim = stow > .76;
+      if (!behindRim) fade(hull, () => local(-x, -y, 0, () => skiff(true)));
       fade(oar, () => {
         c.beginPath();
         c.moveTo(-250, -220);
@@ -2190,6 +2352,7 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
           line([[0,-1.5],[neck,-1.5],[l-7,-5.5]],"#ffc175",1.1);
         });
       });
+      if (behindRim) fade(hull, () => local(-x, -y, 0, () => skiff(true)));
       // The kangaroo pocket is sewn into the front panel. Its lower
       // seam follows the jacket hem and its opening yields to the wrist.
       const pocket = fromStreet ? ramp(.56,.72,wood) : ramp(.72,.91,wood);
@@ -2239,10 +2402,10 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
         frontPanel();
       }));
     });
-    if (oar > 0) {
+    if (oar > 0 && stow < 1) {
       const wet = clamp((bladeY - waterline) / 7);
       const sxAtSurface = bottom[0] - (bladeY - waterline) * Math.tan(bladeAngle);
-      fade(oar * wet, () =>
+      fade(oar * wet * (1-stow), () =>
         local(x + sxAtSurface, y + waterline, -0.21, () => {
           oval(0, 0, 11, 2.1, "#d0f2ff9e");
           for (let j = 0; j < 12; j++) {
@@ -2266,9 +2429,9 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
       c.closePath();
       c.clip();
       for (let j = 0; j < 5; j++) {
-        const u = fract(stroke - 0.079 - j * 0.097) / 0.48;
+        const u = fract(stroke - 0.105 - j * 0.094) / 0.48;
         if (u < 1)
-          fade(0.83 * oar * sin(u * Math.PI), () => {
+          fade(0.83 * oar * (1-stow) * sin(u * Math.PI), () => {
             oval(
               x + 98 - j * 15 - u * 37,
               edgeX(x + 98 - j * 15 - u * 37) + 2 + u * 6,
@@ -2285,27 +2448,70 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
       for (let j = 0; j < 5; j++) {
         const u = (stroke - 0.506 - j * 0.026) / 0.12;
         if (u >= 0 && u <= 1)
-          fade(oar * (1 - u * u), () => {
+          fade(oar * (1-stow) * (1 - u ** 4), () => {
+            const px = x + bottom[0] - u * (12 + j * 4);
+            const py = mix(y+bladeY,edgeX(px),u*u) - (3+j)*4*u*(1-u);
             oval(
-              x + bottom[0] - u * (10 + j * 4),
-              y +
-                bladeY +
-                (edgeX(x + bottom[0] - u * (10 + j * 4)) - y - bladeY) * u * u,
-              1.03,
-              1.65,
+              px, py,
+              1.03 - .4*u,
+              1.28 + .7*u,
               "#fff4da",
               0.1,
             );
           });
       }
     }
+    // Reflect the rendered silhouette, including its current stride, in
+    // short strips of wet stone. Leave gaps between the puddles.
+    if (runWeight > .45 && !mount && !hull) {
+      const matrix = c.getTransform();
+      const origin = matrix.transformPoint(new DOMPoint(x-48,282));
+      reflectedRunner.globalCompositeOperation = "copy";
+      reflectedRunner.drawImage(air.canvas,origin.x,origin.y,96*matrix.a,174*matrix.d,0,0,96,174);
+      fade(.45*runWeight*(1-jump), () => {
+        for (let j=0;j<32;j++) {
+          const u = j/32;
+          const wet = noise(j*3,t*4);
+          const offset = (wet-.5)*(4+12*u);
+          fade((1-u)*(.38+wet), () => {
+            c.drawImage(reflectedRunner.canvas,0,168-j*5,96,5,
+              x-48+offset-19*u,456+3*j,96,1.35+1.66*wet);
+          });
+        }
+      });
+    }
+    // Disturb the water at the hull, even after the paddle is out.
+    fade(splashDown, () => {
+      const u = clamp((lake-.56)/.175);
+      for (const side of [-1,1]) {
+        for (let i=0;i<14;i++) {
+          const dx = side*(56+59*noise(i,6)+u*48);
+          oval(bx+dx,by+18-.17*dx-4*u*(1-u)*(6+16*noise(i,9)),
+            1.7+u*2,.94,"#dbf5ffd9",-.16);
+        }
+      }
+    });
     const hop = jump * 0.5;
     // A spray of sparks follows the contact point through the change of world.
     if (hop > 0.001)
       fade(clamp(hop * 2) ** 2, () => {
         const cx = x - 6,
           cy = 454;
-        const tint = tech > magic ? "137,239,255" : "255,205,128";
+        const tint = [255-118*tech,205+34*tech,128+127*tech].map(Math.round).join(",");
+        // Let the street sparks unfurl into petals. The inverse cue
+        // carries them down to the next patch of moonlight.
+        const petals = ramp(.18,.68,magic);
+        if (petals) {
+          for (let j=0;j<18;j++) {
+            const u = fract(j*.618 + t*.54);
+            const px = cx+(noise(j,35)-.5)*281-45*u;
+            const py = cy-16-(82+noise(j,63)*132)*u+10*sin(u*8+j);
+            fade(petals*sin(Math.PI*u)**2, () => {
+              oval(px,py,1+4*petals,.45+1.6*Math.abs(cos(t*5+j)),
+                j%2 ? "#ffbfa9" : "#ffe3c5",j+u*5);
+            });
+          }
+        }
         local(cx, cy, -0.18, () => {
           c.scale(1, 0.28);
           halo(0, 0, 126, 0.55, tint);
