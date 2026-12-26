@@ -1,0 +1,12 @@
+@layer theme, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "@fontsource-variable/dm-sans/index.css";
+@import "@fontsource-variable/newsreader/index.css";
+@import "@fontsource-variable/newsreader/wght-italic.css";
+
+body {
+  margin: 0;
+  --font-dm-sans: "DM Sans Variable";
+  --font-newsreader: "Newsreader Variable";
+}

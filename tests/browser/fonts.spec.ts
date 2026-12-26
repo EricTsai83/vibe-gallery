@@ -57,6 +57,19 @@ test("Between Worlds embeds both families and real italics in its offline file",
     page.getByRole("heading", { name: "Between Worlds" }),
   ).toBeVisible();
   await expect(page.getByRole("link")).toHaveCount(0);
+  await expect(page.locator("#pigment")).toBeVisible();
+  const images = page.locator(".painting img");
+  await expect(images).toHaveCount(8);
+  expect(
+    await images.evaluateAll((images: HTMLImageElement[]) =>
+      images.every(
+        (image) =>
+          image.src.startsWith("data:image/webp;") && image.naturalWidth > 0,
+      ),
+    ),
+  ).toBe(true);
+  await page.keyboard.press("3");
+  await expect(page.locator("#moon")).toHaveAttribute("data-world", "fantasy");
   const titles = page.locator(".night-copy h1 span");
   await expectFace(titles.nth(0), "Newsreader");
   await expectFace(titles.nth(1), "DM Sans");

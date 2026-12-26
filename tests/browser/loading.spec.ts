@@ -36,7 +36,9 @@ test("the dashboard only loads works when opened", async ({ page }) => {
 
   await page.getByRole("link", { name: /Forma/ }).click();
   await expect(page.frameLocator("iframe").locator("canvas")).toBeVisible();
-  expect(resources()).toContain("/works/forma/objects.js");
+  expect(resources()).toContainEqual(
+    expect.stringMatching(/^\/works\/forma\/assets\/[^/]+\.js$/),
+  );
   expect(
     resources().every((path) => /^\/(sites|works)\/forma\//.test(path)),
   ).toBe(true);

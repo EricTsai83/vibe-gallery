@@ -64,3 +64,23 @@ test("the Canvas 2D fallback pauses behind dialogs and resumes spinning", async 
   await page.getByRole("button", { name: "Close" }).click();
   await expect.poll(moving).toBe(true);
 });
+
+test("dragging the sculpture takes over from automatic rotation", async ({
+  page,
+}) => {
+  await page.goto("/works/forma/index.html");
+  const canvas = page.locator("canvas");
+  await page.getByRole("button", { name: "Spin" }).click();
+  const box = (await canvas.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await expect(page.getByRole("button", { name: "Spin" })).toBeVisible();
+  const initial = await canvas.screenshot();
+  await page.mouse.move(x + 55, y + 30, { steps: 4 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await canvas.screenshot()).equals(initial))
+    .toBe(false);
+});

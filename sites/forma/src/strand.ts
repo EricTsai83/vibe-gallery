@@ -2,7 +2,14 @@
 export const sections = 240;
 const { sin, cos, PI } = Math;
 
-export function trace(path, weights, yaw, pitch, roll, time) {
+export function trace(
+  path: Float32Array,
+  weights: number[],
+  yaw: number,
+  pitch: number,
+  roll: number,
+  time: number,
+) {
   const [loop, orbit, knot] = weights;
   const cy = cos(yaw),
     sy = sin(yaw);
@@ -42,4 +49,21 @@ export function trace(path, weights, yaw, pitch, roll, time) {
     path[k + 3] =
       (0.157 * loop + 0.183 * orbit + 0.116 * knot) * (1 + 0.075 * wave);
   }
+}
+
+export type Draw = (
+  path: Float32Array,
+  color: number[],
+  light: number,
+  progress: number,
+) => void;
+
+export function preview(index: number) {
+  const path = new Float32Array(sections * 4);
+  const basis = [0, 1, 2].map((i) => Number(i === index));
+  trace(path, basis, 0, 0, -0.34, 0);
+  const points = [];
+  for (let i = 0; i < path.length; i += 8)
+    points.push(path[i].toFixed(3) + "," + path[i + 1].toFixed(3));
+  return points.join(" ");
 }

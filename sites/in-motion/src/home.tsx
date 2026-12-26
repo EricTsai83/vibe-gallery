@@ -1,11 +1,13 @@
 import "./site.css";
 import Journey from "./journey";
 
-export default function Home() {
+export type Artwork = { assetBase?: string; artwork?: Record<string, string> };
+
+export default function Home(props: Artwork) {
   return (
     <div className="in-motion">
       <main className="@container mx-auto w-full">
-        <Journey>
+        <Journey {...props}>
           <div className="night-copy pointer-events-none absolute">
             <div className="eyebrow flex items-center">
               <i />

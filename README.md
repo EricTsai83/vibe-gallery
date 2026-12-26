@@ -2,11 +2,13 @@
 
 A Next.js App Router gallery with independent, full-page works. Search titles, tags, categories, accession numbers and curatorial notes with **⌘K** or **Ctrl+K**. The dashboard remembers saved sites, layout and sample visibility in your browser. Switch to **List view** to see accession numbers, categories and captions. Turn off **Show samples** to hide the preview-only cards.
 
-| Work | Built with | Tested with |
-| --- | --- | --- |
-| [Between Worlds](sites/in-motion) | Next.js, React, TypeScript, Tailwind CSS, Canvas 2D | Node.js test runner, Playwright |
-| [Phase Shift](sites/phase-shift) | Vite, TypeScript, Canvas 2D | Vitest, Playwright |
-| [Forma](sites/forma) | HTML, CSS, JavaScript, WebGL 2, Canvas 2D, esbuild | Playwright |
+Each demo is a self-contained **React 19, Vite 8, TypeScript and Tailwind CSS v4** project. The Next.js gallery also renders Between Worlds directly so scene links stay in the address bar.
+
+| Work | Rendering | React hook | Tested with |
+| --- | --- | --- | --- |
+| [Between Worlds](sites/in-motion) | Canvas 2D | [useJourney](sites/in-motion/src/use-journey.ts) | Node.js test runner, Playwright |
+| [Phase Shift](sites/phase-shift) | Canvas 2D | [useParticleWaves](sites/phase-shift/src/use-particle-waves.ts) | Vitest, Playwright |
+| [Forma](sites/forma) | WebGL 2 with a Canvas 2D fallback | [useSculpture](sites/forma/src/use-sculpture.ts) | Playwright |
 
 Search by technology or test tool, open the book icon on a card for full details, or compare two stacks alongside their works. Grid cards for samples say **Preview only**. Their categories remain available in list view and in the Category filter.
 
@@ -15,16 +17,33 @@ Search by technology or test tool, open the book icon on a card for full details
 - `/sites/forma/` exhibits three chrome sculptures. Watch the strand draw itself, then choose Next object to reshape it or Objects to select a piece. Drag in two axes, use arrow keys on the canvas or choose Spin. Change the backdrop to see the reflections shift. Reduced motion skips the entrance, drift and transitions. Canvas 2D provides an interactive fallback when WebGL 2 is unavailable.
 - `/compare/` pairs two live works. The URL records the selection, so a comparison can be shared.
 
+## Use a demo as a template
+
+Copy one folder from `sites/` without `node_modules`, `.turbo` or `dist`. Run `pnpm install` and `pnpm dev` inside the copy. In the repository, run `pnpm --dir sites/forma dev` or substitute the other folder name. Use `pnpm typecheck`, `pnpm build` and `pnpm preview` to verify the result. Deploy the contents of that site's `dist/` together. Vite builds relative URLs so each demo can run under a subdirectory.
+
+Start at `src/main.tsx` to find the page component and stylesheet. React handles controls and playback state. The hooks connect the page to the TypeScript renderers and release their resources on unmount. The animation loops draw directly to the canvas. Keep the accompanying CSS for masks, keyframes and responsive layout. All three demos use Tailwind utilities without Preflight.
+
+For example, copy `use-particle-waves.ts`, `waves.ts` and `controls.ts` from Phase Shift into a React 19 project for a standalone background.
+
+```tsx
+import { useParticleWaves } from "./use-particle-waves";
+
+export function WaveBackground() {
+  const { canvasRef } = useParticleWaves({ rate: 42, depth: 78, mix: 62 });
+  return <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 size-full" />;
+}
+```
+
 ## Develop and test
 
 Use Node.js 26 and pnpm 10.33.4 from the repository root. Run `pnpm install --frozen-lockfile`, then `pnpm dev` and open [localhost:3000](http://localhost:3000).
 
-The [Next.js gallery](apps/gallery) and [works](sites) share a pnpm workspace. Turborepo follows the gallery's workspace dependencies and builds the works in parallel. Next.js then renders the gallery and all work routes into one static export. React works share the gallery runtime. Standalone documents run in iframes.
+The [Next.js gallery](apps/gallery) and [works](sites) share a pnpm workspace. Turborepo follows the gallery's workspace dependencies and builds the works in parallel. Next.js then renders the gallery and all work routes into one static export. Between Worlds shares the gallery runtime. Phase Shift and Forma run their Vite builds in iframes.
 
 - Run `pnpm build` from the root for a complete release. Each selected workspace runs its uncached clean task before building or restoring cached files. Four clean tasks still run when all four builds hit the cache.
 - Inspect the build graph with `pnpm exec turbo run build --filter=@vibe-gallery/gallery --dry`. For local debugging of one work, use `pnpm exec turbo run build --filter=@static/forma`.
 - Changing a work invalidates its build and the final gallery export. Other work builds can reuse the cache. A fresh runner without a restored cache builds everything. No remote cache credentials are required.
-- In development the React packages use their TypeScript sources. Restart `pnpm dev` after editing standalone works or Between Worlds’ public assets to refresh their staged copies.
+- The gallery imports the Between Worlds component directly from its TypeScript source. Restart `pnpm dev` after editing standalone works or Between Worlds’ public assets to refresh their staged copies.
 
 ```sh
 pnpm lint
@@ -47,11 +66,11 @@ Use `.gallery-ui` on gallery containers and portaled content such as dialogs. Th
 
 ### Fonts
 
-[RootLayout](apps/gallery/app/layout.tsx) loads the variable families through `next/font/google`. Use `var(--font-dm-sans)` for interface text and `var(--font-newsreader)` for editorial text. Newsreader includes true italics. Reuse these variables in new works and check `next/font` before adding a font dependency.
+[RootLayout](apps/gallery/app/layout.tsx) loads the variable families through `next/font/google`. Use `var(--font-dm-sans)` for interface text and `var(--font-newsreader)` for editorial text. Newsreader includes true italics. Reuse these variables in new native gallery pages.
 
 A clean build needs access to Google Fonts. Visitors load the fonts from the site itself. [Font notices](apps/gallery/public/font-licenses.txt) ship with the export. The offline Between Worlds page embeds the same exported font files.
 
-Forma and Phase Shift run in separate documents. The build adds font rules to each exported HTML file that reference the same cacheable DM Sans assets as the gallery. Opening the original HTML directly or through `next dev` uses the local font stack. Use `pnpm preview` after building to check the exported version.
+The standalone Vite builds use local Fontsource assets. The gallery export adds font rules to Forma and Phase Shift so they reuse the same cacheable DM Sans assets as the dashboard. The offline story embeds the Vite entry, artwork and exported gallery fonts in one HTML file.
 
 ## Add a work
 
@@ -67,7 +86,7 @@ Use [Between Worlds](sites/in-motion) as a template for a React workspace under 
 
 For plain HTML, put a file or a directory with an `index.html` under [apps/gallery/works](apps/gallery/works). Use relative URLs such as `./images/moon.webp`.
 
-For a separate build, follow [Forma](sites/forma). Create a private workspace at `sites/<name>` named `@static/<name>` with a build script producing `dist/index.html` and its assets. Include the same `clean` script as Forma so Turbo can remove obsolete files before restoring a cached build. See [Phase Shift](sites/phase-shift) for the Vite setup. For Vite, use `vite build --base=./`. Use hash routing or configure client-side routes for the deployment path. Register the workspace from the repository root.
+For a separate build, follow [Forma](sites/forma). Create a private workspace at `sites/<name>` named `@static/<name>` with a build script producing `dist/index.html` and its assets. Include the same `clean` script as Forma so Turbo can remove obsolete files before restoring a cached build. Keep `base: "./"` in the Vite config. Use hash routing or configure client-side routes for the deployment path. Register the workspace from the repository root.
 
 ```sh
 pnpm --filter @vibe-gallery/gallery add '@static/<name>@workspace:*'

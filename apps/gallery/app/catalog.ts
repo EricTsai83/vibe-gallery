@@ -101,7 +101,14 @@ type Details = Partial<Omit<Site, "href">> & { slug?: string };
 const nativeSites: LiveSite[] = [
   {
     name: "Between Worlds",
-    stack: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Canvas 2D"],
+    stack: [
+      "React",
+      "Vite",
+      "TypeScript",
+      "Tailwind CSS",
+      "Canvas 2D",
+      "Next.js (Gallery)",
+    ],
     tests: ["Node.js test runner", "Playwright"],
     accession: "VG-001",
     caption: "Follow a trail of light from a moonlit lake to a forest.",

@@ -1,7 +1,9 @@
+import type { Draw } from "./strand";
+
 // CPU path for browsers with WebGL disabled. Project the same curve as a
 // chain of capsules, then shade the visible surface from its depth gradient.
-export function fallback(canvas) {
-  const ctx = canvas.getContext("2d");
+export function fallback(canvas: HTMLCanvasElement): Draw {
+  const ctx = canvas.getContext("2d")!;
   // Sample the softboxes once. The per-pixel pass only needs to look
   // up their intensity at the reflected elevation.
   const resolution = 1024; // Four units of elevation, from -2 to 2.
@@ -10,7 +12,8 @@ export function fallback(canvas) {
   const reflection = new Float32Array(contrast.length);
   for (let i = 0; i < contrast.length; i++) {
     const h = i / resolution - 2;
-    const band = (pos, width) => Math.exp(-(((h - pos) / width) ** 2));
+    const band = (pos: number, width: number) =>
+      Math.exp(-(((h - pos) / width) ** 2));
     contrast[i] = 1 - 0.82 * band(0.09, 0.13);
     highlights[i] =
       (150 * band(0.55, 0.27) + 85 * band(0.27, 0.06)) * contrast[i] +
@@ -20,7 +23,7 @@ export function fallback(canvas) {
       136 * band(-0.92, 0.05);
     reflection[i] = 0.85 * band(-0.64, 0.185) + 0.35 * band(-0.03, 0.03);
   }
-  let image, depth;
+  let image: ImageData, depth: Float32Array;
   return (path, color, light, progress) => {
     const n = canvas.width;
     if (!image || image.width !== n) {
@@ -68,7 +71,7 @@ export function fallback(canvas) {
       }
     }
     // Take a one-sided derivative at silhouettes and crossings.
-    const slope = (i, step) => {
+    const slope = (i: number, step: number) => {
       const left = depth[i - step] - depth[i];
       const right = depth[i] - depth[i + step];
       if (Math.abs(left) > 16) return Number.isFinite(right) ? right / 2 : 0;

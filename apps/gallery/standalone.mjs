@@ -1,30 +1,25 @@
 // Keep the downloadable file independent of Next's router and chunk loader.
 // Bundle the same page and embed the CSS and fonts from the static export.
-import { build } from "esbuild";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { html, styles, licenses, fontFaces } from "./export-styles.mjs";
 
-const { outputFiles } = await build({
-  stdin: {
-    contents: `
-      import { createRoot } from "react-dom/client";
-      import Home from "@vibe-gallery/in-motion";
-      createRoot(document.body).render(<Home />);
-    `,
-    resolveDir: process.cwd(),
-    loader: "tsx",
-  },
-  loader: { ".css": "empty" },
-  bundle: true,
-  minify: true,
-  write: false,
-  jsx: "automatic",
-  define: { "process.env.NODE_ENV": '"production"' },
-});
-
-const script = outputFiles[0].text.replace(
-  /\/in-motion\/[-\w]+\.webp/g,
-  (path) => "data:image/webp;base64," + readFileSync("out" + path, "base64"),
+// Reuse the independent Vite entry. The offline copy has no asset server.
+const dist = new URL(
+  "./",
+  import.meta.resolve("@vibe-gallery/in-motion/dist/index.html"),
+);
+const manifest = JSON.parse(
+  readFileSync(new URL(".vite/manifest.json", dist), "utf8"),
+);
+const entry = new URL(manifest["index.html"].file, dist);
+const script = readFileSync(entry, "utf8");
+const artwork = Object.fromEntries(
+  readdirSync(dist)
+    .filter((file) => file.endsWith(".webp"))
+    .map((file) => [
+      file,
+      "data:image/webp;base64," + readFileSync(new URL(file, dist), "base64"),
+    ]),
 );
 
 // Link to the gallery’s cached fonts from HTML so Vite's content-hashed assets stay immutable.
@@ -54,6 +49,9 @@ ${title}
 .in-motion .scene-actions button {display:none}</style>
 <script type="text/plain">${licenses}</script>
 </head>
-<body><script>${script.replaceAll("</script", "<\\/script")}</script></body>
+<body>
+<div id="root"></div>
+<script id="artwork" type="application/json">${JSON.stringify(artwork).replaceAll("<", "\\u003c")}</script>
+<script type="module">${script.replaceAll("</script", "<\\/script")}</script></body>
 </html>`,
 );

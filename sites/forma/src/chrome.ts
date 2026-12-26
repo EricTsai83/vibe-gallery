@@ -1,4 +1,4 @@
-import { sections } from "./strand.js";
+import { sections, type Draw } from "./strand";
 
 const sides = 48;
 const probeStride = 5;
@@ -94,8 +94,13 @@ void main() {
 
 // Propagate the cross-section frame along the strand without flipping at
 // inflections. Distribute the accumulated twist to close the seam.
-function writeFrames(path, frames) {
-  let nx, ny, nz, firstX, firstY, firstZ;
+function writeFrames(path: Float32Array, frames: Float32Array) {
+  let nx = 0,
+    ny = 0,
+    nz = 0,
+    firstX = 0,
+    firstY = 0,
+    firstZ = 0;
 
   for (let i = 0; i <= sections; i++) {
     const prev = ((i + sections - 1) % sections) * 4;
@@ -145,23 +150,23 @@ function writeFrames(path, frames) {
   );
 }
 
-export function chrome(gl) {
+export function chrome(gl: WebGL2RenderingContext) {
   const program = gl.createProgram();
   for (const [type, code] of [
     [gl.VERTEX_SHADER, vertex],
     [gl.FRAGMENT_SHADER, fragment],
-  ]) {
-    const shader = gl.createShader(type);
+  ] as const) {
+    const shader = gl.createShader(type)!;
     gl.shaderSource(shader, code);
     gl.compileShader(shader);
     if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
-      throw Error(gl.getShaderInfoLog(shader));
+      throw Error(gl.getShaderInfoLog(shader) ?? "Shader compilation failed");
     gl.attachShader(program, shader);
     gl.deleteShader(shader);
   }
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-    throw Error(gl.getProgramInfoLog(program));
+    throw Error(gl.getProgramInfoLog(program) ?? "WebGL linking failed");
   gl.useProgram(program);
   // A strip per ring, separated by WebGL 2's primitive restart index.
   const stride = 2 * (sides + 1) + 1;
@@ -175,10 +180,12 @@ export function chrome(gl) {
     }
     indices[offset++] = 0xffff;
   }
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+  const elements = gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, elements);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
   const frames = new Float32Array((sections + 1) * 12);
-  gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, gl.createBuffer());
+  const uniforms = gl.createBuffer();
+  gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, uniforms);
   gl.bufferData(gl.UNIFORM_BUFFER, frames.byteLength, gl.DYNAMIC_DRAW);
   const paper = gl.getUniformLocation(program, "paper");
   const twist = gl.getUniformLocation(program, "twist");
@@ -186,7 +193,7 @@ export function chrome(gl) {
   const light = gl.getUniformLocation(program, "light");
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.CULL_FACE);
-  return (path, color, lighting, progress) => {
+  const draw: Draw = (path, color, lighting, progress) => {
     const length = progress * sections;
     const count = progress < 1 ? Math.ceil(length) + 2 * capRings : sections;
     gl.uniform1f(twist, writeFrames(path, frames));
@@ -197,5 +204,14 @@ export function chrome(gl) {
     gl.uniform3fv(paper, color);
     gl.uniform1f(light, lighting);
     gl.drawElements(gl.TRIANGLE_STRIP, count * stride, gl.UNSIGNED_SHORT, 0);
+  };
+  return {
+    draw,
+    dispose() {
+      gl.deleteBuffer(elements);
+      gl.deleteBuffer(uniforms);
+      gl.useProgram(null);
+      gl.deleteProgram(program);
+    },
   };
 }

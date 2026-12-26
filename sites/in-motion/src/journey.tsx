@@ -9,50 +9,26 @@ import {
   type CSSProperties,
   type KeyboardEvent,
 } from "react";
+import type { Artwork } from "./home";
 import { sceneLink } from "./scene-link";
-import { mountScene, worlds } from "./animation/scene";
+import { useJourney } from "./use-journey";
+import { worlds } from "./animation/scene";
 
 const sprites = {
-  broadside: "/in-motion/stag.webp",
-  canoe: "/in-motion/canoe.webp",
-  stag: "/in-motion/stag-rear.webp",
-  crew: "/in-motion/crew.webp",
-  traveler: "/in-motion/traveler.webp",
+  broadside: "stag.webp",
+  canoe: "canoe.webp",
+  stag: "stag-rear.webp",
+  crew: "crew.webp",
+  traveler: "traveler.webp",
 };
 
-export default function Journey({ children }: { children: React.ReactNode }) {
-  const paper = useRef<HTMLSpanElement>(null);
-  const scene = useRef<ReturnType<typeof mountScene> | null>(null);
-  const [playback, setPlayback] = useState({
-    chosen: 0,
-    running: true,
-    touring: true,
-    presented: 0,
-    copyVisible: true,
-    hintVisible: true,
-  });
-
-  useEffect(() => {
-    const controller = mountScene(paper.current!, setPlayback);
-    scene.current = controller;
-    function selectByNumber(event: globalThis.KeyboardEvent) {
-      if (
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        event.shiftKey ||
-        event.isComposing
-      )
-        return;
-      if (/^[1-3]$/.test(event.key)) controller.choose(Number(event.key) - 1);
-    }
-    document.addEventListener("keydown", selectByNumber);
-    return () => {
-      document.removeEventListener("keydown", selectByNumber);
-      controller.dispose();
-      scene.current = null;
-    };
-  }, []);
+export default function Journey({
+  children,
+  assetBase = "",
+  artwork,
+}: Artwork & { children: React.ReactNode }) {
+  const image = (src: string) => artwork?.[src] ?? assetBase + src;
+  const { paper, scene, playback } = useJourney();
 
   function selectByArrow(event: KeyboardEvent<HTMLDivElement>) {
     if (
@@ -128,7 +104,13 @@ export default function Journey({ children }: { children: React.ReactNode }) {
           }}
         >
           {Object.entries(sprites).map(([name, src]) => (
-            <img key={name} data-sprite={name} hidden src={src} alt="" />
+            <img
+              key={name}
+              data-sprite={name}
+              hidden
+              src={image(src)}
+              alt=""
+            />
           ))}
           <span
             ref={paper}
@@ -138,7 +120,7 @@ export default function Journey({ children }: { children: React.ReactNode }) {
               <img
                 key={id}
                 hidden={index !== 0}
-                src={src}
+                src={image(src)}
                 alt=""
                 draggable={false}
               />
@@ -189,7 +171,7 @@ export default function Journey({ children }: { children: React.ReactNode }) {
             >
               <img
                 className="absolute inset-0 -z-20 size-full object-cover"
-                src={src}
+                src={image(src)}
                 draggable={false}
                 alt=""
               />

@@ -5,15 +5,17 @@
     "category": "Experimental",
     "cover": "/gallery/phase-shift.jpg",
     "stack": [
+      "React",
       "Vite",
       "TypeScript",
+      "Tailwind CSS",
       "Canvas 2D"
     ],
     "tests": [
       "Vitest",
       "Playwright"
     ],
-    "keywords": "generative waves particles vanilla 互動 粒子 波浪 波峰",
+    "keywords": "generative waves particles 互動 粒子 波浪 波峰",
     "accession": "VG-002",
     "caption": "Cyan and violet particles fold into waves of light.",
     "reading": "Follow the narrow band of light where the waves cross. Raise Depth to stretch the crests, then lower Mix to smooth the ripples. Set Rate to zero to hold a shape in place."
@@ -23,17 +25,17 @@
     "slug": "forma",
     "category": "Experimental",
     "cover": "/gallery/forma.jpg",
-    "keywords": "vanilla JS sculpture chrome orange design gallery 設計 銀色 金屬 雕塑",
+    "keywords": "sculpture chrome orange design gallery 設計 銀色 金屬 雕塑",
     "accession": "VG-003",
     "caption": "A silver loop catches the glow of vermilion.",
     "reading": "Drag the chrome loop to turn it in the light. Switch the backdrop to Iris and follow the violet reflection along the strand. Choose Next object to watch the same strand twist into a figure eight, then a knot.",
     "stack": [
-      "HTML",
-      "CSS",
-      "JavaScript",
+      "React",
+      "Vite",
+      "TypeScript",
+      "Tailwind CSS",
       "WebGL 2",
-      "Canvas 2D",
-      "esbuild"
+      "Canvas 2D"
     ],
     "tests": [
       "Playwright"
