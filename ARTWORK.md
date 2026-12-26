@@ -130,7 +130,7 @@ Create a single SQUARE 2x2 photographic or illustration sprite atlas for the sup
 
 ## little-planet
 
-[Original hero](sites/little-planet/public/hero.webp) · [Animation background](sites/little-planet/public/meadow.webp)
+[Original hero](sites/little-planet/artwork/hero.webp) · [Animation background](sites/little-planet/public/meadow.webp)
 
 The [sheep pose sheet](sites/little-planet/public/flock.webp) is a transparent ImageGen asset matched to the sunlit miniature. The canvas uses the fleece and face from two poses in the second row. The legs take staggered steps along the pasture. The neck and head pivot separately as each sheep stops to graze.
 

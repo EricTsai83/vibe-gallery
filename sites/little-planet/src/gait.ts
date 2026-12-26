@@ -1,9 +1,5 @@
+import { smoothstep } from "./easing.ts";
 const { abs, sin, PI } = Math;
-
-function ease(t: number) {
-  const u = Math.max(0, Math.min(t, 1));
-  return u * u * (3 - 2 * u);
-}
 
 // Each crossing has two walks separated by a grazing stop, then a turn.
 export function pasture(i: number, clock: number) {
@@ -19,12 +15,12 @@ export function pasture(i: number, clock: number) {
   const scale = i ? 0.51 : 0.48;
 
   function position(u: number) {
-    const travel = turning ? 1 : (Number(second) + ease(u)) / 2;
+    const travel = turning ? 1 : (Number(second) + smoothstep(u)) / 2;
     const progress = direction > 0 ? travel : 1 - travel;
     return {
       x: (i ? 500 : 388) + progress * 164,
       y: (i ? 694 : 628) - 17 * progress - 5 * sin(progress * PI),
-      facing: direction * (turning ? 1 - 2 * ease(u) : 1),
+      facing: direction * (turning ? 1 - 2 * smoothstep(u) : 1),
     };
   }
 
@@ -58,7 +54,7 @@ export function pasture(i: number, clock: number) {
     const middle = liftOff + swing / 2;
     const from = anchor(step === 0 ? 0 : (middle - 0.5) / cycles);
     const to = anchor(step === steps - 1 ? 1 : (middle + 0.5) / cycles);
-    const blend = ease(arc);
+    const blend = smoothstep(arc);
     return {
       x: from.x + (to.x - from.x) * blend,
       y: from.y + (to.y - from.y) * blend,
@@ -73,7 +69,7 @@ export function pasture(i: number, clock: number) {
     turning,
     looking,
     hoof,
-    turn: turning ? sin(PI * ease(phase)) : 0,
+    turn: turning ? sin(PI * smoothstep(phase)) : 0,
     bob: 2.6 * sin(PI * phase) * sin(4 * PI * stride),
   };
 }

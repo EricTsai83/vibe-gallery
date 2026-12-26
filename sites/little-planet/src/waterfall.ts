@@ -1,10 +1,6 @@
+import { smoothstep } from "./easing.ts";
 import { mist } from "./atmosphere";
 const { abs, min, max, sin, sqrt } = Math;
-
-function ease(t: number) {
-  const u = max(0, min(1, t));
-  return u * u * (3 - 2 * u);
-}
 
 // A seamless sheet of ripples. Long streaks of clear water carry smaller
 // patches of foam downstream. Wrap the time coordinate, never the falls.
@@ -27,10 +23,10 @@ function ripples() {
     for (let y = 0; y < 512; y++) {
       const a = Math.floor(y / height) * cols;
       const b = (a + cols) % grid.length;
-      const f = ease((y % height) / height);
+      const f = smoothstep((y % height) / height);
       for (let x = 0; x < 128; x++) {
         const j = Math.floor(x / width);
-        const t = ease((x % width) / width);
+        const t = smoothstep((x % width) / width);
         const top = grid[a + j] + t * (grid[a + j + 1] - grid[a + j]);
         const bottom = grid[b + j] + t * (grid[b + j + 1] - grid[b + j]);
         field[y * 128 + x] += strength * (top + (bottom - top) * f);
@@ -52,7 +48,7 @@ const spray = Array.from({ length: 150 }, (_, i) => ({
 const top = 730;
 const rows = Array.from({ length: 400 }, (_, i) => {
   const y = top + i;
-  const bend = ease((y - 748) / 38);
+  const bend = smoothstep((y - 748) / 38);
   const depth = max(0, y - 768);
   // Invert distance = initial speed * time + gravity * time² / 2.
   const seconds = depth
@@ -60,20 +56,23 @@ const rows = Array.from({ length: 400 }, (_, i) => {
     : (y - 768) / 95;
   return {
     seconds,
-    center: 830 + 9 * ease(i / 25) + 32 * bend + 6 * ease(depth / 118),
-    width: 36 - 7 * ease(i / 27) + 14 * bend + 10 * ease(depth / 260),
+    center:
+      830 + 9 * smoothstep(i / 25) + 32 * bend + 6 * smoothstep(depth / 118),
+    width:
+      36 - 7 * smoothstep(i / 27) + 14 * bend + 10 * smoothstep(depth / 260),
     light:
       0.26 * Math.exp(-(((y - 777) / 18) ** 2)) +
       0.14 * Math.exp(-(((y - 734) / 8) ** 2)),
-    spray: ease((y - 884) / 222),
-    opacity: ease(i / 10) * (1 - ease((y - 937) / 186)),
+    spray: smoothstep((y - 884) / 222),
+    opacity: smoothstep(i / 10) * (1 - smoothstep((y - 937) / 186)),
   };
 });
 
 export function waterfall(c: CanvasRenderingContext2D) {
   const sheet = document.createElement("canvas");
   // Leave room for a swollen stream blown sideways by a gust.
-  sheet.width = 208;
+  const width = 208;
+  sheet.width = width;
   sheet.height = rows.length;
   const layer = sheet.getContext("2d")!;
   const frame = layer.createImageData(sheet.width, sheet.height);
@@ -87,9 +86,11 @@ export function waterfall(c: CanvasRenderingContext2D) {
     pixels.fill(0);
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
+      const offset = i * width;
       // A surge reaches the crest before it reaches the spray below.
       const arrival = age - row.seconds - 0.39;
-      const surge = ease(arrival * 2.8) * ease((3.6 - arrival) * 0.6);
+      const surge =
+        smoothstep(arrival * 2.8) * smoothstep((3.6 - arrival) * 0.6);
       const power = surge + rain * 0.56;
       const center = row.center - 770 + row.spray * wind * 11;
       const radius = row.width + power * (3 + 6 * row.spray);
@@ -103,28 +104,29 @@ export function waterfall(c: CanvasRenderingContext2D) {
       const blend = slower - Math.floor(slower);
       for (let x = Math.ceil(center - radius); x <= center + radius; x++) {
         const u = (x - center) / radius;
-        const j = Math.round(63 + u * 59);
+        const position = 63 + u * 59;
+        const j = Math.round(position);
         const swirl = field[eddy + j] * (1 - blend) + field[next + j] * blend;
-        const lane = 63 + u * 59 + swirl * 4;
+        const lane = position + swirl * 4;
         const k = Math.floor(lane);
         const mix = lane - k;
         const wave =
           (field[a + k] * (1 - mix) + field[a + k + 1] * mix) * (1 - f) +
           (field[b + k] * (1 - mix) + field[b + k + 1] * mix) * f;
-        const foam = ease(
+        const foam = smoothstep(
           0.39 + 2.45 * wave + swirl * 0.56 + row.light + 0.14 * power,
         );
-        const rim = ease((abs(u) - 0.76) * 4);
+        const rim = smoothstep((abs(u) - 0.76) * 4);
         const light = min(
           1,
           foam * 0.73 + 0.19 * rim + 0.13 * u + row.light + 0.12,
         );
         const alpha =
           row.opacity *
-          ease((1 - abs(u)) * 7 + wave) *
+          smoothstep((1 - abs(u)) * 7 + wave) *
           (0.72 + 0.22 * foam) *
           (1 - row.spray * (1 - foam));
-        const p = (i * sheet.width + x) * 4;
+        const p = (offset + x) * 4;
         pixels[p] = 60 + 193 * light;
         pixels[p + 1] = 121 + 134 * light;
         pixels[p + 2] = 164 + 91 * light;
@@ -134,7 +136,8 @@ export function waterfall(c: CanvasRenderingContext2D) {
     layer.putImageData(frame, 0, 0);
     c.drawImage(sheet, 770, top);
     c.save();
-    const surge = ease((age - 0.94) * 1.8) * ease((4.85 - age) * 0.65);
+    const surge =
+      smoothstep((age - 0.94) * 1.8) * smoothstep((4.85 - age) * 0.65);
     const volume = 0.65 + rain * 0.38 + surge * 0.74;
     c.fillStyle = "#f6fcff";
     for (const drop of spray) {

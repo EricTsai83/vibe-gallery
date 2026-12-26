@@ -165,6 +165,7 @@
       "Lucide"
     ],
     "tests": [
+      "Node.js test runner",
       "Playwright"
     ]
   },

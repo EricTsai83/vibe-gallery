@@ -136,7 +136,7 @@ export const trails: Trail[] = [
 ];
 
 // Each route visits all six places. Never repeat an opening on replay.
-const routes = [
+export const routes = [
   [0, 1, 2, 3],
   [1, 0, 2, 3],
   [2, 1, 0, 3],
@@ -145,12 +145,72 @@ const routes = [
   [5, 2, 3, 4],
   [2, 5, 4, 3],
   [3, 4, 5, 2],
-];
+].map((ids) => ids.flatMap((id) => trails[id]));
 
-export function makeRoute(previous?: Place): Step[] {
-  const choices = routes.filter(
-    ([first]) => trails[first][0].place !== previous,
-  );
-  const route = choices[Math.floor(Math.random() * choices.length)];
-  return route.flatMap((id) => trails[id]);
+export type Mode = "home" | "explore" | "play";
+type Game = {
+  mode: Mode;
+  round: number;
+  route: Step[];
+  found: Place[];
+  notice: string;
+  hint: boolean;
+};
+
+export function beginRound(mode: Mode, previous?: Game): Game {
+  // Remember the last opening even when going home between games.
+  let route = previous?.route ?? [];
+  if (mode === "play") {
+    const choices = routes.filter(([first]) => first.place !== route[0]?.place);
+    route = choices[Math.floor(Math.random() * choices.length)];
+  }
+  return {
+    mode,
+    round: (previous?.round ?? 0) + 1,
+    route,
+    found: [],
+    notice: "",
+    hint: false,
+  };
+}
+
+export function visit(game: Game, place: Place, sky: Sky): Game {
+  const { mode, found, route } = game;
+  if (mode === "home") return game;
+  if (mode === "explore") {
+    return {
+      ...game,
+      found: found.includes(place) ? found : [...found, place],
+      notice: place + " · " + places[place].fact,
+    };
+  }
+
+  const step = route[found.length];
+  if (!step) return game;
+  const second = found.length % 2 === 1;
+  const next = { ...game, hint: false };
+  if (step.place !== place) {
+    return second
+      ? {
+          ...next,
+          found: found.slice(0, -1),
+          notice: "Wrong turn. Try this pair again.",
+        }
+      : { ...next, notice: "Try another spot. Look for a detail in the clue." };
+  }
+  if (step.sky.night !== undefined && step.sky.night !== sky.night) {
+    next.notice = step.sky.night
+      ? "Right place. Come back after dark."
+      : "Right place. Come back in daylight.";
+  } else if (step.sky.rain !== undefined && step.sky.rain !== sky.rain) {
+    next.notice = step.sky.rain
+      ? "Right place. Try it in the rain."
+      : "Right place. Wait for clear skies.";
+  } else {
+    next.found = [...found, place];
+    next.notice = second
+      ? "Trail complete. Follow the next pair."
+      : "One more stop. A wrong turn restarts this pair.";
+  }
+  return next;
 }

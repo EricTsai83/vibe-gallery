@@ -11,82 +11,38 @@ import {
 import Dialog from "./dialog";
 import Island from "./island";
 import { horizon } from "./atmosphere";
-import { makeRoute, names, places, type Place } from "./trails";
+import { beginRound, names, visit, type Mode, type Sky } from "./trails";
 
 export default function App() {
-  const [mode, start] = useState<"home" | "explore" | "play">("home");
-  const [round, setRound] = useState(0);
-  const [night, toggle] = useState(false);
-  const [rain, shower] = useState(false);
-  const [route, setRoute] = useState<ReturnType<typeof makeRoute>>([]);
-  const [found, setFound] = useState<Place[]>([]);
-  const score = found.length;
-  const [notice, tell] = useState("");
+  const [game, setGame] = useState(() => beginRound("home"));
+  const [sky, setSky] = useState<Sky>({ night: false, rain: false });
   const [panel, open] = useState("");
-  const [hint, reveal] = useState(false);
-  const playing = mode === "play";
-  function changeLight() {
-    toggle(!night);
-    if (playing) tell("");
-  }
-  function changeRain() {
-    shower(!rain);
-    if (playing) tell("");
-  }
-  function begin(next: typeof mode) {
-    if (next === "play") setRoute(makeRoute(route[0]?.place));
-    start(next);
-    setRound((current) => current + 1);
-    tell("");
-    setFound([]);
-    reveal(false);
-    open("");
-  }
+  const { night, rain } = sky;
+  const { mode, round, route, found, notice, hint } = game;
+  const score = found.length;
   const step = route[score];
+  const playing = mode === "play";
   const won = playing && !step;
   const complete = playing ? won : score === names.length;
-  function inspect(place: Place) {
-    if (mode === "home" || won) return;
-    if (!playing) {
-      if (!found.includes(place)) setFound([...found, place]);
-      tell(place + " · " + places[place].fact);
-      return;
-    }
-    reveal(false);
-    if (step.place !== place) {
-      if (score % 2) {
-        setFound(found.slice(0, -1));
-        tell("Wrong turn. Try this pair again.");
-      } else tell("Try another spot. Look for a detail in the clue.");
-      return;
-    }
-    if (step.sky.night !== undefined && step.sky.night !== night) {
-      tell(
-        step.sky.night
-          ? "Right place. Come back after dark."
-          : "Right place. Come back in daylight.",
-      );
-      return;
-    }
-    if (step.sky.rain !== undefined && step.sky.rain !== rain) {
-      tell(
-        step.sky.rain
-          ? "Right place. Try it in the rain."
-          : "Right place. Wait for clear skies.",
-      );
-      return;
-    }
-    setFound([...found, place]);
-    tell(
-      score % 2
-        ? "Trail complete. Follow the next pair."
-        : "One more stop. A wrong turn restarts this pair.",
-    );
+
+  function toggle(key: keyof Sky) {
+    setSky({ ...sky, [key]: !sky[key] });
+    if (playing) setGame({ ...game, notice: "" });
   }
+
+  function begin(next: Mode) {
+    setGame(beginRound(next, game));
+    open("");
+  }
+
   return (
     <main
       className={night ? "night" : ""}
-      data-trail={playing ? Math.min(4, Math.floor(score / 2) + 1) : undefined}
+      data-trail={
+        playing
+          ? Math.min(route.length / 2, Math.floor(score / 2) + 1)
+          : undefined
+      }
     >
       <canvas
         className="horizon"
@@ -120,7 +76,7 @@ export default function App() {
           complete={complete}
           night={night}
           rain={rain}
-          inspect={inspect}
+          inspect={(place) => setGame((current) => visit(current, place, sky))}
         />
         {rain && <div className="rain" aria-hidden="true" />}
         <div className="copy">
@@ -143,14 +99,14 @@ export default function App() {
                 <button
                   aria-label="Toggle night"
                   aria-pressed={night}
-                  onClick={changeLight}
+                  onClick={() => toggle("night")}
                 >
                   {night ? <Sun /> : <Moon />}
                 </button>
                 <button
                   aria-label="Toggle rain"
                   aria-pressed={rain}
-                  onClick={changeRain}
+                  onClick={() => toggle("rain")}
                 >
                   <CloudRain />
                 </button>
@@ -210,7 +166,7 @@ export default function App() {
                 <button
                   className="hint-button"
                   aria-pressed={hint}
-                  onClick={() => reveal(!hint)}
+                  onClick={() => setGame({ ...game, hint: !hint })}
                 >
                   {hint ? "Hide hint" : "Show hint"}
                 </button>
@@ -238,10 +194,10 @@ export default function App() {
                 dark, tap the cottage to switch the lamps on or off.
               </p>
               <div className="flex flex-wrap gap-4 mt-6">
-                <button className="pill" onClick={changeLight}>
+                <button className="pill" onClick={() => toggle("night")}>
                   {night ? "Sunrise" : "Nightfall"}
                 </button>
-                <button className="pill" onClick={changeRain}>
+                <button className="pill" onClick={() => toggle("rain")}>
                   {rain ? "Clear skies" : "Make it rain"}
                 </button>
               </div>

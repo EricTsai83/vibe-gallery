@@ -344,6 +344,14 @@ test("Little Planet animates the gulls and falls and keeps both sheep tappable",
   await pair.first().click();
   await expect(site.getByText("2 / 6 visited")).toBeVisible();
   expect(await water()).not.toEqual(surge);
+  // After a live preference change the falls should only redraw on input.
+  const paused = await water();
+  await site.locator(".island canvas").evaluate(() =>
+    new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    ),
+  );
+  expect(await water()).toEqual(paused);
 });
 
 test("Little Planet uses weather controls and switches the cottage lights", async ({

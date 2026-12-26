@@ -59,6 +59,10 @@ export function cottageLights(c: CanvasRenderingContext2D) {
         c.globalAlpha = 0.96;
         c.fillStyle = reflection;
         c.fillRect(x - 15, y - 18, 30, 36);
+        if (level < 0.001) {
+          c.restore();
+          continue;
+        }
         const lamps = c.createLinearGradient(x, y - 15, x, y + 13);
         lamps.addColorStop(0, "#ce651c");
         lamps.addColorStop(0.48, "#ffbb50");

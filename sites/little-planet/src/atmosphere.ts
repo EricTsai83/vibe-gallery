@@ -113,3 +113,33 @@ export function horizon(canvas: HTMLCanvasElement | null) {
     }
   }
 }
+
+// Cache the spectrum separately from the animated spray.
+function makeRainbow() {
+  const rainbow = document.createElement("canvas");
+  rainbow.width = 440;
+  rainbow.height = 220;
+  const layer = rainbow.getContext("2d")!;
+  const arc = layer.createRadialGradient(220, 220, 122, 220, 220, 219);
+  [
+    "#ae8fff00",
+    "#a28dff",
+    "#7abaff",
+    "#81edca",
+    "#fff892",
+    "#ffa654",
+    "#ff8877",
+    "#ff887700",
+  ].forEach((color, i) => arc.addColorStop(i / 7, color));
+  layer.fillStyle = arc;
+  layer.fillRect(0, 0, 440, 220);
+  layer.globalCompositeOperation = "destination-in";
+  const fade = layer.createLinearGradient(0, 120, 0, 220);
+  fade.addColorStop(0, "white");
+  fade.addColorStop(1, "transparent");
+  layer.fillStyle = fade;
+  layer.fillRect(0, 0, 440, 220);
+  return rainbow;
+}
+
+export const rainbow = makeRainbow();

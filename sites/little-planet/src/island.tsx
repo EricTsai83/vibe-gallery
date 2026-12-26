@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { landscape } from "./landscape";
-import { names, places, type Place, type Sky } from "./trails";
+import { names, places, type Mode, type Place, type Sky } from "./trails";
 import "./island.css";
 
 type IslandProps = Sky & {
-  mode: "home" | "explore" | "play";
+  mode: Mode;
   complete: boolean;
   inspect: (place: Place) => void;
 };

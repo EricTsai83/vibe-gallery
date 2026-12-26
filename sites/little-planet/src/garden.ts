@@ -19,6 +19,15 @@ const beds = [
   [1056, 643],
 ];
 
+const petals = new Path2D();
+for (let i = 0; i < 8; i++) {
+  const angle = (i * Math.PI) / 4;
+  const x = 5 * Math.cos(angle);
+  const y = 5 * Math.sin(angle);
+  petals.moveTo(2 * x, 2 * y);
+  petals.ellipse(x, y, 5, 2.2, angle, 0, Math.PI * 2);
+}
+
 export function garden(c: CanvasRenderingContext2D) {
   let planted: number | undefined;
   function water(time: number, still: boolean) {
@@ -63,12 +72,7 @@ export function garden(c: CanvasRenderingContext2D) {
         );
         c.rotate(phase + sway * 0.03);
         c.fillStyle = ["#fffbe9", "#ffc04e", "#ff9f98"][i % 3];
-        for (let k = 0; k < 8; k++) {
-          c.rotate(Math.PI / 4);
-          c.beginPath();
-          c.ellipse(5, 0, 5, 2.2, 0, 0, Math.PI * 2);
-          c.fill();
-        }
+        c.fill(petals);
         c.fillStyle = "#dc7917";
         c.beginPath();
         c.arc(0, 0, 3.1, 0, Math.PI * 2);

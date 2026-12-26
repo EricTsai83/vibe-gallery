@@ -1,24 +1,21 @@
 @import "tailwindcss";
-@import "@fontsource-variable/dm-sans/index.css";
-@import "@fontsource-variable/nunito/index.css";
-html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 1rem;
+@font-face {
+  font-family: "Nunito Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url("@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2")
+    format("woff2");
 }
 body {
-  font-family: "DM Sans Variable", sans-serif;
+  font-family: "Nunito Variable", sans-serif;
   background: var(--paper);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
 }
-button,
-a {
+button {
   cursor: pointer;
   touch-action: manipulation;
-}
-button,
-a,
-img {
   transition:
     color 0.25s,
     background-color 0.25s,
@@ -36,6 +33,7 @@ body:has(dialog[open]) {
   overflow: hidden;
 }
 dialog {
+  border-radius: 32px;
   width: min(92vw, 620px);
   max-height: 88dvh;
   margin: auto;
@@ -91,8 +89,7 @@ dialog p {
 .gallery-frame .topbar {
   padding-right: max(6vw, 80px);
 }
-.topbar nav,
-.tools {
+.topbar nav {
   display: flex;
   align-items: center;
   gap: clamp(16px, 3.4vw, 72px);
@@ -100,20 +97,6 @@ dialog p {
 .topbar nav > *:hover {
   text-decoration: underline;
   text-underline-offset: 5px;
-}
-.tools {
-  gap: clamp(12px, 1.7vw, 32px);
-}
-.tools button {
-  display: grid;
-  place-items: center;
-  min-height: 40px;
-  position: relative;
-}
-.tools svg {
-  width: clamp(20px, 2vw, 32px);
-  height: auto;
-  stroke-width: 1.6;
 }
 @keyframes appear {
   from {
@@ -147,9 +130,6 @@ dialog p {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
   *,
   *::before,
   *::after {
@@ -162,8 +142,7 @@ dialog p {
   --ink: #132c50;
 }
 main {
-  background:
-    radial-gradient(ellipse at 82% 33%, #6cd9ff35, transparent 52%),
+  background: radial-gradient(ellipse at 82% 33%, #6cd9ff35, transparent 52%),
     linear-gradient(#017bc0, #079cda 48%, #77cdf7 91%, #c6edff);
   min-height: 100svh;
   color: white;
@@ -174,15 +153,13 @@ main {
     700 clamp(16px, 1.45vw, 28px) / 1.25 "Nunito Variable",
     sans-serif;
   letter-spacing: -0.03em;
-  --sky: #0283ca;
 }
 main::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  background:
-    radial-gradient(ellipse at 73% 13%, #2a5084, transparent 56%),
+  background: radial-gradient(ellipse at 73% 13%, #2a5084, transparent 56%),
     linear-gradient(#132b50, #254f84 48%, #4976a6);
   opacity: 0;
   transition: opacity 0.8s;
@@ -276,8 +253,7 @@ main.night:has(.rain) .island > img {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse at 83% 15%, #ffda89a8, transparent 52%),
+  background: radial-gradient(ellipse at 83% 15%, #ffda89a8, transparent 52%),
     linear-gradient(transparent 36%, #fc926c99 95%);
   opacity: 0;
   transition: opacity 1.6s;
@@ -311,8 +287,7 @@ main:has(.rain) .world::before {
 .island > img {
   /* Let the sky show through behind the two animated gulls. */
   --sky-window: linear-gradient(135deg, transparent 22%, black 26%);
-  mask-image:
-    var(--sky-window), linear-gradient(90deg, transparent, black 17%),
+  mask-image: var(--sky-window), linear-gradient(90deg, transparent, black 17%),
     linear-gradient(transparent, black 6%, black 87%, transparent 99%),
     linear-gradient(45deg, transparent 10%, black 25%);
   mask-composite: intersect;
@@ -469,9 +444,6 @@ h1 span:last-child {
     background-position-y: 287px;
   }
 }
-dialog {
-  border-radius: 32px;
-}
 dialog .pill {
   background: #0078bb;
   color: white;
@@ -517,8 +489,7 @@ dialog .pill {
     mask-image: linear-gradient(#0003 30%, black 70%);
   }
   .island > img {
-    mask-image:
-      var(--sky-window),
+    mask-image: var(--sky-window),
       linear-gradient(transparent, black 4%, black 86%, transparent 97%),
       linear-gradient(90deg, transparent, black 12%, black 93%, transparent),
       linear-gradient(45deg, transparent 13%, black 24%),

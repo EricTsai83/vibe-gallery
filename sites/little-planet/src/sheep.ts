@@ -1,3 +1,4 @@
+import { smoothstep } from "./easing.ts";
 import { pasture } from "./gait";
 const { sin, cos, exp, abs } = Math;
 
@@ -13,11 +14,6 @@ const head = new Path2D(
 );
 const haunch = new Path2D("M56 147H77L82 204H60L57 179Z");
 const shin = new Path2D("M131 147H152L156 204H131Z");
-
-function ease(t: number) {
-  const u = Math.max(0, Math.min(t, 1));
-  return u * u * (3 - 2 * u);
-}
 
 export function sheep(
   c: CanvasRenderingContext2D,
@@ -145,7 +141,7 @@ export function sheep(
       c.restore();
       // Keep the rump facing the viewer as the shoulders pass behind it.
       if (turning > 0) {
-        c.globalAlpha = ease((turning - 0.45) / 0.45);
+        c.globalAlpha = smoothstep((turning - 0.45) / 0.45);
         c.translate(-96, 0);
         part(body);
       }
