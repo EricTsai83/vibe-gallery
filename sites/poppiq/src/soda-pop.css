@@ -44,10 +44,10 @@
 .splash {
   --water-start: calc(var(--hit) - var(--water-lead, 0ms));
   position: absolute;
-  width: clamp(47vw, 84svh, 66vw);
+  width: min(84svh, 66vw);
   aspect-ratio: 1;
-  top: min(23%, 23svh);
-  left: 64%;
+  top: 23%;
+  left: min(64%, 50% + 26svh);
   translate: -50% 0;
   container-type: inline-size;
   border-radius: 50%;
@@ -478,7 +478,14 @@
     opacity: 1;
   }
 }
-@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+@media (max-width: 539px) and (max-height: 520px) {
+  .splash {
+    top: max(30%, 86px);
+    left: 70%;
+    width: min(56vw, 74svh);
+  }
+}
+@media (max-aspect-ratio: 4/5) {
   .soda .pitch {
     z-index: 1;
   }
@@ -512,13 +519,15 @@
     inset: auto;
     translate: none;
     margin: -3vw 0 auto;
-    /* Reserve room for navigation, wordmark and shop link on short phones. */
-    width: clamp(76vw, 100svh - 49vw - 180px, 97vw);
+    /* Shrink the square artwork into the space left by the header and pitch. */
+    width: auto;
+    height: 97vw;
+    min-height: 0;
   }
 }
 @media (min-width: 761px) and (max-aspect-ratio: 4/5) {
   .splash {
-    width: 68vw;
+    height: 68vw;
   }
 }
 
