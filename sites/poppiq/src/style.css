@@ -143,7 +143,16 @@ dialog p {
     translate: 0 12px;
   }
 }
-@media (max-width: 760px) {
+@media (min-width: 540px) and (max-width: 760px) {
+  .topbar {
+    font-size: 13px;
+    gap: 8px;
+  }
+  .topbar nav {
+    gap: 2vw;
+  }
+}
+@media (max-width: 539px) {
   .topbar {
     padding: 12px 5vw;
     flex-wrap: wrap;
@@ -183,7 +192,8 @@ dialog p {
   isolation: isolate;
   position: relative;
   overflow: hidden;
-  height: max(100svh, 62vw);
+  height: 100svh;
+  min-height: 260px;
 }
 h1,
 h2,
@@ -200,19 +210,20 @@ h3 {
 }
 h1 {
   white-space: nowrap;
-  font-size: 30vw;
+  /* Keep the tilted wordmark above the pitch, including on short screens. */
+  font-size: min(30vw, 52svh, 70svh - 110px);
   text-align: center;
   transform: skew(-13deg) rotate(-6deg);
-  margin: -2.8vw 3vw 0 0;
+  margin: -0.09em 3vw 0 0;
 }
 h3 {
   font-size: clamp(21px, 3vw, 60px);
 }
 .pitch {
   position: absolute;
-  left: 4vw;
-  bottom: 12%;
-  font-size: 3.55vw;
+  left: max(4vw, 50% - 80svh);
+  bottom: clamp(5%, 100% - 54vw, 12%);
+  font-size: max(20px, min(3.55vw, 6svh));
   line-height: 1;
   letter-spacing: -0.055em;
 }
@@ -228,26 +239,47 @@ h3 {
   letter-spacing: -0.04em;
 }
 .pitch a {
-  margin-top: 1.5em;
+  margin-top: min(1.5em, 4svh);
+  font-size: clamp(16px, min(1.85vw, 3.2svh), 34px);
 }
 .cta:hover {
   background: #a00219;
 }
-@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+@media (max-height: 520px) {
+  .topbar {
+    min-height: 52px;
+    padding-block: 4px;
+  }
+  .pitch {
+    bottom: 5%;
+  }
+  .pitch a {
+    padding: 0.65em 1em;
+    margin-top: 0.6em;
+  }
+}
+@media (max-width: 539px) and (max-height: 520px) {
+  h1 {
+    font-size: min(30vw, 70svh - 128px);
+  }
+  .pitch {
+    font-size: min(5vw, 20px);
+  }
+}
+@media (max-aspect-ratio: 4/5) {
   .soda {
     display: flex;
     flex-direction: column;
     align-items: center;
-    height: auto;
-    min-height: 100svh;
     padding-bottom: clamp(12px, 20svh - 34vw, 5svh);
   }
   .topbar {
+    flex: none;
     width: 100%;
   }
   h1 {
     margin: auto 3vw 0 0;
-    padding-top: 8vw;
+    padding-top: clamp(2vw, 20svh - 72px, 8vw);
   }
   .pitch {
     position: static;
