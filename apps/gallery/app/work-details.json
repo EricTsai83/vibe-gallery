@@ -68,10 +68,10 @@
     "slug": "yuki-mori",
     "compact": true,
     "cover": "/gallery/samples/yuki-mori.webp",
-    "keywords": "Tokyo rabbit illustrator drawing yellow illustration 插畫 S-002",
+    "keywords": "Tokyo rabbit kitten illustrator studio drawing yellow illustration day night prints 插畫 東京 工作室 S-002",
     "accession": "VG-005",
-    "caption": "A rabbit races the tip of a pencil.",
-    "reading": "The slant of the lettering follows the running rabbit. Open an illustration to see how the same loose pencil marks look on a print, then choose a design for a print request.",
+    "caption": "A kitten watches a rabbit draw at a Tokyo window.",
+    "reading": "Switch to night and watch the studio bulbs light up above the sketchbook. Follow the rabbit from the window to a skating poster and a set of garden postcards, then pick a print to request by email.",
     "stack": [
       "React",
       "Vite",

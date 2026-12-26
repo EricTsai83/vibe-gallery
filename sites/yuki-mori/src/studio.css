@@ -1,0 +1,268 @@
+/* Header and studio */
+#top {
+  --bar: clamp(72px, 6vw, 104px);
+}
+.topbar {
+  height: var(--bar);
+  padding: 0 4vw;
+  font-size: clamp(16px, 1.35vw, 24px);
+  background: var(--cream);
+}
+.gallery-frame .topbar {
+  padding-right: max(6vw, 79px);
+}
+nav {
+  gap: clamp(30px, 4vw, 82px);
+}
+nav a {
+  position: relative;
+  padding: 0.35em 0;
+}
+nav a::after {
+  content: "";
+  position: absolute;
+  inset: auto -5% 0.1em;
+  height: 0.22em;
+  background: var(--red);
+  border-radius: 75% 35% 65% 28%;
+  transform: rotate(-4deg) scaleX(0);
+  transform-origin: left;
+  transition: transform 0.22s;
+}
+nav a:is(:hover, :focus-visible)::after {
+  transform: rotate(-4deg);
+}
+.tools {
+  gap: clamp(14px, 2vw, 44px);
+}
+.time {
+  border: 2px solid var(--ink);
+  height: 1.92em;
+  width: 3.78em;
+  border-radius: 3em;
+  padding: 0 0.32em;
+  font-size: clamp(17px, 1.3vw, 24px);
+  background: #97dafe;
+  transition: background 0.35s;
+}
+.time::before {
+  position: absolute;
+  content: "";
+  width: 1.55em;
+  height: 1.55em;
+  border-radius: 50%;
+  border: 1.8px solid var(--ink);
+  background: var(--yellow);
+  left: 0.09em;
+  transition: transform 0.32s;
+  z-index: -1;
+}
+.time .lucide {
+  width: 1.08em;
+}
+.night .time {
+  background: #4562a6;
+}
+.night .time::before {
+  transform: translateX(calc(3.78em - 1.73em - 4px));
+  background: var(--cream);
+}
+/* The skyline sits below the lettering in both orientations. */
+.scene {
+  height: clamp(52vw, 100svh - var(--bar), 65vw);
+  background: #68c3ff;
+  container-type: size;
+}
+.scene img {
+  object-position: 30% 45%;
+}
+.evening {
+  opacity: 0;
+  transition: opacity 0.55s ease;
+}
+.night .evening {
+  opacity: 1;
+}
+.intro {
+  width: 39%;
+  height: 70%;
+  padding-top: 1.6vw;
+  gap: 1.35vw;
+}
+h1 {
+  width: min(26vw, 44cqh);
+}
+.stacked,
+.inline-name {
+  width: 100%;
+  fill: var(--cream);
+  stroke: var(--ink);
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+  stroke-width: 13;
+  filter: drop-shadow(0.16vw 0.4vw 0 var(--ink));
+}
+.rays,
+.glint {
+  width: 15%;
+  position: absolute;
+}
+.rays {
+  right: -13%;
+  top: -1%;
+}
+.glint {
+  left: -14%;
+  bottom: 32%;
+}
+.intro p {
+  font: 700 3vw/1 var(--hand);
+  transform: rotate(-4deg);
+  transition: color 0.4s;
+  margin-top: -0.4vw;
+}
+.night .lucide-sun,
+.night .intro p {
+  color: var(--cream);
+}
+.explore {
+  font-size: clamp(16px, 1.4vw, 26px);
+  background: var(--yellow);
+  margin-top: 0.45vw;
+  gap: 0.95em;
+}
+.night .explore:focus-visible {
+  outline-color: var(--cream);
+}
+
+@media (max-width: 1000px) {
+  .topbar {
+    padding-left: 3vw;
+  }
+  nav {
+    gap: 2.6vw;
+  }
+  .topbar .logo {
+    width: 127px;
+  }
+  .tools {
+    gap: 12px;
+  }
+}
+@media (max-aspect-ratio: 5/6), (max-width: 520px) {
+  .scene {
+    height: clamp(121vw, 100svh - var(--bar), 201vw);
+  }
+  .scene img {
+    object-position: center 68%;
+  }
+  .intro {
+    width: 100%;
+    height: min(43%, 68% - 39vw);
+    padding-top: 2vw;
+    gap: clamp(2vw, 7cqh - 7vw, 4vw);
+  }
+  .intro p {
+    font-size: clamp(26px, 6vw, 46px);
+  }
+  h1 {
+    width: 70%;
+  }
+  .stacked {
+    display: none;
+  }
+  .inline-name {
+    display: block;
+    filter: drop-shadow(0.3vw 0.75vw 0 var(--ink));
+  }
+  .rays,
+  .glint {
+    width: 9%;
+  }
+  .rays {
+    right: -10%;
+    top: -12%;
+  }
+  .glint {
+    left: -10%;
+    bottom: 0;
+  }
+  .explore {
+    font-size: clamp(16px, 3.6vw, 24px);
+  }
+}
+@media (520px < width <= 760px) and (aspect-ratio > 5/6) {
+  h1 {
+    width: 19vw;
+  }
+  .explore {
+    font-size: clamp(12px, 2.1vw, 15px);
+    padding: 0.52em 0.95em;
+  }
+}
+
+@media (max-width: 760px) {
+  #top {
+    --bar: 66px;
+  }
+  .gallery-frame .topbar {
+    padding-right: 63px;
+  }
+  .topbar .logo {
+    width: clamp(85px, 24vw, 138px);
+    margin-right: 10px;
+  }
+  .topbar .shop {
+    padding: 0.6em 0.8em;
+    font-size: 14px;
+  }
+  .tools {
+    margin-left: auto;
+  }
+  .time {
+    font-size: 15px;
+  }
+  .menu {
+    display: grid;
+  }
+  nav {
+    display: none;
+    position: absolute;
+    inset: 100% 0 auto;
+    background: var(--cream);
+    padding: 1em 6vw 1.4em;
+    justify-content: space-between;
+    z-index: 1;
+    border-bottom: 2px solid;
+  }
+  .menu[aria-expanded="true"] + nav {
+    display: flex;
+  }
+}
+@media (max-width: 520px) {
+  .scene {
+    min-height: 143vw;
+  }
+}
+@media (max-width: 450px) {
+  .topbar .shop .lucide {
+    display: none;
+  }
+  .tools {
+    gap: 2vw;
+  }
+}
+@media (max-width: 370px) {
+  .topbar .shop {
+    width: 39px;
+    height: 39px;
+    gap: 0;
+    font-size: 0;
+    justify-content: center;
+  }
+  .topbar .shop .lucide {
+    display: block;
+    width: 19px;
+    height: 19px;
+  }
+}

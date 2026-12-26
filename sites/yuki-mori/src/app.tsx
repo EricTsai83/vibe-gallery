@@ -1,173 +1,155 @@
 import { useState } from "react";
-import { Rabbit, Flower, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Mail, ShoppingBag } from "lucide-react";
+import { artist, works, type Work } from "./content";
 import Dialog from "./dialog";
-const works = [
-  [
-    "Roller Club",
-    "Poster",
-    "A Saturday skating club for kids in Koenji. The rabbit started as a doodle on my train ticket.",
-  ],
-  [
-    "Kite Day",
-    "Picture book",
-    "A little cat borrows the wind for one afternoon. A two-colour spread for the story’s first flight.",
-  ],
-  [
-    "Bear on Air",
-    "Record sleeve",
-    "A sleepy bear plays an evening concert for the neighbourhood. Sleeve artwork for a collection of lullabies.",
-  ],
-  [
-    "Garden Friends",
-    "Stationery",
-    "Spring postcards for a neighbourhood flower shop. Printed on a soft, speckled stock.",
-  ],
-];
-export default function App() {
-  const [work, see] = useState<number>();
-  const [shop, open] = useState(false);
-  const [print, pick] = useState(0);
+import { HomeLink, Poppy } from "./lettering";
+import Studio from "./studio";
+
+function Artwork({ work, print = false }: { work: Work; print?: boolean }) {
   return (
-    <main>
-      <section className="home">
-        <header className="topbar">
-          <a className="logo flex items-center gap-3" href="#">
-            <Rabbit size={38} />
-            Yuki Mori
-          </a>
-          <nav>
-            <a href="#work">Work</a>
-            <a href="#about">About</a>
-            <button onClick={() => open(true)}>Shop</button>
-            <a href="#contact">Contact</a>
-          </nav>
-          <a href="#work" aria-label="Browse illustrations">
-            <Flower size={40} color="#e03929" fill="#e03929" />
-          </a>
-        </header>
-        <div className="splash">
-          <div className="title">
-            <h1>
-              Yuki
-              <br />
-              Mori
-            </h1>
-            <svg aria-hidden="true" viewBox="0 0 240 54">
-              <path
-                d="M6 44Q92 15 227 6M97 48Q132 33 191 28"
-                stroke="#e83a28"
-                strokeWidth="9"
-                strokeLinecap="round"
-                fill="none"
-              />
-            </svg>
-            <p>
-              Illustrator
-              <br />
-              in Tokyo
-            </p>
-          </div>
-          <a href="#work">
-            <img
-              src="./hero.webp"
-              alt="A bunny races along with a giant pencil"
-            />
-          </a>
-        </div>
-      </section>
-      <section id="work" className="p-[6vw] bg-[#fff8df]">
-        <h2>Selected work</h2>
-        <div className="grid sm:grid-cols-2 gap-[5vw]">
-          {works.map(([name, kind], i) => (
-            <button
-              className="text-left group"
-              key={name}
-              onClick={() => see(i)}
-            >
-              <img
-                className="group-hover:-rotate-2 rounded-[6%]"
-                src={"./" + i + ".webp"}
-                alt={name}
-              />
-              <div className="flex items-center justify-between mt-3">
-                <h3>{name}</h3>
-                <small>{kind}</small>
-              </div>
-            </button>
-          ))}
-        </div>
-      </section>
-      <footer className="grid sm:grid-cols-2 p-[7vw] gap-12">
-        <div id="about">
-          <h2>Hi, I’m Yuki!</h2>
-          <p>
-            I draw small animals with big plans. From my Tokyo studio I make
-            picture books, posters and prints with pencils, ink and a very noisy
-            printer.
-          </p>
-        </div>
-        <div id="contact">
-          <h2>Say hello</h2>
-          <a className="underline" href="mailto:hello@yukimori.example">
-            hello@yukimori.example
-          </a>
-          <br />
-          <button className="cta mt-6" onClick={() => open(true)}>
-            Shop prints <ArrowRight />
-          </button>
-        </div>
-      </footer>
-      {work !== undefined && (
-        <Dialog title={works[work][0]} close={() => see(undefined)}>
-          <h2>{works[work][0]}</h2>
-          <img
-            className="max-h-[45vh] mx-auto"
-            src={"./" + work + ".webp"}
-            alt={works[work][1]}
-          />
-          <p>{works[work][2]}</p>
+    <span className="artwork grid aspect-square w-full place-items-center">
+      <span className={`mockup relative isolate ${print ? "poster" : work.format}`}>
+        <img width="600" height="600" alt={work.alt} src={work.image} />
+      </span>
+    </span>
+  );
+}
+
+function Collection({ onSelect }: { onSelect: (index: number) => void }) {
+  return (
+    <section id="work" className="relative">
+      <h2 className="flex items-center justify-center gap-[0.35em]">
+        <Poppy /> Selected work <Poppy />
+      </h2>
+      <div className="collection mx-auto grid">
+        {works.map((work, index) => (
           <button
-            className="cta mt-5"
-            onClick={() => {
-              pick(work);
-              see(undefined);
-              open(true);
-            }}
+            key={work.image}
+            className="piece flex-col gap-[0.15em]"
+            onClick={() => onSelect(index)}
           >
-            Order a print
+            <Artwork work={work} />
+            <span className="caption mt-[0.85em] flex items-center gap-[0.3em]">
+              {work.name} <ArrowUpRight />
+            </span>
+            <span className="kind">{work.kind}</span>
           </button>
-        </Dialog>
-      )}
-      {shop && (
-        <Dialog title="Print shop" close={() => open(false)}>
-          <h2>Print shop</h2>
-          <img
-            src={"./" + print + ".webp"}
-            alt={works[print][0]}
-            className="max-h-[36vh] mx-auto"
-          />
-          <select
-            aria-label="Choose print"
-            className="block my-4 w-full border-b p-2"
-            value={print}
-            onChange={(e) => pick(Number(e.target.value))}
-          >
-            {works.map(([name], i) => (
-              <option key={name} value={i}>
-                {name}
-              </option>
-            ))}
-          </select>
-          <p>Signed A4 art print · ¥2,800</p>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function About() {
+  return (
+    <section id="about">
+      <div className="note mx-auto grid items-center">
+        <div>
+          <h2>{artist.greeting}</h2>
+          <p className="my-[1.15em]">{artist.bio}</p>
           <a
-            className="cta mt-4"
-            href={
-              "mailto:hello@yukimori.example?subject=" +
-              encodeURIComponent("Print request: " + works[print][0])
-            }
+            id="contact"
+            className="w-fit border-b-3 border-(--red)"
+            href={`mailto:${artist.email}`}
           >
-            Request by email <ArrowRight />
+            <Mail /> {artist.email}
           </a>
+        </div>
+        <div className="stamp">
+          <img
+            width="520"
+            height="520"
+            loading="lazy"
+            src="./hero.webp"
+            alt="A rabbit running with a giant pencil"
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function PrintShop({ index, onSelect }: { index: number; onSelect: (index: number) => void }) {
+  const work = works[index];
+  const subject = encodeURIComponent(`Print request: ${work.name}`);
+  return (
+    <>
+      <Artwork work={work} print />
+      <select
+        className="w-full border-b-2 font-bold"
+        aria-label="Choose print"
+        value={index}
+        onChange={(event) => onSelect(Number(event.target.value))}
+      >
+        {works.map(({ name, image }, i) => (
+          <option key={image} value={i}>
+            {name}
+          </option>
+        ))}
+      </select>
+      <p>{artist.print}</p>
+      <a className="pill shop" href={`mailto:${artist.email}?subject=${subject}`}>
+        Request by email <ArrowRight />
+      </a>
+    </>
+  );
+}
+
+function twoDigits(value: number) {
+  return String(value).padStart(2, "0");
+}
+
+export default function App() {
+  const [view, setView] = useState<"detail" | "shop">();
+  const [index, setIndex] = useState(0);
+  const work = works[index];
+  const openShop = () => setView("shop");
+  function openWork(index: number) {
+    setIndex(index);
+    setView("detail");
+  }
+  function turn(direction: number) {
+    setIndex((current) => (current + direction + works.length) % works.length);
+  }
+
+  return (
+    <main className="overflow-clip">
+      <Studio openShop={openShop} />
+      <Collection onSelect={openWork} />
+      <About />
+      <footer className="flex items-center justify-between">
+        <HomeLink />
+        <button onClick={openShop}>
+          Print shop <ShoppingBag />
+        </button>
+        <a href="#top">
+          Back to top <ArrowUp />
+        </a>
+      </footer>
+      {view && (
+        <Dialog title={view === "shop" ? "Print shop" : work.name} close={() => setView(undefined)}>
+          {view === "shop" ? (
+            <PrintShop index={index} onSelect={setIndex} />
+          ) : (
+            <>
+              <div className="paging clear-both grid items-center">
+                <button aria-label="Previous work" onClick={() => turn(-1)}>
+                  <ArrowLeft />
+                </button>
+                <Artwork work={work} />
+                <button aria-label="Next work" onClick={() => turn(1)}>
+                  <ArrowRight />
+                </button>
+              </div>
+              <p className="kind">
+                {work.kind} · {twoDigits(index + 1)} / {twoDigits(works.length)}
+              </p>
+              <p>{work.story}</p>
+              <button className="pill shop" onClick={openShop}>
+                Order a print <ArrowRight />
+              </button>
+            </>
+          )}
         </Dialog>
       )}
     </main>

@@ -14,7 +14,11 @@ Create a single SQUARE 2x2 photographic or illustration sprite atlas for the sup
 
 ## yuki-mori
 
-[Hero](sites/yuki-mori/public/hero.webp)
+[Day](sites/yuki-mori/public/studio.webp) · [Night](sites/yuki-mori/public/studio-night.webp) · [Portrait day](sites/yuki-mori/public/studio-tall.webp) · [Portrait night](sites/yuki-mori/public/studio-night-tall.webp)
+
+Use the Roller Club rabbit as a character reference for a screen-printed picture book illustration. Draw a Tokyo studio with a striped red and cream awning, a rabbit artist in a red beret, an open sketchbook and a ginger kitten. Leave the blue sky on the left clear for lettering. Recompose the window below the sky for the portrait version. Repaint each scene at night, preserving the framing and adding warm bulbs under the awning and lights in the city. Keep the artwork free of text. The gallery cover is a capture of the daytime layout.
+
+[About illustration](sites/yuki-mori/public/hero.webp)
 
 Edit this reference screenshot to recover just the underlying full bleed artwork for a website. Square 1:1 high resolution. Extract just the running rabbit carrying pencil, motion lines, backpack and flowers and ground scribbles. Center them filling a square image. Flat butter-yellow #ffeda4 background edge to edge. Remove all writing, logo, underline, UI. Same bold navy outlines and red and yellow screenprint. No interface, navigation, watermark, icons, border or typography. Match original styling, colors, light and detail.
 
