@@ -1,0 +1,334 @@
+.trattoria {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  min-height: 300px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.topbar,
+.visit {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding-inline: var(--gutter);
+}
+.topbar {
+  height: clamp(76px, 6.1vw, 110px);
+  border-bottom: 1px solid var(--line);
+  font-weight: 550;
+}
+.topbar .brand {
+  justify-self: start;
+  color: var(--accent);
+}
+.topbar nav,
+.tools,
+.visit span,
+.times,
+.times button {
+  display: flex;
+  align-items: center;
+}
+.topbar nav {
+  gap: clamp(22px, 3.1vw, 64px);
+}
+.tools {
+  justify-self: end;
+  gap: 0.7em;
+  margin-right: -0.6em;
+}
+.gallery-frame .tools {
+  margin-right: max(0px, 76px - var(--gutter));
+}
+.tools button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 44px;
+}
+.tools svg,
+.visit svg {
+  stroke-width: 1.65;
+}
+
+.postcard {
+  --sky: #ffe7bf;
+  --lettering: #451b10;
+  --paint: #ad2416;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  /* Size the poster against the space left by the two bars. */
+  container-type: size;
+  background-color: var(--sky);
+  transition: background-color 0.55s;
+}
+.postcard[data-time="Afternoon"] {
+  --sky: #c0e3f2;
+  --lettering: #142f42;
+  --paint: #a92317;
+}
+.postcard[data-time="Evening"] {
+  --sky: #071b45;
+  --lettering: #fff2cf;
+  --paint: #ffbc5f;
+}
+.street {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  object-fit: cover;
+  object-position: 32% 86%;
+  transition: opacity 0.55s ease;
+}
+.street[aria-hidden="true"] {
+  opacity: 0;
+}
+.welcome {
+  width: 40%;
+  margin-left: 1.2%;
+  text-align: center;
+  color: var(--lettering);
+}
+.imprint {
+  color: var(--paint);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1.15em;
+  font-size: clamp(10px, 0.88vw, 18px);
+  letter-spacing: 0.2em;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+.imprint span:first-child {
+  text-align: right;
+}
+.imprint span:last-child {
+  text-align: left;
+}
+.dish {
+  width: min(5.6vw, 14cqh);
+  height: auto;
+  margin-top: max(-1.3vw, -3cqh);
+}
+.steam {
+  animation: steam 3.4s ease-in-out infinite;
+}
+@keyframes steam {
+  50% {
+    transform: translate(1px, -3px);
+    opacity: 0.65;
+  }
+}
+h1 {
+  font-weight: 650;
+  letter-spacing: -0.033em;
+  font-size: min(8.5vw, 21cqh);
+  line-height: 0.96;
+  margin: 0.224em 0 0.524em;
+}
+h1 span {
+  display: block;
+}
+[data-time="Afternoon"] h1 span {
+  font-size: 0.82em;
+  line-height: 1.171;
+}
+h1 em {
+  display: inline-block;
+  position: relative;
+  font-weight: 570;
+  color: var(--paint);
+  transform: rotate(-4deg);
+}
+h1 em svg {
+  position: absolute;
+  width: 102%;
+  top: 95%;
+  left: 2%;
+}
+.postcard .cta {
+  padding-inline: 2.1em 1.6em;
+  font-size: clamp(14px, 1.14vw, 22px);
+}
+.postcard .cta:hover {
+  transform: translateY(-3px);
+}
+[data-time="Evening"] .cta {
+  background: var(--paper);
+  color: var(--ink);
+}
+[data-time="Evening"] .cta:hover {
+  background: var(--paint);
+}
+.visit {
+  height: clamp(74px, 5.8vw, 104px);
+  border-block: 1px solid var(--line);
+  font-size: clamp(13px, 1.04vw, 19px);
+  font-weight: 550;
+}
+.visit span {
+  gap: 0.65em;
+}
+.visit span:last-child {
+  justify-self: end;
+}
+.visit svg {
+  width: 1.32em;
+  height: 1.32em;
+  color: var(--accent);
+}
+.times {
+  gap: 1em;
+}
+.times button {
+  gap: 0.55em;
+  padding: 0.65em 1.25em;
+  border-radius: 2em;
+  border: 1px solid transparent;
+}
+.times button:hover {
+  color: var(--accent);
+}
+.times button[aria-pressed="true"] {
+  background: #f8e4d3;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+@media (max-width: 980px) {
+  .tools,
+  .times {
+    gap: 0;
+  }
+  .times button {
+    padding-inline: 0.8em;
+  }
+}
+@media (max-width: 800px) {
+  .topbar {
+    grid-template-columns: 1fr auto;
+    padding-top: 10px;
+    row-gap: 4px;
+    height: auto;
+    font-size: 14px;
+  }
+  .topbar nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    gap: 0;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    font-size: clamp(12px, 3.55vw, 16px);
+  }
+  .gallery-frame .tools {
+    margin-right: calc(60px - var(--gutter));
+  }
+  .tools svg {
+    width: 21px;
+  }
+  .visit {
+    grid-template-columns: 1fr 1fr;
+    height: auto;
+    font-size: clamp(11px, 3.05vw, 15px);
+    padding: 1em 4vw 1.35em;
+    row-gap: 1em;
+  }
+  .times {
+    grid-column: 1/-1;
+    grid-row: 1;
+    justify-content: space-evenly;
+    font-size: clamp(12px, 3.3vw, 16px);
+  }
+  .visit span,
+  .visit span:last-child {
+    justify-self: center;
+  }
+}
+@container (aspect-ratio > 5/2) {
+  .street {
+    object-position: center 92%;
+  }
+}
+@container (aspect-ratio < 3/2) {
+  .street {
+    top: auto;
+    height: min(96vw, 60%);
+    object-position: right 88%;
+    mask-image: linear-gradient(transparent, black 18%);
+  }
+  .welcome {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    align-self: start;
+    width: 100%;
+    height: max(47%, 100% - 88vw);
+    margin: 0;
+  }
+  .imprint {
+    font-size: clamp(10px, 2.6vw, 14px);
+  }
+  .dish {
+    width: min(12vw, 10cqh, 72px);
+    margin-top: 0;
+  }
+  h1 {
+    font-size: min(18vw, 10.5cqh, 14cqh - 20px);
+    margin: 0.17em 0 0.5em;
+  }
+  .postcard .cta {
+    padding-block: 0.8em;
+  }
+}
+@media (max-height: 670px) and (max-width: 800px) {
+  .topbar {
+    padding-top: 3px;
+    row-gap: 0;
+  }
+  .topbar nav {
+    padding-bottom: 4px;
+  }
+  .visit {
+    padding-block: 8px;
+    row-gap: 6px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .topbar {
+    min-height: 54px;
+    height: auto;
+    padding-top: 0;
+    row-gap: 0;
+  }
+  .topbar nav {
+    padding-bottom: 0;
+  }
+  .brand {
+    font-size: 30px;
+  }
+  .visit {
+    height: auto;
+    min-height: 54px;
+    padding-block: 6px;
+    row-gap: 4px;
+    font-size: 12px;
+  }
+  .times button {
+    padding: 0.45em 0.8em;
+    font-size: 12px;
+  }
+  .imprint {
+    font-size: 8px;
+    gap: 0.5em;
+  }
+  .postcard .cta {
+    font-size: 12px;
+    padding: 0.6em 1.3em;
+  }
+}

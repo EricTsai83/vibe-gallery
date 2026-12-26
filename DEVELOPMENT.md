@@ -10,11 +10,13 @@ Each folder under [sites](sites) is a standalone **React 19, Vite 8, TypeScript 
 
 ### Storefronts, portfolios and other templates
 
-Start at `src/main.tsx` to find the page component and stylesheet. Most templates keep content in `src/app.tsx`, images in `public/` and responsive rules in `src/style.css`. All seven include Tailwind Preflight and a local dialog component. Noma, Poppiq and Crema also include a `useBag` hook in `src/bag.tsx`.
+Start at `src/main.tsx` to find the page component and stylesheet. Most templates keep content in `src/app.tsx`, images in `public/` and responsive rules in `src/style.css`. All seven include Tailwind Preflight and a local dialog component. Noma, Poppiq and Tavola also include a `useBag` hook in `src/bag.tsx`.
 
 - [Noma’s setup guide](sites/noma/README.md) covers the [product catalog](sites/noma/src/catalog.ts), responsive AVIF and WebP images and the optional WebGL viewer.
 - [Yuki Mori’s setup guide](sites/yuki-mori/README.md) explains how to replace the artwork, update print options and keep the day and night illustrations aligned.
 - To compare Kado’s covers, append `?edition=print`, `?edition=engawa` (default) or `?edition=shade` to its standalone Vite URL.
+
+For Tavola, edit the time-of-day scenes, opening hours, menu, stories and shop products in [content.ts](sites/crema/src/content.ts). Each story names its image so you can reorder stories freely. If you replace the morning image, update the preload in [index.html](sites/crema/index.html) too. The shared type and colors live in `src/style.css`, with separate styles for the postcard, page sections and dialogs. The `crema` folder and route keep existing links working.
 
 Checkout is simulated in the browser. Replace sample products, store listings and `.example` email addresses before launch. Connect your own checkout service for real orders. See [artwork and prompts](ARTWORK.md) for the image sources.
 

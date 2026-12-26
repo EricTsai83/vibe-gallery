@@ -80,7 +80,7 @@ test("catalogue captions, notes and IDs can be found independently of display or
     curated.length,
   );
   assert.ok(matches(curated[3], "S-001 Noma"));
-  assert.ok(matches(curated.at(-1), "VG-011 Crema"));
+  assert.ok(matches(curated.at(-1), "VG-011 Tavola"));
   assert.ok(
     curated.every((item) => item.accession.startsWith("VG-") && item.reading),
   );

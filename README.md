@@ -21,7 +21,7 @@ A gallery of interactive React projects built with AI.
 | [Mae Lee](https://vg.ericts.com/sites/mae-lee/) | K-pop mini album | [Code](sites/mae-lee) |
 | [Kado](https://vg.ericts.com/sites/kado/) | Architecture studio | [Code](sites/kado) |
 | [Little Planet](https://vg.ericts.com/sites/little-planet/) | Island puzzle game | [Code](sites/little-planet) |
-| [Crema](https://vg.ericts.com/sites/crema/) | Coffee magazine | [Code](sites/crema) |
+| [Tavola](https://vg.ericts.com/sites/crema/) | Roman trattoria | [Code](sites/crema) |
 
 ## Run locally
 
@@ -34,4 +34,4 @@ pnpm dev
 
 Open [localhost:3000](http://localhost:3000) for the Next.js gallery. Each project also runs independently with Vite, for example `pnpm --dir sites/forma dev`.
 
-[Development guide](DEVELOPMENT.md) · [Artwork and prompts](ARTWORK.md)
+[Development guide](DEVELOPMENT.md) · [Artwork and prompts](ARTWORK.md) · [MIT License](LICENSE)

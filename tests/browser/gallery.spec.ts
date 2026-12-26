@@ -265,7 +265,7 @@ test("gallery displays English and accepts Chinese search terms", async ({
   await expect(page.getByRole("article").first()).toBeInViewport();
   await page.getByRole("searchbox").fill("刊物");
   await expect(page.getByRole("article")).toHaveCount(1);
-  await expect(page.getByRole("article")).toContainText("Crema");
+  await expect(page.getByRole("article")).toContainText("Tavola");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
