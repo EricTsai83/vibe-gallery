@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2400" height="134" viewBox="0 0 2400 134" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#401407" stop-opacity=".63"/>
+      <stop offset=".14" stop-color="#813215" stop-opacity=".18"/>
+      <stop offset=".56" stop-color="#813215" stop-opacity="0"/>
+      <stop offset=".91" stop-color="#fff7ce" stop-opacity=".23"/>
+      <stop offset=".97" stop-color="#fff2c8" stop-opacity=".47"/>
+      <stop offset="1" stop-color="#9d3d18" stop-opacity=".1"/>
+    </linearGradient>
+    <linearGradient id="ridge">
+      <stop stop-color="#5c170c" stop-opacity=".3"/>
+      <stop offset=".06" stop-color="#762c14" stop-opacity=".02"/>
+      <stop offset=".32" stop-color="#fff4d5" stop-opacity=".19"/>
+      <stop offset=".66" stop-color="#67200a" stop-opacity="0"/>
+      <stop offset=".96" stop-color="#67200a" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#5c170c" stop-opacity=".28"/>
+    </linearGradient>
+    <pattern id="weave" width="4" height="3" patternUnits="userSpaceOnUse">
+      <path d="M0 .5H4" stroke="#fffade" stroke-opacity=".06"/>
+    </pattern>
+    <!-- Each panel widens from 92 to 100 as it reaches the front rail. -->
+    <path id="panel" d="M-46 -80H46L50 0H-50Z"/>
+    <g id="canvas">
+      <use xlink:href="#panel"/>
+      <use xlink:href="#panel" fill="url(#ridge)"/>
+    </g>
+    <linearGradient id="fold" x2="0" y2="1">
+      <stop stop-color="#ffedb5" stop-opacity=".54"/>
+      <stop offset=".07" stop-color="#ffde92" stop-opacity=".12"/>
+      <stop offset=".13" stop-color="#521600" stop-opacity=".34"/>
+      <stop offset=".25" stop-color="#410c00" stop-opacity=".25"/>
+      <stop offset=".8" stop-color="#812d0f" stop-opacity=".05"/>
+      <stop offset="1" stop-color="#481303" stop-opacity=".24"/>
+    </linearGradient>
+    <linearGradient id="seam">
+      <stop stop-color="#431102" stop-opacity=".36"/>
+      <stop offset=".08" stop-color="#6d1c09" stop-opacity=".04"/>
+      <stop offset=".38" stop-color="#ffe6aa" stop-opacity=".12"/>
+      <stop offset=".76" stop-color="#631505" stop-opacity=".01"/>
+      <stop offset=".94" stop-color="#601203" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#3b0900" stop-opacity=".38"/>
+    </linearGradient>
+    <path id="flap" d="M0 0H100V11C100 61 0 61 0 11Z"/>
+    <g id="hem">
+      <use xlink:href="#flap" y="3" fill="#68220d"/>
+      <use xlink:href="#flap"/>
+      <use xlink:href="#flap" fill="url(#fold)"/>
+      <use xlink:href="#flap" fill="url(#seam)"/>
+      <path d="M2 11C2 58 98 58 98 11" fill="none" stroke="#ffdf9d" stroke-width="2.4"/>
+      <path d="M6 11C6 53 94 53 94 11" fill="none" stroke="#ffebc6" stroke-width="1.1" stroke-dasharray="3 2"/>
+    </g>
+    <pattern id="valance" width="200" height="52" patternUnits="userSpaceOnUse">
+      <use xlink:href="#hem" fill="#fce5af"/>
+      <use xlink:href="#hem" x="100" fill="#bd2e19"/>
+    </pattern>
+  </defs>
+  <rect width="2400" height="82" fill="#7e351e"/>
+  <g transform="translate(1200 82)">
+    <use xlink:href="#canvas" transform="matrix(1 0 -1.35 1 -1350 0)" fill="#ca3820"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 -1.25 1 -1250 0)" fill="#fff0c7"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 -1.15 1 -1150 0)" fill="#ca3820"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 -1.05 1 -1050 0)" fill="#fff0c7"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 -0.95 1 -950 0)" fill="#ca3820"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 -0.85 1 -850 0)" fill="#fff0c7"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 -0.75 1 -750 0)" fill="#ca3820"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 -0.65 1 -650 0)" fill="#fff0c7"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 -0.55 1 -550 0)" fill="#ca3820"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 -0.45 1 -450 0)" fill="#fff0c7"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 -0.35 1 -350 0)" fill="#ca3820"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 -0.25 1 -250 0)" fill="#fff0c7"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 -0.15 1 -150 0)" fill="#ca3820"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 -0.05 1 -50 0)" fill="#fff0c7"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 0.05 1 50 0)" fill="#ca3820"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 0.15 1 150 0)" fill="#fff0c7"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 0.25 1 250 0)" fill="#ca3820"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 0.35 1 350 0)" fill="#fff0c7"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 0.45 1 450 0)" fill="#ca3820"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 0.55 1 550 0)" fill="#fff0c7"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 0.65 1 650 0)" fill="#ca3820"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 0.75 1 750 0)" fill="#fff0c7"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 0.85 1 850 0)" fill="#ca3820"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 0.95 1 950 0)" fill="#fff0c7"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 1.05 1 1050 0)" fill="#ca3820"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 1.15 1 1150 0)" fill="#fff0c7"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 1.25 1 1250 0)" fill="#ca3820"/>
+    <use xlink:href="#canvas" transform="matrix(1 0 1.35 1 1350 0)" fill="#fff0c7"/>
+  </g>
+  <rect width="2400" height="82" fill="url(#weave)"/>
+  <rect width="2400" height="82" fill="url(#sun)"/>
+  <g transform="translate(0 82)">
+    <rect width="2400" height="52" fill="url(#valance)"/>
+    <path d="M0 2H2400" stroke="#fff2ca" stroke-width="2"/>
+    <path d="M0 6H2400" stroke="#491704" stroke-opacity=".32" stroke-width="1.5"/>
+  </g>
+</svg>

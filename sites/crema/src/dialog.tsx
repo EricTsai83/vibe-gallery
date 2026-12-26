@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 
 export default function Dialog({
@@ -11,16 +11,23 @@ export default function Dialog({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
-    return () => dialog.close();
+    return () => {
+      // WebKit can scroll to a focused field as the dialog leaves the top layer.
+      dialog.querySelector<HTMLInputElement>("input:focus")?.blur();
+      dialog.close();
+    };
   }, []);
   return (
     <dialog
       ref={ref}
       aria-label={title}
-      onCancel={close}
+      onCancel={(event) => {
+        event.preventDefault();
+        close();
+      }}
       onClick={(e) => {
         if (e.target !== ref.current) return;
         const box = e.currentTarget.getBoundingClientRect();
