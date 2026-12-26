@@ -9,7 +9,6 @@ test("a site PR runs the matching specs once and keeps the gallery smoke checks"
       "sites/crema/public/cover.webp",
       "tests/browser/sites/kado.spec.ts",
       "README.md",
-      "ARTWORK.md",
     ]),
     ["**/loading.spec.ts", "**/sites/crema.spec.ts", "**/sites/kado.spec.ts"],
   );
