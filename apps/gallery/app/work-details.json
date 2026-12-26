@@ -131,10 +131,10 @@
     "slug": "kado",
     "compact": true,
     "cover": "/gallery/samples/kado.webp",
-    "keywords": "architecture Tokyo house concrete 建築 S-007",
+    "keywords": "architecture Tokyo house concrete Japanese engawa shoji 東京 日式 建築 縁側 カド建築設計事務所 中庭の家 S-007",
     "accession": "VG-009",
-    "caption": "Leaf shadows soften the edges of concrete.",
-    "reading": "The weight of the wordmark echoes the concrete roof. Switch between English and Japanese, then open a project to follow the light through its rooms.",
+    "caption": "Morning light crosses a wooden veranda and falls on tatami.",
+    "reading": "The open screens frame a maple tree in a Tokyo courtyard. Open the photograph to see the garden from outside, then read the studio’s design notes in Japanese.",
     "stack": [
       "React",
       "Vite",
