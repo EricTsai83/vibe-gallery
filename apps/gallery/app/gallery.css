@@ -269,8 +269,7 @@
 .ink-toolbar nav {
   gap: clamp(20px, 2.1vw, 34px);
 }
-.ink-toolbar .ink-filter,
-.ink-select select {
+.ink-toolbar .ink-filter {
   position: relative;
   height: 70px;
   gap: 0.33em;
@@ -283,7 +282,8 @@
   background: transparent;
   white-space: nowrap;
 }
-.ink-filter small {
+.ink-filter small,
+.category-trigger small {
   min-width: 20px;
   padding-inline: 6px;
   border-radius: 999px;
@@ -293,34 +293,117 @@
   line-height: 20px;
   font-variant-numeric: tabular-nums;
 }
-.ink-toolbar .ink-filter[aria-pressed="true"],
-.ink-select.text-primary select {
+.ink-toolbar .ink-filter[aria-pressed="true"] {
   font-weight: 650;
 }
 .ink-toolbar .ink-filter:is(:hover, [aria-pressed="true"]),
-.ink-select:hover,
 .sample-choice:hover,
 .ink-actions a:hover,
 .appearance-choice:hover {
   color: var(--primary);
   background: transparent;
 }
-.ink-filter[aria-pressed="true"]::after,
-.ink-select.text-primary::after {
+.ink-filter[aria-pressed="true"]::after {
   content: "";
   position: absolute;
   inset: auto 0 -1px;
   height: 2px;
   background: linear-gradient(90deg, currentColor 64%, var(--fillet));
 }
-.ink-select select {
-  field-sizing: content;
-  width: auto;
-  padding-right: 21px;
+.category-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 37px;
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--mount);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 550;
 }
-.ink-select [data-slot="native-select-icon"] {
-  right: 0;
+.category-trigger svg {
+  flex: none;
+  color: var(--brass);
+}
+.category-trigger:is(:hover, [data-popup-open]) {
+  border-color: var(--fillet);
+  background: var(--muted);
+}
+.category-trigger:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.category-trigger[data-active] {
+  color: var(--primary);
+  background: var(--secondary);
+  border-color: currentColor;
+}
+.category-trigger[data-active] svg {
   color: inherit;
+}
+.category-trigger[data-popup-open] svg:last-child {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .category-trigger svg:last-child {
+    transition: transform 160ms ease;
+  }
+}
+.category-menu {
+  width: min(232px, var(--available-width));
+  max-height: var(--available-height);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  background: var(--popover);
+  border: 1px solid var(--mount);
+  border-radius: 10px;
+  box-shadow: 0 8px 32px #16130826, 0 2px 6px #16130812;
+  font-size: 14px;
+  font-weight: 500;
+}
+.category-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 5px;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+}
+.category-option > svg,
+.category-option small {
+  color: var(--muted-foreground);
+}
+.category-option small {
+  margin-left: auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.category-option[data-highlighted] {
+  background: var(--muted);
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+}
+.category-option[data-selected] {
+  color: var(--primary);
+  font-weight: 650;
+}
+.category-option[data-selected] :is(svg, small) {
+  color: inherit;
+}
+.category-option[data-selected][data-highlighted] {
+  background: var(--secondary);
+}
+@media (pointer: coarse) {
+  .category-option {
+    min-height: 44px;
+  }
 }
 .sample-choice {
   gap: 10px;
@@ -957,9 +1040,14 @@
     border-bottom: 1px solid var(--border);
     gap: 10px;
   }
-  .ink-toolbar .ink-filter,
-  .ink-select select {
+  .ink-toolbar .ink-filter {
     height: 46px;
+    font-size: 13px;
+  }
+  .category-trigger {
+    height: 34px;
+    gap: 6px;
+    padding-inline: 9px;
     font-size: 13px;
   }
   .sample-choice {
@@ -1034,13 +1122,6 @@
   .entry-row .reading span {
     display: none;
   }
-  .ink-toolbar .ink-select {
-    min-width: 0;
-  }
-  .ink-select select {
-    width: 100%;
-    text-overflow: ellipsis;
-  }
   .entry-row .catalogue-line .accession {
     margin-right: 6px;
     font-size: 10px;
@@ -1073,11 +1154,8 @@
     gap: 6px;
   }
   .ink-toolbar .ink-filter,
-  .ink-select select {
+  .category-trigger {
     font-size: 12px;
-  }
-  .ink-select select {
-    padding-right: 16px;
   }
 }
 
