@@ -7,15 +7,16 @@ type Playback = {
   chosen: number;
   running: boolean;
   touring: boolean;
-  duration: number;
+  presented: number;
+  copyVisible: boolean;
+  hintVisible: boolean;
 };
 
 type Transition = {
   time: number;
-  from: number[];
+  sourceIndex: number;
   duration: number;
   simple: boolean;
-  leavingStreet?: boolean;
   leavingTrail?: boolean;
   priorEpoch?: number;
 };
@@ -79,13 +80,18 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
       noise(x * 9, y * 9) * 0.06
     );
   }
-  function wetPaper(px: number, py: number) {
+  function wetPaper(px: number, py: number, revealTrail: boolean) {
     const w = matte.width,
       h = matte.height;
     const max = Math.hypot(Math.max(px, 1 - px) * w, Math.max(py, 1 - py) * h);
     for (let y = 0, k = 0; y < h; y++)
       for (let x = 0; x < w; x++, k++) {
-        const d = Math.hypot(x - px * w, y - py * h) / max;
+        const tapDistance = Math.hypot(x - px * w, y - py * h) / max;
+        // Preserve the tapped origin. A second front starts at the
+        // runner's feet so the hooves always land on the forest path.
+        const d = revealTrail
+          ? Math.min(tapDistance, Math.hypot(x - .64*w, y - .75*h) / (.8*w))
+          : tapDistance;
         // The city resolves in narrow scan lines. Fantasy opens in star-like waves.
         const angle = Math.atan2(y - py * h, x - px * w);
         const phase =
@@ -108,6 +114,7 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
       return;
     }
     pigment.drawImage(source.canvas, 0, 0);
+    if (progress <= 0) return;
     if (simple) {
       pigment.globalAlpha = ease(progress);
       pigment.drawImage(target.canvas, 0, 0);
@@ -136,6 +143,10 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
   const slopes = new Float32Array(waterSize * 3);
   const receiving = new Uint32Array(waterSize);
   let count = 0;
+  // Rows in the backing ImageData retain their original width.
+  let waterStride = 1;
+  let slowWater = 0;
+  let waterAt = -Infinity;
 
   function sampleRiver() {
     count = 0;
@@ -170,12 +181,14 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
     }
   }
 
-  function reflections(t: number) {
+  function updateReflections(t: number) {
+    const width = Math.ceil(lake.width / waterStride);
     const pixels = lighting.data;
     for (let n = 0; n < count; n++) {
       const k = receiving[n],
         j = 3 * k,
-        i = 4 * k;
+        i = waterStride === 1 ? 4*k :
+          4*(Math.floor(k/lake.width)*lake.width + (k%lake.width)/waterStride);
       // Long swells carry the shorter ripples. No per-pixel clocks or
       // translating highlights, and no independent lantern flicker on the lake.
       const swell = sin(slopes[j] - 0.58 * t);
@@ -189,10 +202,31 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
       pixels[i + 2] = gleam ? 255 - 71 * hue : 72 - 39 * hue;
       pixels[i + 3] = weight[k] * Math.abs(tilt) * (gleam ? 154 : 99);
     }
-    light.putImageData(lighting, 0, 0);
+    light.putImageData(lighting, 0, 0, 0, 0, width, lake.height);
+  }
+  // Preserve the vertical resolution of the fine horizontal wavelets.
+  // Only reduce horizontal sampling on devices that repeatedly run late.
+  function reflections(t: number) {
+    if (Math.abs(t-waterAt) >= 1/30-.001) {
+      const start = performance.now();
+      updateReflections(t);
+      waterAt = t;
+      const cost = performance.now() - start;
+      slowWater = cost > 9 ? slowWater + 1 : 0;
+      if (waterStride === 1 && (slowWater >= 5 || cost > 32)) {
+        waterStride = 4;
+        count = 0;
+        for (let k=0; k<waterSize; k++) {
+          if (weight[k] && (k%lake.width)%waterStride === 0) receiving[count++] = k;
+        }
+        lighting.data.fill(0);
+        updateReflections(t);
+      }
+    }
     air.save();
     air.clip(surface, "evenodd");
-    air.drawImage(light.canvas, lake.left, lake.top);
+    air.drawImage(light.canvas, 0, 0, Math.ceil(lake.width/waterStride), lake.height,
+      lake.left, lake.top, lake.width, lake.height);
     air.restore();
   }
 
@@ -377,8 +411,9 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
 
   type MistLayer = ReturnType<typeof makeMist>[number];
   let mistPaths: MistLayer[] = [];
-  function makeMist() {
-    bakeVapor();
+  let slowMist = 0;
+  let mistScale = .82;
+  function makeMist(scale: number) {
     return mistContours.map(layer => {
       const { nodes } = layer;
       const left = nodes[0][0],
@@ -386,7 +421,6 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
       const top = Math.floor(Math.min(...nodes.map(([, y, r]) => y - 1.45 * r)));
       const height =
         Math.ceil(Math.max(...nodes.map(([, y, r]) => y + 1.45 * r))) - top;
-      const scale = 0.82;
       const ctx = buffer(Math.ceil(width * scale), Math.ceil(height * scale));
       const frame = ctx.createImageData(ctx.canvas.width, ctx.canvas.height);
       const columns = [];
@@ -421,7 +455,7 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
         }
         columns.push({ x, center, radius, col });
       }
-      return { ...layer, left, top, width, height, ctx, frame, columns };
+      return { ...layer, left, top, width, height, ctx, frame, columns, lastUpdate: -Infinity };
     });
   }
 
@@ -507,13 +541,7 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
       }
     }
     layer.ctx.putImageData(frame, 0, 0);
-    air.drawImage(
-      layer.ctx.canvas,
-      layer.left,
-      layer.top,
-      layer.width,
-      layer.height,
-    );
+    layer.lastUpdate = t;
   }
   // Elevated rail routes traced from the skyline. The head and tail use
   // distances on the same track so they stay aligned through tight bends.
@@ -539,21 +567,24 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
       [1, 39, 2, "82,208,255"],
       [2, 24, 6, "255,221,163"],
     ] as const) {
-      const rail = rails[route],
-        head = Math.floor((velocity * (t + delay)) % (rail.length + 85));
+      const rail = rails[route];
+      const position = (velocity * (t + delay)) % (rail.length + 85);
+      const head = Math.floor(position);
+      const fraction = position - head;
       const tail = 42;
       for (let k = 0; k < tail; k += 2) {
-        const a = rail[head - k],
-          b = rail[head - k - 2];
-        if (!a || !b) continue;
+        const i = head-k;
+        if (i < 2 || i+1 >= rail.length) continue;
+        const ax = mix(rail[i].x,rail[i+1].x,fraction);
+        const ay = mix(rail[i].y,rail[i+1].y,fraction);
         air.globalAlpha = opacity * (1 - k / tail) ** 2;
         air.strokeStyle = "rgb(" + color + ")";
         air.lineWidth = 1.65;
         air.beginPath();
-        air.moveTo(a.x, a.y);
-        air.lineTo(b.x, b.y);
+        air.moveTo(ax,ay);
+        air.lineTo(mix(rail[i-2].x,rail[i-1].x,fraction),mix(rail[i-2].y,rail[i-1].y,fraction));
         air.stroke();
-        if (k === 0 || k === 10) halo(a.x, a.y, 10, 0.8, color);
+        if (k === 0 || k === 10) halo(ax, ay, 10, 0.8, color);
       }
     }
     air.globalAlpha = opacity;
@@ -611,7 +642,7 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
     const ink = clamp(1 - tech - magic);
     if (ink > 0) halo(moon.x, moon.y, 165, glow * ink, "255,227,174");
     if (tech > 0) {
-      const scale = cityZoom(now - (chosen === 1 ? enteredAt : streetEpoch));
+      const scale = cityZoom(now - streetEpoch);
       air.save();
       air.translate(854 * (1 - scale), 344 * (1 - scale));
       air.scale(scale, scale);
@@ -627,7 +658,24 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
     while (gusts.length && now - gusts[0].start >= 5.8) gusts.shift();
     const currents = gustField(now);
     air.globalAlpha = 1 - 0.78 * tech - 0.57 * magic;
-    for (const layer of mistPaths) drift(layer, t, tone, currents);
+    // Fog drifts only a few pixels per second. Reuse each texture across
+    // refreshes, but keep the camera and opacity on the display clock.
+    const start = performance.now();
+    let updated = false;
+    for (const layer of mistPaths) {
+      if (Math.abs(t-layer.lastUpdate) >= 1/30-.001) {
+        drift(layer, t, tone, currents);
+        updated = true;
+      }
+      air.drawImage(layer.ctx.canvas,layer.left,layer.top,layer.width,layer.height);
+    }
+    const cost = performance.now() - start;
+    if (updated) slowMist = cost > 11 ? slowMist + 1 : 0;
+    if (mistScale > .28 && (slowMist >= 5 || cost > 45)) {
+      mistScale = Math.max(.28,mistScale*Math.sqrt(7/cost));
+      mistPaths = makeMist(mistScale);
+      slowMist = 0;
+    }
     air.globalAlpha = 1;
     if (ink > 0) birds(t, ink);
   }
@@ -890,7 +938,7 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
     air.scale(progress, progress);
     air.translate(-854, -344);
     drawJourney(t, tech, magic, lakeTime, progress, {
-      chosen, forestEpoch, transition, departure,
+      chosen, forestEpoch, streetAge: t - streetEpoch, transition, departure, ripples: drops,
     });
     air.restore();
   }
@@ -908,7 +956,7 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
     publish();
   }
   function toggleTour() {
-    syncAddress(touring ? worlds[chosen].id : undefined);
+    syncAddress(touring ? worlds[queued?.index ?? chosen].id : undefined);
     setTour(!touring);
     if (touring && !running) setRunning(true);
   }
@@ -919,11 +967,18 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
     frameTime: number | null = null,
     elapsed = 0;
 
+  let queued: { index: number; x: number; y: number } | null = null;
+  let presented = 0, copyVisible = true, hintVisible = true;
   let chosen = 0,
     transition: Transition | null = null,
     atmosphere = worlds[0].dust.slice();
   function publish() {
-    onChange({ chosen, running, touring, duration: transition?.duration ?? 0 });
+    onChange({
+      chosen: queued?.index ?? chosen,
+      presented, running, touring,
+      copyVisible: copyVisible || !running,
+      hintVisible,
+    });
   }
   function choose(index: number, x = 0.66, y = 0.66, automatic = false) {
     if (!ready) {
@@ -932,47 +987,82 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
     }
     if (!automatic) {
       syncAddress(worlds[index].id);
-      setTour(false);
+      touring = false;
+      legTime = 0;
     }
-    if (index === chosen) return;
+    // An airborne traveller must reach the current landing before taking
+    // off again. Keep only the last destination, even for key repeats.
+    const simple = reduced.matches || !running;
+    queued = null;
+    const settleFrozenCut = simple && transition && !transition.simple;
+    if (index === chosen && !settleFrozenCut) {
+      publish();
+      return;
+    }
+    if (transition && !simple) {
+      queued = { index, x, y };
+      publish();
+      return;
+    }
 
-    departure = camera(elapsed);
+    if (!transition?.simple) departure = camera(elapsed);
     Object.assign(exitOffset, shotOffset);
     if (chosen === 2) trailZoom = zoom;
     const leavingTrail = chosen === 2 && index === 0 && !transition;
-    const leavingStreet = chosen === 1 && !transition;
-    if (leavingStreet) streetEpoch = enteredAt;
+    const sourceIndex = chosen;
+    if (index === 1) streetEpoch = elapsed;
     enteredAt = elapsed;
     // A new visit starts a single feeding. A paused or reduced-motion
     // entrance starts with the deer settled and the hand in the pocket.
     if (index === 2) {
-      forestEpoch = elapsed - ((!running || reduced.matches) ? feedingStart : 0);
+      forestEpoch = elapsed - (simple ? feedingStart : 0);
     }
     chosen = index;
-    // Freeze the actual partially painted frame on a second tap.
+    // Capture the current lens before changing the destination.
     freezePlate();
-    target.drawImage(images[index], 0, 0, W, H);
     if (index !== 0) drops.length = 0;
-    const simple = reduced.matches || !running;
-    if (!simple) wetPaper(x, y);
+    hintVisible = false;
+    if (simple) {
+      // Bake both complete poses. Nothing in the picture travels during
+      // the dissolve, including the camera, wet street and character.
+      source.drawImage(air.canvas, 0, 0, W, H);
+      transition = null;
+      if (index === 0) lakeEpoch = elapsed;
+      presented = index;
+      copyVisible = true;
+      atmosphere = worlds[index].dust.slice();
+      for (const layer of mistPaths) layer.lastUpdate = -Infinity;
+      paintDestination();
+      target.drawImage(pigment.canvas,0,0);
+      target.drawImage(air.canvas,0,0,W,H);
+      air.clearRect(0,0,unitX,unitY);
+      pigment.drawImage(source.canvas,0,0);
+    } else {
+      target.drawImage(images[index], 0, 0, W, H);
+      wetPaper(x, y, sourceIndex === 1 && index === 2);
+    }
     transition = {
       time: 0,
-      from: atmosphere.slice(),
-      leavingStreet,
+      sourceIndex,
       leavingTrail,
-      duration: simple ? (reduced.matches ? 220 : 650) : 2400,
+      duration: simple ? 220 : 2400,
       simple,
     };
-    if (index === 0) {
+    if (index === 0 && !simple) {
       transition.priorEpoch = lakeEpoch;
-      lakeEpoch = elapsed + (simple ? 0 : (2400 - (automatic ? legTime : 0)) / 1000);
+      lakeEpoch = elapsed + (2400 - (automatic ? legTime : 0)) / 1000;
     }
     publish();
     schedule();
   }
+  function paintDestination() {
+    if (chosen === 1) streetShot(pigment, elapsed - streetEpoch, camera(elapsed));
+    else pigment.drawImage(images[chosen],0,0,W,H);
+    animate(elapsed, atmosphere);
+  }
   function touchPainting(x: number, y: number) {
     if (Math.abs(x - riderCenter.x) < 29 && Math.abs(y - riderCenter.y) < 48) {
-      choose((chosen + 1) % worlds.length, x / unitX, y / unitY);
+      choose(((queued?.index ?? chosen) + 1) % worlds.length, x / unitX, y / unitY);
       return;
     }
     const screenX = x, screenY = y;
@@ -987,7 +1077,7 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
         "evenodd",
       );
     if (chosen !== 0 && y > 347) {
-      if (running) {
+      if (running && presented === chosen && !transition?.simple) {
         if (trails.length >= 5) trails.shift();
         trails.push({ x: screenX, y: screenY, start: elapsed, world: chosen });
       }
@@ -995,16 +1085,16 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
     }
     const effect = onLake ? drops : inMist(x, y) ? gusts : null;
     if (!effect) {
-      choose((chosen + 1) % worlds.length, screenX / unitX, screenY / unitY);
+      choose(((queued?.index ?? chosen) + 1) % worlds.length, screenX / unitX, screenY / unitY);
       return;
     }
-    if (!running) return;
+    if (!running || presented !== chosen || transition?.simple) return;
     if (effect.length >= (onLake ? 8 : 4)) effect.shift();
     effect.push({ x, y, start: elapsed });
   }
   function tap(e: Pick<MouseEvent, "detail" | "clientX" | "clientY">) {
     if (!ready) return;
-    if (!e.detail) return choose((chosen + 1) % worlds.length);
+    if (!e.detail) return choose(((queued?.index ?? chosen) + 1) % worlds.length);
     const bounds = paper.getBoundingClientRect();
     touchPainting(
       clamp((e.clientX - bounds.x) / bounds.width) * unitX,
@@ -1013,8 +1103,7 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
   }
 
   function schedule() {
-    const active =
-      ready && visible && !document.hidden && (running || transition);
+    const active = ready && visible && !document.hidden && (running || transition?.simple);
     if (active && !raf) raf = requestAnimationFrame(frame);
     if (!active) {
       cancelAnimationFrame(raf);
@@ -1025,11 +1114,21 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
   function frame(now: number) {
     raf = 0;
     const dt = frameTime === null ? 0 : Math.min(85, now - frameTime);
-    if (dt > 0 && dt < 15) {
+    // Use the display clock directly. A fixed 15 ms gate discarded two
+    // frames out of three at 144 Hz and every second frame at 90 Hz.
+    frameTime = now;
+    if (transition?.simple) {
+      transition.time += dt;
+      if (transition.time < transition.duration) {
+        paintWash(transition.time / transition.duration, true);
+      } else {
+        transition = null;
+        paintDestination();
+        finishCut();
+      }
       schedule();
       return;
     }
-    frameTime = now;
     if (running) {
       elapsed += dt / 1000;
       if (touring) {
@@ -1043,46 +1142,59 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
     if (transition) {
       transition.time += dt;
       const t = clamp(transition.time / transition.duration);
-      if (transition.leavingTrail && !transition.simple && t < .66) {
+      if (t >= .32 && t < .50 && copyVisible) {
+        copyVisible = false;
+        publish();
+      }
+      if (t >= .50 && (presented !== chosen || !copyVisible)) {
+        presented = chosen;
+        copyVisible = true;
+        publish();
+      }
+      if (transition.leavingTrail && t < .66) {
         source.drawImage(images[2],
           ((1 - trailZoom) * trailFocus + panFromTrail(t)) * W / unitX,
           (1 - trailZoom) * 344 * H / unitY,
           W * trailZoom, H * trailZoom);
       }
-      if (transition.leavingStreet && !transition.simple && t < 0.87)
-        streetShot(source, elapsed, elapsed - streetEpoch, departure);
-      if (chosen === 1 && (t > 0.4 || transition.simple))
-        streetShot(target, elapsed, elapsed - enteredAt, camera(elapsed));
-      paintWash(
-        transition.simple
-          ? t
-          : chosen === 0 && transition.from[4] > 0.5
-            ? clamp((t - 0.389) / 0.248)
-            : clamp((t - 0.406) / 0.46),
-        transition.simple,
-      );
-      atmosphere = transition.from.map((a, i) =>
+      if (transition.sourceIndex === 1 && t < 0.87)
+        streetShot(source, elapsed - streetEpoch, departure);
+      if (chosen === 1 && t > 0.4)
+        streetShot(target, elapsed - streetEpoch, camera(elapsed));
+      // Start the forest wash on takeoff, before the stag fades in.
+      const washProgress = transition.leavingTrail
+        ? (t - .389) / .248
+        : chosen === 2 && transition.sourceIndex === 1
+          ? (t - .305) / .52
+          : (t - .406) / .46;
+      paintWash(clamp(washProgress), false);
+      atmosphere = worlds[transition.sourceIndex].dust.map((a, i) =>
         mix(a, worlds[chosen].dust[i], ease(t)),
       );
       if (t === 1) transition = null;
     }
-    else if (chosen === 1) streetShot(pigment, elapsed, elapsed - enteredAt, camera(elapsed));
+    else if (chosen === 1) streetShot(pigment, elapsed - streetEpoch, camera(elapsed));
     animate(elapsed, atmosphere);
+    if (!transition) finishCut();
     schedule();
+  }
+  function finishCut() {
+    if (queued) {
+      const {index,x,y} = queued;
+      choose(index, x, y, touring);
+      return;
+    }
+    const age = elapsed - enteredAt;
+    const show = running && age < 5.25;
+    if (show !== hintVisible) {
+      hintVisible = show;
+      publish();
+    }
   }
   function setRunning(enabled: boolean) {
     running = enabled;
-    if (!enabled && transition) {
-      departure = camera(elapsed);
-      Object.assign(exitOffset, shotOffset);
-      freezePlate();
-      transition = {
-        time: 0,
-        from: atmosphere.slice(),
-        duration: 220,
-        simple: true,
-      };
-    }
+    // Leave the canvas, transition time and pose untouched during pause.
+    frameTime = null;
     publish();
     schedule();
   }
@@ -1090,7 +1202,10 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
   const events = new AbortController();
   const { signal } = events;
   reduced.addEventListener("change", () => {
-    if (reduced.matches) setTour(false);
+    if (reduced.matches) {
+      setTour(false);
+      if (transition && !transition.simple) choose(queued?.index ?? chosen);
+    }
     setRunning(!reduced.matches);
   }, { signal });
   document.addEventListener("visibilitychange", schedule, { signal });
@@ -1109,7 +1224,8 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
     pigment.drawImage(images[0], 0, 0, W, H);
     streetShot = createStreet(images[1], W, H, noise);
     sampleRiver();
-    mistPaths = makeMist();
+    bakeVapor();
+    mistPaths = makeMist(mistScale);
     animate(0, atmosphere);
     pigment.canvas.hidden = false;
     ready = true;

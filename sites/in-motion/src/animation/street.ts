@@ -1,15 +1,50 @@
-import { buffer, clamp, cos, ease, mix, runCycle, sin, TAU, unitX, unitY } from "./drawing";
+import { buffer, clamp, cos, ease, mix, runCycles, sin, strideLength, TAU, unitX, unitY } from "./drawing";
 
 // A perspective ground plane below the far skyline and the nearby lamp
 // posts. All measurements are in the same world units as the runner.
 const roadOrigin = { x: 854, y: 344 };
-const runSpeed = 158 / runCycle;
 const roadNear = -145, roadPeriod = 400;
 const west = -4.14, east = 1.07;
+const blockLength = 1640;
+const approach = strideLength * runCycles(1.05);
 
 export function cityZoom(age: number) {
   const s = Math.max(0, age - 1.05);
   return 1 + 0.067 * (s <= 6.6 ? s : 6.6 + 1.25 * (1 - Math.exp(-(s - 6.6) / 1.25)));
+}
+
+// Extract the two rows of shops along the painted eaves. Each successive
+// block meets the previous one on the same rays from the vanishing point.
+function shopfronts(image: HTMLImageElement) {
+  const { x, y } = roadOrigin;
+  const layer = buffer(image.naturalWidth, image.naturalHeight);
+  layer.scale(layer.canvas.width / unitX, layer.canvas.height / unitY);
+  layer.drawImage(image, 0, 0, unitX, unitY);
+  layer.globalCompositeOperation = "destination-in";
+  const edges = layer.createLinearGradient(0, 0, unitX, 0);
+  for (const [at, alpha] of [
+    [427, 0], [446, 1], [697, 1], [715, 0],
+    [912, 0], [926, 1], [1032, 1], [1040, 0],
+  ]) {
+    edges.addColorStop(at / unitX, "rgba(0,0,0," + alpha + ")");
+  }
+  layer.fillStyle = edges;
+  layer.fillRect(0, 0, unitX, unitY);
+  // Feather the roofline into the more slowly moving towers and sky.
+  for (const side of [-1, 1]) {
+    const slope = side < 0 ? -.78 : 1.84;
+    const roof = layer.createLinearGradient(x, y - 22, x + slope * 20, y - 2);
+    roof.addColorStop(0, "transparent");
+    roof.addColorStop(1, "black");
+    layer.save();
+    layer.fillStyle = roof;
+    layer.beginPath();
+    layer.rect(x, 0, side * unitX, unitY);
+    layer.clip();
+    layer.fillRect(0, 0, unitX, unitY);
+    layer.restore();
+  }
+  return layer.canvas;
 }
 
 export function createStreet(image: HTMLImageElement, W: number, H: number, noise: (x: number, y: number) => number) {
@@ -70,13 +105,27 @@ export function createStreet(image: HTMLImageElement, W: number, H: number, nois
     pavement.putImageData(pixels, 0, 0);
   }
   buildRoad();
-  return function streetShot(ctx: CanvasRenderingContext2D, time: number, age: number, scale: number) {
+  const shops = shopfronts(image);
+  return function streetShot(ctx: CanvasRenderingContext2D, age: number, scale: number) {
     const {x, y} = roadOrigin;
     const zoom = cityZoom(age);
-    const travel = runSpeed * time;
+    const travel = strideLength * runCycles(age);
     ctx.save();
     ctx.setTransform(W / unitX, 0, 0, H / unitY, 0, 0);
     ctx.drawImage(image, x * (1 - zoom), y * (1 - zoom), unitX * zoom, unitY * zoom);
+    // Slide the near façades outwards continuously even when a manual
+    // visit outlasts the skyline push. Wrap only outside the visible area.
+    const blocks = (travel - approach) / blockLength;
+    const phase = blocks - Math.floor(blocks);
+    ctx.translate(x, y);
+    // Draw from near to far to cover the join with the next tree.
+    // The entering and exiting blocks have zero opacity at the wrap.
+    for (let i = 1; i >= -2; i--) {
+      const size = 2.3 ** (phase + i);
+      if (size >= 4 || size <= .24) continue;
+      ctx.globalAlpha = ease(clamp((size - .24) / .21)) * ease(clamp((4 - size) / 1.25));
+      ctx.drawImage(shops, -x * size, -y * size, unitX * size, unitY * size);
+    }
     ctx.restore();
 
     // Inverse perspective, one scan line per output pixel. The moving stone
@@ -99,6 +148,16 @@ export function createStreet(image: HTMLImageElement, W: number, H: number, nois
     // depth as the pavement. The camera passes each post on its way forward.
     ctx.save();
     ctx.scale(kx, ky);
+    // Keep the dark margin of the original illustration under the prose.
+    const shade = ctx.createLinearGradient(0, 0, 574, 0);
+    shade.addColorStop(0, "#02121eff");
+    shade.addColorStop(.39, "#02121efa");
+    shade.addColorStop(.62, "#02121ee0");
+    shade.addColorStop(.85, "#02121e54");
+    shade.addColorStop(1, "#02121e00");
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, 574, unitY);
+
     // Flush kerbs run all the way into the haze. Foreground posts pass
     // across the shopfronts, well in front of the overhead rail.
     for (const side of [-1,1]) {
@@ -126,6 +185,26 @@ export function createStreet(image: HTMLImageElement, W: number, H: number, nois
     haze.addColorStop(1, 'rgba(71,182,244,0)');
     ctx.fillStyle = haze;
     ctx.fillRect(x-79, y-74, 158, 158);
+    // Low curb reflectors rush past much faster than the distant
+    // windows. Keep their glints and reflected streaks in perspective.
+    for (const side of [-1,1]) {
+      const edge = side < 0 ? west : east;
+      ctx.fillStyle = side < 0 ? "#ffcc88" : "#99f5ff";
+      for (let n=0;n<32;n++) {
+        const z = n*62 - travel%62 - 186;
+        const q = scale / (1+.00265*z);
+        const gx = x + (edge*111-side*10)*q;
+        const gy = y + 111*q;
+        if (gx < 0 || gx > unitX || gy > unitY) continue;
+        ctx.globalAlpha = .84*ease(clamp((q-.25)/.34));
+        ctx.beginPath();
+        ctx.ellipse(gx,gy,6*q,1.08*q,Math.atan(1/edge),0,TAU);
+        ctx.fill();
+        ctx.globalAlpha *= .22;
+        ctx.fillRect(gx-q,gy+2*q,2*q,q*10);
+      }
+    }
+    ctx.globalAlpha = 1;
     const pitch = 238;
     const first = Math.floor((travel - 225) / pitch);
     for (let n = first + 12; n >= first; n--) {
