@@ -9,6 +9,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
 } from "react";
+import { sceneLink } from "./scene-link";
 import { mountScene, worlds } from "./animation/scene";
 
 const sprites = {
@@ -71,6 +72,26 @@ export default function Journey({ children }: { children: React.ReactNode }) {
   }
 
   const world = worlds[chosen];
+  const [shared, setShared] = useState("");
+  const [explored, setExplored] = useState(false);
+  const messageTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => clearTimeout(messageTimer.current), []);
+  async function share() {
+    const url = sceneLink(location.href, world.id);
+    try {
+      await navigator.clipboard.writeText(url);
+      setShared(world.title + " link copied");
+      clearTimeout(messageTimer.current);
+      messageTimer.current = window.setTimeout(() => setShared(""), 2500);
+    } catch {
+      window.prompt("Copy this scene link", url);
+    }
+  }
+  const hint = [
+    "Tap the lake for ripples",
+    "Tap the street for light trails",
+    "Tap the path for sparks",
+  ][chosen];
   return (
     <>
       <section
@@ -89,7 +110,10 @@ export default function Journey({ children }: { children: React.ReactNode }) {
         <button
           className="painting absolute inset-0 -z-10 size-full select-none overflow-hidden"
           aria-label="Switch worlds with Enter, or tap water for ripples and mist to part it"
-          onClick={(event) => scene.current?.tap(event)}
+          onClick={(event) => {
+            if (running) setExplored(true);
+            scene.current?.tap(event);
+          }}
         >
           {Object.entries(sprites).map(([name, src]) => (
             <img key={name} data-sprite={name} hidden src={src} alt="" />
@@ -117,6 +141,20 @@ export default function Journey({ children }: { children: React.ReactNode }) {
             <canvas id="air" width="1560" height="878" aria-hidden="true" />
           </span>
         </button>
+        <div className="scene-actions">
+          {running && !explored && !shared && <span>{hint}</span>}
+          <span role="status">{shared}</span>
+          <button
+            type="button"
+            aria-label="Copy scene link"
+            title="Copy scene link"
+            onClick={share}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 0 0 7 7l2-2" />
+            </svg>
+          </button>
+        </div>
       </section>
       <div className="tools mx-auto flex max-w-[900px] items-center">
         <div

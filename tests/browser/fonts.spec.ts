@@ -6,7 +6,10 @@ import { expect, test, type Locator } from "@playwright/test";
 async function expectFace(text: Locator, family: string, style = "normal") {
   const faces = await text.evaluate(async (element) => {
     const css = getComputedStyle(element);
-    const font = `${css.fontStyle} ${css.fontWeight} 16px ${css.fontFamily}`;
+    // FontFaceSet.load also tries local() fallbacks in the supplied list.
+    // The site's primary face must load even without Arial or Times New Roman.
+    const primary = css.fontFamily.split(",")[0];
+    const font = `${css.fontStyle} ${css.fontWeight} 16px ${primary}`;
     return (await document.fonts.load(font, "Aa")).map((face) => ({
       family: face.family.replace(/["']/g, ""),
       style: face.style,
@@ -36,14 +39,14 @@ test("gallery and works serve their fonts without Google requests", async ({
   );
 
   await page.goto("/sites/phase-shift/");
-  await expectFace(page.locator("h1"), "DM Sans");
+  await expectFace(page.frameLocator("iframe").locator("h1"), "DM Sans");
 
   await page.goto("/sites/forma/");
   await expectFace(page.frameLocator("iframe").locator("h1"), "DM Sans");
   expect(requests).toEqual([]);
 });
 
-test("In Motion embeds both families and real italics in its offline file", async ({
+test("Between Worlds embeds both families and real italics in its offline file", async ({
   page,
 }) => {
   test.skip(!!process.env.GALLERY_URL, "The offline file is built locally.");

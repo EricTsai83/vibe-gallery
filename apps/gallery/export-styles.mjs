@@ -9,7 +9,7 @@ export const html = readFileSync(
 export const licenses = readFileSync(new URL("font-licenses.txt", out), "utf8");
 
 const sheets = html.matchAll(/<link [^>]*href="\/([^"]+\.css)"/g);
-export const styles = Array.from(sheets, ([, path]) => {
+const hosted = Array.from(sheets, ([, path]) => {
   const file = new URL(path, out);
   return readFileSync(file, "utf8").replace(
     /url\(["']?([^"')]+\.woff2)["']?\)/g,
@@ -18,18 +18,24 @@ export const styles = Array.from(sheets, ([, path]) => {
         src.replace(/^\//, ""),
         src.startsWith("/") ? out : file,
       );
-      return "url(data:font/woff2;base64," + readFileSync(font, "base64") + ")";
+      return "url(/" + font.href.slice(out.href.length) + ")";
     },
   );
 }).join("\n");
 
-export const fontFaces = styles.match(/@font-face\s*\{[^}]*\}/g) ?? [];
+export const fontFaces = hosted.match(/@font-face\s*\{[^}]*\}/g) ?? [];
 for (const family of ["DM Sans", "Newsreader"]) {
   if (
     !fontFaces.some(
-      (rule) => rule.includes(family) && rule.includes("data:font/woff2"),
+      (rule) => rule.includes(family) && rule.includes(".woff2"),
     )
   ) {
     throw new Error(`Missing ${family} font in the Next.js export`);
   }
 }
+
+// Only the offline portfolio needs embedded files.
+export const styles = hosted.replace(
+  /url\(\/([^)]+\.woff2)\)/g,
+  (_, path) => "url(data:font/woff2;base64," + readFileSync(new URL(path, out), "base64") + ")",
+);

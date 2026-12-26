@@ -57,7 +57,7 @@ test("Golden Crane keeps the collection and wordmark across color modes", async 
   const card = page.getByRole("article").first();
   const search = page.getByRole("searchbox");
   await page.emulateMedia({ colorScheme: "light" });
-  await page.getByRole("button", { name: "Save In Motion" }).click();
+  await page.getByRole("button", { name: "Save Between Worlds" }).click();
   await search.fill("In Motion");
   await page.evaluate(() => document.fonts.ready);
   const position = await card.boundingBox();
@@ -90,7 +90,7 @@ test("Golden Crane keeps the collection and wordmark across color modes", async 
   await page.reload();
   await expect.poll(art).toContain("golden-crane-night.webp");
   await expect(
-    page.getByRole("button", { name: "Save In Motion" }),
+    page.getByRole("button", { name: "Save Between Worlds" }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(wordmark).toBeVisible();
   expect(await wordmark.innerHTML()).toBe(logo);
@@ -117,13 +117,13 @@ test("a previous Landscape preference keeps saved works and layout on Golden Cra
   );
   await expect(page.getByRole("switch")).not.toBeChecked();
   await expect(
-    page.getByRole("button", { name: "Save In Motion" }),
+    page.getByRole("button", { name: "Save Between Worlds" }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect
     .poll(() =>
-      page.getByRole("banner").evaluate(
-        (el) => getComputedStyle(el, "::before").backgroundImage,
-      ),
+      page
+        .getByRole("banner")
+        .evaluate((el) => getComputedStyle(el, "::before").backgroundImage),
     )
     .toContain("golden-crane-");
   await page.getByRole("button", { name: "Grid view" }).click();
@@ -150,11 +150,11 @@ test("filter live work, save, and preview samples", async ({ page }) => {
     .selectOption("Portfolio");
   await page.getByRole("searchbox").fill("動畫");
   await expect(page.locator("article")).toHaveCount(1);
-  await page.getByRole("button", { name: "Save In Motion" }).click();
+  await page.getByRole("button", { name: "Save Between Worlds" }).click();
   await page.reload();
   await page.getByRole("button", { name: /Saved/ }).click();
   await expect(page.locator("article")).toHaveCount(1);
-  await expect(page.locator("article")).toContainText("In Motion");
+  await expect(page.locator("article")).toContainText("Between Worlds");
 });
 
 test("remember the layout and return focus after closing a preview", async ({
@@ -185,7 +185,7 @@ test("switch from React to audio to standalone HTML and back", async ({
   page,
   isMobile,
 }) => {
-  await page.getByRole("link", { name: /In Motion/ }).click();
+  await page.getByRole("link", { name: /Between Worlds/ }).click();
   await expect(page).toHaveURL(/\/sites\/in-motion\/?$/);
   await expect(page.locator("#pigment")).toBeVisible();
   await page.getByRole("button", { name: "Fantasy" }).click();
@@ -193,10 +193,11 @@ test("switch from React to audio to standalone HTML and back", async ({
   const nav = page.getByRole("navigation", { name: "Gallery navigation" });
   if (isMobile) await nav.getByLabel("Show gallery controls").click();
   await nav.getByLabel("Next site: Phase Shift").click();
-  await page.getByRole("button", { name: "Orbit" }).click();
-  await expect(page.getByLabel("rate", { exact: true })).toHaveValue("76");
-  await page.getByLabel("Play sound").click();
-  await expect(page.getByLabel("Pause sound")).toBeVisible();
+  const synth = page.frameLocator("iframe[title='Phase Shift']");
+  await synth.getByRole("button", { name: "Orbit" }).click();
+  await expect(synth.getByLabel("rate", { exact: true })).toHaveValue("76");
+  await synth.getByLabel("Play sound").click();
+  await expect(synth.getByLabel("Pause sound")).toBeVisible();
   await nav.getByLabel("Forma", { exact: true }).click();
   const frame = page.frameLocator("iframe");
   await frame.getByRole("button", { name: /Next object/ }).click();
@@ -308,7 +309,7 @@ test("preview pages follow the filtered collection and reopen at the selected wo
   await dialog.getByRole("button", { name: "Next work" }).click();
   await expect(dialog).toHaveAccessibleName("Mae Lee");
   await page.keyboard.press("ArrowRight");
-  await expect(dialog).toHaveAccessibleName("In Motion");
+  await expect(dialog).toHaveAccessibleName("Between Worlds");
   await expect(
     dialog.getByRole("link", { name: "Visit site" }),
   ).toHaveAttribute("href", "/sites/in-motion/");
@@ -329,4 +330,75 @@ test("preview pages follow the filtered collection and reopen at the selected wo
   await expect(dialog.getByRole("button", { name: "Next work" })).toHaveCount(
     0,
   );
+});
+
+test("stack discovery works in the grid, list, notes and comparison", async ({
+  page,
+}) => {
+  const cards = page.getByRole("article");
+  await expect(cards.first()).toContainText("Next.js · React");
+  await expect(cards.nth(3)).toContainText("Preview only");
+  await expect(cards.nth(1)).toContainText("Vite · TypeScript");
+  await expect(cards.nth(2)).toContainText("HTML · CSS");
+  await page.getByRole("searchbox").fill("vitest");
+  await expect(cards).toHaveCount(1);
+  await page.getByLabel("List view").click();
+  await expect(cards).toContainText("Web Audio");
+  await page.getByLabel("Curator’s note for Phase Shift").click();
+  await expect(page.getByRole("dialog")).toContainText("Vitest · Playwright");
+  await page.getByLabel("Close preview").click();
+  await page.getByLabel("Compare sites").click();
+  await expect(page.getByText(/Next.js · React/)).toBeVisible();
+  await expect(page.getByText(/Vitest · Playwright/)).toBeVisible();
+  await page.getByLabel("First site").selectOption({ label: "Forma" });
+  await expect(page.getByText(/HTML · CSS · JavaScript/)).toBeVisible();
+});
+
+test("pin a scene, reload, then resume touring", async ({ page }) => {
+  await page.goto("/sites/in-motion/?ref=gallery");
+  await expect(page.locator("#pigment")).toBeVisible();
+  await page.keyboard.press("3");
+  await expect(page).toHaveURL(/ref=gallery&scene=fantasy/);
+  await page.reload();
+  await expect(page.locator("#moon")).toHaveAttribute("data-world", "fantasy");
+  await expect(page.getByLabel("Copy scene link")).toBeVisible();
+  await page.getByLabel("Automatically switch scenes").click();
+  await expect(page).toHaveURL(/in-motion\/?\?ref=gallery$/);
+});
+
+test("synth presets preserve volume, pause and reset", async ({ page }) => {
+  await page.goto("/sites/phase-shift/");
+  const synth = page.frameLocator("iframe");
+  const volume = synth.getByLabel("volume", { exact: true });
+  await volume.fill("25");
+  await synth.getByRole("button", { name: "Still" }).click();
+  await expect(volume).toHaveValue("25");
+  await synth.getByLabel("Play sound").click();
+  await synth.getByLabel("Pause sound").click();
+  await expect(synth.getByLabel("Play sound")).toBeVisible();
+  await synth.getByLabel("Reset synth").click();
+  await expect(volume).toHaveValue("60");
+  await expect(synth.getByRole("button", { name: "Drift" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
+test("choose a sculpture and control its rotation", async ({ page, isMobile }) => {
+  await page.goto("/sites/forma/");
+  const frame = page.frameLocator("iframe");
+  await frame.getByRole("button", { name: "Objects" }).click();
+  await frame.getByRole("button", { name: /Knot/ }).click();
+  await expect(frame.locator("#caption")).toContainText("Knot");
+  await frame.getByRole("button", { name: /Spin/ }).click();
+  await expect(frame.getByRole("button", { name: /Stop/ })).toBeVisible();
+  await frame.getByRole("img", { name: /Knot/ }).press("ArrowUp");
+  await expect(frame.getByRole("button", { name: /Spin/ })).toBeVisible();
+  if (!isMobile) {
+    await expect(frame.getByRole("banner")).toBeInViewport({ ratio: 1 });
+  }
+  const swatch = frame.getByLabel("Iris");
+  await expect(swatch).toHaveCSS("width", "44px");
+  await swatch.click();
+  await expect(swatch).toHaveAttribute("aria-pressed", "true");
 });

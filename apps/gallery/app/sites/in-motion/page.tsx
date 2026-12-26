@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Home from "@vibe-gallery/in-motion";
 
 export const metadata: Metadata = {
-  title: "Eric Tsai · A Journey Through Three Worlds",
+  title: "Eric Tsai · Between Worlds",
   description:
     "Selected work by Eric Tsai, a full-stack developer building web apps and AI tools in Taipei, Taiwan.",
 };

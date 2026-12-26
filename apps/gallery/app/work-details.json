@@ -1,12 +1,42 @@
 {
+  "/works/phase-shift/index.html": {
+    "name": "Phase Shift",
+    "slug": "phase-shift",
+    "category": "Experimental",
+    "cover": "/gallery/phase-shift.jpg",
+    "stack": [
+      "Vite",
+      "TypeScript",
+      "Web Audio",
+      "Canvas 2D"
+    ],
+    "tests": [
+      "Vitest",
+      "Playwright"
+    ],
+    "keywords": "synthesizer generative audio music particles vanilla 音樂 和弦 波峰",
+    "accession": "VG-002",
+    "caption": "Waves of violet light rise with each chord.",
+    "reading": "Press play and watch the wave brighten with the sound. Raise Depth to widen the pitch vibrato, then switch from Drift to Orbit to hear the pulse quicken."
+  },
   "/works/forma/index.html": {
     "name": "Forma",
     "slug": "forma",
-    "category": "Studio",
+    "category": "Experimental",
     "cover": "/gallery/forma.jpg",
-    "keywords": "Swiss design agency branding chrome orange 設計 銀色 金屬",
+    "keywords": "vanilla JS sculpture chrome orange design gallery 設計 銀色 金屬 雕塑",
     "accession": "VG-003",
     "caption": "A silver loop catches the glow of vermilion.",
-    "reading": "Follow the brightest reflection as the metal curves toward you and slips behind itself. Turn the piece, then change the backdrop to Iris. Watch the pale violet travel along the polished surface."
+    "reading": "Drag the chrome loop to turn it in the light. Switch the backdrop to Iris and follow the violet reflection along the strand. Open Objects to see how the same material folds into a knot.",
+    "stack": [
+      "HTML",
+      "CSS",
+      "JavaScript",
+      "Canvas 2D",
+      "esbuild"
+    ],
+    "tests": [
+      "Playwright"
+    ]
   }
 }

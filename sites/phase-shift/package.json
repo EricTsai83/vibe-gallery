@@ -1,24 +1,16 @@
 {
-  "name": "@vibe-gallery/phase-shift",
+  "name": "@static/phase-shift",
   "private": true,
   "type": "module",
-  "exports": {
-    "types": "./src/synth.tsx",
-    "development": "./src/synth.tsx",
-    "default": "./dist/synth.js"
-  },
   "scripts": {
-    "build": "tsc && node ../copy-styles.mjs",
+    "build": "vite build --base=./",
+    "dev": "vite",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "clean": "node ../../scripts/clean-outputs.mjs"
   },
   "devDependencies": {
-    "@types/react": "^19",
-    "lucide-react": "catalog:",
-    "react": "catalog:"
-  },
-  "peerDependencies": {
-    "lucide-react": "catalog:",
-    "react": "catalog:"
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
   }
 }

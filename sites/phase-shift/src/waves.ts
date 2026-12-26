@@ -1,11 +1,16 @@
 type Controls = { rate: number; depth: number; mix: number };
 
-export function paintWaves(canvas: HTMLCanvasElement, read: () => Controls) {
+export function paintWaves(
+  canvas: HTMLCanvasElement,
+  read: () => Controls,
+  level: () => number,
+) {
   const ctx = canvas.getContext("2d")!;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const { sin, cos, PI } = Math;
   let frame = 0,
     last = 0,
+    amplitude = 0,
     phase = 0;
   let previous: Controls | undefined;
   const resize = new ResizeObserver(() => {
@@ -20,12 +25,18 @@ export function paintWaves(canvas: HTMLCanvasElement, read: () => Controls) {
     const settings = read();
     if (previous === settings && (reduced.matches || now - last < 32)) return;
     previous = settings;
-    if (!reduced.matches)
-      phase += Math.min(60, now - last) * (0.0001 + 0.000013 * settings.rate);
+    if (!reduced.matches) {
+      amplitude += (level() - amplitude) * 0.2;
+      phase +=
+        Math.min(60, now - last) *
+        (0.0001 + 0.000013 * settings.rate) *
+        (0.14 + amplitude * 1.8);
+    }
     last = now;
     const { width: w, height: h } = canvas;
     const height =
-      Math.min(h * 0.39, w * 0.48) * (0.48 + settings.depth * 0.007);
+      Math.min(h * 0.39, w * 0.48) *
+      (0.48 + settings.depth * 0.007 + amplitude * 0.19);
     const mix = settings.mix / 100;
     ctx.clearRect(0, 0, w, h);
     ctx.globalCompositeOperation = "lighter";
@@ -42,7 +53,8 @@ export function paintWaves(canvas: HTMLCanvasElement, read: () => Controls) {
       const angle = r * PI * 2;
       const z = cos(angle + phase * 0.4);
       const size = step * (0.22 + 0.25 * (1 + z) * 0.5);
-      ctx.globalAlpha = 0.2 + (0.4 + 0.2 * z) * (0.45 + mix * 0.55);
+      ctx.globalAlpha =
+        0.2 + (0.4 + 0.2 * z) * (0.45 + mix * 0.55 + amplitude * 0.55);
       for (let x = 0; x < w; x += step) {
         const u = x / w;
         const y =

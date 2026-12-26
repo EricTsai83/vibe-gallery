@@ -1,8 +1,5 @@
 {
   "extends": "../tsconfig.json",
-  "compilerOptions": {
-    "rootDir": "src",
-    "outDir": "dist"
-  },
-  "include": ["src", "../styles.d.ts"]
+  "compilerOptions": { "types": [], "noEmit": true },
+  "include": ["src", "tests"]
 }

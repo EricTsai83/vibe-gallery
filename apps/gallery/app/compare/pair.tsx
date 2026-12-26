@@ -11,7 +11,9 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 
-type Entry = { name: string; href: string };
+import type { LiveSite } from "../catalog";
+
+type Entry = Pick<LiveSite, "name" | "href" | "stack" | "tests" | "source">;
 
 export default function Pair({ sites }: { sites: Entry[] }) {
   const params = useSearchParams();
@@ -57,7 +59,7 @@ export default function Pair({ sites }: { sites: Entry[] }) {
       {pair.map((site, i) => (
         <Card
           key={site.href}
-          className="grid grid-rows-[auto_minmax(0,1fr)] gap-0 p-0"
+          className="grid grid-rows-[auto_auto_minmax(0,1fr)] gap-0 p-0"
         >
           <div className="flex items-center justify-between border-b px-2 py-1.5">
             <NativeSelect
@@ -91,7 +93,19 @@ export default function Pair({ sites }: { sites: Entry[] }) {
               <ArrowUpRight />
             </Link>
           </div>
-          <iframe className="size-full" title={site.name} src={site.href} />
+          <div className="px-4 py-2 text-xs leading-relaxed">
+            {site.stack?.join(" · ")}
+            {site.tests && (
+              <div className="text-muted-foreground">
+                Tested with {site.tests.join(" · ")}
+              </div>
+            )}
+          </div>
+          <iframe
+            className="size-full"
+            title={site.name}
+            src={site.source ?? site.href}
+          />
         </Card>
       ))}
     </main>

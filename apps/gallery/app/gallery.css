@@ -565,10 +565,10 @@
 }
 .entry-card .entry-copy {
   grid-area: 2/1;
-  padding-right: 32px;
   align-self: center;
 }
-.entry-card a .entry-copy {
+.entry-card button.entry-link .site-title { padding-right: 32px; }
+.entry-card a .site-title {
   padding-right: 75px;
 }
 .entry-card .entry-actions {
@@ -1015,7 +1015,7 @@
     min-height: 32px;
     height: 32px;
   }
-  .entry-card a .entry-copy {
+  .entry-card a .site-title {
     padding-right: 58px;
   }
   .entry-card .site-title {
@@ -1075,4 +1075,25 @@
   .ink-select select {
     padding-right: 16px;
   }
+}
+
+.stack-details {
+  display: grid;
+  gap: 4px;
+  margin: 16px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.stack-details dt {
+  color: var(--primary);
+  font-weight: 600;
+  margin-top: 6px;
+}
+.stack-details dd { margin: 0; }
+.entry-card .stack-line {
+  color: var(--primary);
+  font-weight: 500;
+}
+@container (max-width: 235px) {
+  .entry-card .entry-copy { align-self: start; }
 }

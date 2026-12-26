@@ -1,3 +1,4 @@
+import { sceneLink } from "../scene-link";
 import { buffer, clamp, cos, createNoise, ease, mix, sin, TAU, unitX, unitY } from "./drawing";
 import { createJourney, feedingStart, paddleMotion } from "./journey";
 import { createStreet, cityZoom } from "./street";
@@ -878,12 +879,18 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
 
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let touring = !reduced.matches, legTime = 2400;
+  function syncAddress(id?: string) {
+    if (location.protocol === "file:" || window.top !== window) return;
+    const url = sceneLink(location.href, id);
+    if (url !== location.href) history.replaceState(null, "", url);
+  }
   function setTour(on: boolean) {
     touring = on;
     legTime = 0;
     publish();
   }
   function toggleTour() {
+    syncAddress(touring ? worlds[chosen].id : undefined);
     setTour(!touring);
     if (touring && !running) setRunning(true);
   }
@@ -901,8 +908,14 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
     onChange({ chosen, running, touring, duration: transition?.duration ?? 0 });
   }
   function choose(index: number, x = 0.66, y = 0.66, automatic = false) {
-    if (!ready) return;
-    if (!automatic) setTour(false);
+    if (!ready) {
+      pendingChoice = index;
+      return;
+    }
+    if (!automatic) {
+      syncAddress(worlds[index].id);
+      setTour(false);
+    }
     if (index === chosen) return;
 
     departure = camera(elapsed);
@@ -1070,6 +1083,8 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
   observer.observe(paper);
   publish();
 
+  const requested = new URLSearchParams(location.search).get("scene");
+  let pendingChoice = worlds.findIndex((world) => world.id === requested);
   async function start() {
     await Promise.all([...images, ...Object.values(sprites)].map(im => im.decode()));
     if (signal.aborted) return;
@@ -1080,6 +1095,7 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
     animate(0, atmosphere);
     pigment.canvas.hidden = false;
     ready = true;
+    if (pendingChoice >= 0) choose(pendingChoice);
     schedule();
   }
   start().catch(error => {

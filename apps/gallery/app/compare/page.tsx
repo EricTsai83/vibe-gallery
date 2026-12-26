@@ -7,7 +7,15 @@ export const metadata = { title: "Compare · Vibe Gallery" };
 export default function Compare() {
   return (
     <Suspense>
-      <Pair sites={liveSites().map(({ name, href }) => ({ name, href }))} />
+      <Pair
+        sites={liveSites().map(({ name, href, stack, tests, source }) => ({
+          name,
+          href,
+          stack,
+          tests,
+          source,
+        }))}
+      />
     </Suspense>
   );
 }
