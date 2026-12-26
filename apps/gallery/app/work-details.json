@@ -27,11 +27,12 @@
     "keywords": "vanilla JS sculpture chrome orange design gallery 設計 銀色 金屬 雕塑",
     "accession": "VG-003",
     "caption": "A silver loop catches the glow of vermilion.",
-    "reading": "Drag the chrome loop to turn it in the light. Switch the backdrop to Iris and follow the violet reflection along the strand. Open Objects to see how the same material folds into a knot.",
+    "reading": "Drag the chrome loop to turn it in the light. Switch the backdrop to Iris and follow the violet reflection along the strand. Choose Next object to watch the same strand twist into a figure eight, then a knot.",
     "stack": [
       "HTML",
       "CSS",
       "JavaScript",
+      "WebGL 2",
       "Canvas 2D",
       "esbuild"
     ],
