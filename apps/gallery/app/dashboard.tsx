@@ -301,6 +301,9 @@ function SearchBar({
 }) {
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
+    // The static input accepts text before React attaches onChange.
+    if (search.current?.value) onQuery(search.current.value);
+
     function shortcut(event: KeyboardEvent) {
       if (event.isComposing || document.querySelector('[role="dialog"]'))
         return;
@@ -312,9 +315,13 @@ function SearchBar({
     }
     document.addEventListener("keydown", shortcut);
     return () => document.removeEventListener("keydown", shortcut);
-  }, []);
+  }, [onQuery]);
+  function change(value: string) {
+    onQuery(value);
+    window.scrollTo(0, 0);
+  }
   function clear() {
-    onQuery("");
+    change("");
     search.current?.focus();
   }
   return (
@@ -328,7 +335,7 @@ function SearchBar({
         type="search"
         value={query}
         className="h-10 pr-9 pl-9 text-foreground shadow-xs placeholder:text-sm focus-visible:ring-2 [&::-webkit-search-cancel-button]:appearance-none"
-        onChange={(e) => onQuery(e.target.value)}
+        onChange={(e) => change(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Escape") clear();
         }}
@@ -450,13 +457,7 @@ export default function Dashboard({ sites }: { sites: Site[] }) {
             )}
           </nav>
           <div className="ink-actions">
-            <SearchBar
-              query={query}
-              onQuery={(value) => {
-                setQuery(value);
-                window.scrollTo(0, 0);
-              }}
-            />
+            <SearchBar query={query} onQuery={setQuery} />
             <Link
               className={cn(
                 buttonVariants({ variant: "secondary" }),
