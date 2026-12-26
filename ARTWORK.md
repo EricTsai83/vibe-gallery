@@ -226,7 +226,11 @@ Create a single SQUARE 2x2 photographic or illustration sprite atlas for the sup
 
 ## little-planet
 
-[Hero](sites/little-planet/public/hero.webp)
+[Original hero](sites/little-planet/artwork/hero.webp) · [Animation background](sites/little-planet/public/meadow.webp)
+
+The [sheep pose sheet](sites/little-planet/public/flock.webp) is a transparent ImageGen asset matched to the sunlit miniature. The canvas uses the fleece and face from two poses in the second row. The legs take staggered steps along the pasture. The neck and head pivot separately as each sheep stops to graze.
+
+The animation background uses an ImageGen edit of the hero. Remove the sails, sheep, their shadows and chimney smoke while preserving the original composition. The scene draws these elements on a canvas aligned to the background. A sky mask hides the original birds so two canvas gulls can bank, flap and glide. The waterfall carries a procedurally generated texture over the ledge. The spray and the horizon share a cloud texture generated in the browser.
 
 Edit this reference screenshot to recover just the underlying full bleed artwork for a website. Square 1:1 high resolution. Same floating island, cottage, sheep, waterfall and windmill centered in square, photorealistic playful handmade miniature. Entire island visible, against rich blue sky with white cumulus clouds near bottom. No writing or lettering, delete cloud letters. No interface, navigation, watermark, icons, border or typography. Match original styling, colors, light and detail.
 

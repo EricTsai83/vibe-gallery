@@ -5,74 +5,52 @@ import {
   Moon,
   Sun,
   CloudRain,
-  Check,
+  House,
   RotateCcw,
 } from "lucide-react";
 import Dialog from "./dialog";
-const places = [
-  {
-    label: "Windmill",
-    x: 38,
-    y: 22,
-    clue: "Find the four sails that turn above the hill.",
-    fact: "The mill catches the wind above the trees. Its sails turn a pair of millstones inside.",
-  },
-  {
-    label: "Sheep",
-    x: 42,
-    y: 51,
-    clue: "Who trims the grass without a mower?",
-    fact: "These two woolly gardeners leave the daisies alone.",
-  },
-  {
-    label: "Waterfall",
-    x: 69,
-    y: 69,
-    clue: "Follow the stream to the edge of the island.",
-    fact: "Water tumbles into the clouds. Try the rain button to bring it back.",
-  },
-  {
-    label: "Cottage",
-    x: 64,
-    y: 36,
-    clue: "Look for the little red door under the tall tree.",
-    fact: "At the end of the path, the baker turns the mill’s flour into bread.",
-  },
-];
+import Island from "./island";
+import { horizon } from "./atmosphere";
+import { beginRound, names, visit, type Mode, type Sky } from "./trails";
+
 export default function App() {
-  const [mode, start] = useState<"home" | "explore" | "play">("home");
-  const [night, toggle] = useState(false);
-  const [rain, shower] = useState(false);
-  const [score, setScore] = useState(0);
-  const [notice, tell] = useState("");
+  const [game, setGame] = useState(() => beginRound("home"));
+  const [sky, setSky] = useState<Sky>({ night: false, rain: false });
   const [panel, open] = useState("");
-  const [hint, reveal] = useState(false);
+  const { night, rain } = sky;
+  const { mode, round, route, found, notice, hint } = game;
+  const score = found.length;
+  const step = route[score];
   const playing = mode === "play";
-  function begin(next: typeof mode) {
-    start(next);
-    tell("");
-    setScore(0);
-    reveal(false);
+  const won = playing && !step;
+  const complete = playing ? won : score === names.length;
+
+  function toggle(key: keyof Sky) {
+    setSky({ ...sky, [key]: !sky[key] });
+    if (playing) setGame({ ...game, notice: "" });
+  }
+
+  function begin(next: Mode) {
+    setGame(beginRound(next, game));
     open("");
   }
-  function inspect(i: number) {
-    if (!playing) {
-      tell(places[i].label + " · " + places[i].fact);
-      return;
-    }
-    if (score !== i) {
-      tell(
-        "That’s the " + places[i].label.toLowerCase() + ". Try another spot!",
-      );
-      return;
-    }
-    setScore(score + 1);
-    tell("Found the " + places[i].label.toLowerCase() + "!");
-    reveal(false);
-  }
-  const won = score === places.length;
+
   return (
-    <main className={night ? "night" : ""}>
+    <main
+      className={night ? "night" : ""}
+      data-trail={
+        playing
+          ? Math.min(route.length / 2, Math.floor(score / 2) + 1)
+          : undefined
+      }
+    >
+      <canvas
+        className="horizon"
+        ref={horizon}
+        width={1600}
+        height={260}
+        aria-hidden="true"
+      />
       <header className="topbar">
         <button
           className="brand flex items-center gap-3"
@@ -92,38 +70,23 @@ export default function App() {
         </button>
       </header>
       <section className="world">
-        <div className="island">
-          <img
-            src="./hero.webp"
-            alt="A floating island with a windmill, cottage, sheep and waterfall"
-          />
-          {mode !== "home" &&
-            !won &&
-            places.map((p, i) => (
-              <button
-                key={p.label}
-                className={"spot " + (hint && score === i ? "hint" : "")}
-                style={{ left: p.x + "%", top: p.y + "%" }}
-                aria-label={p.label}
-                disabled={playing && i < score}
-                onClick={() => inspect(i)}
-              >
-                {playing && i < score ? <Check /> : "+"}
-              </button>
-            ))}
-        </div>
+        <Island
+          key={round}
+          mode={mode}
+          complete={complete}
+          night={night}
+          rain={rain}
+          inspect={(place) => setGame((current) => visit(current, place, sky))}
+        />
         {rain && <div className="rain" aria-hidden="true" />}
         <div className="copy">
           {mode === "home" ? (
             <>
               <h1>
-                Little
-                <br />
-                Planet
+                <span>Little</span> <span>Planet</span>
               </h1>
               <p>
-                A tiny world of
-                <br />
+                A tiny world of <br />
                 interactive experiments.
               </p>
               <button className="pill" onClick={() => begin("explore")}>
@@ -132,46 +95,88 @@ export default function App() {
             </>
           ) : (
             <>
-              <div className="flex items-center gap-4">
+              <div className="weather flex items-center gap-2">
                 <button
                   aria-label="Toggle night"
                   aria-pressed={night}
-                  onClick={() => toggle(!night)}
+                  onClick={() => toggle("night")}
                 >
                   {night ? <Sun /> : <Moon />}
                 </button>
                 <button
                   aria-label="Toggle rain"
                   aria-pressed={rain}
-                  onClick={() => shower(!rain)}
+                  onClick={() => toggle("rain")}
                 >
                   <CloudRain />
                 </button>
-                <button onClick={() => begin("home")}>Home</button>
+                <button onClick={() => begin("home")}>
+                  <House size={19} /> Home
+                </button>
               </div>
-              <div aria-live="polite">
+              <div className="guide" aria-live="polite">
                 <h2>
-                  {playing ? (won ? "All found!" : score + " / 4") : "Explore"}
+                  {playing
+                    ? won
+                      ? "All found!"
+                      : "Trail " + (Math.floor(score / 2) + 1)
+                    : "Explore"}
                 </h2>
+                {playing && !won && (
+                  <div
+                    className="trail-progress"
+                    role="progressbar"
+                    aria-label="Clues solved"
+                    aria-valuenow={score}
+                    aria-valuemin={0}
+                    aria-valuemax={route.length}
+                  >
+                    {route.map((_, i) => (
+                      <i key={i} data-solved={i < score} />
+                    ))}
+                  </div>
+                )}
                 <p>
                   {playing
                     ? won
-                      ? "You found every landmark on Little Planet."
-                      : places[score].clue
-                    : notice || "Tap a marker to meet the island."}
+                      ? "Four trails, eight clues and a rainbow over the falls."
+                      : step.clue
+                    : notice ||
+                      "Tap six places to make a rainbow. Try a rainy day to see the meadow bloom."}
                 </p>
-                {playing && !won && <span>{notice}</span>}
+                {playing && !won && (
+                  <span className="feedback">
+                    {hint
+                      ? step.hint
+                      : notice ||
+                        (score % 2
+                          ? "Second clue · A miss restarts this pair."
+                          : "Two clues per trail. Change the sky as you go.")}
+                  </span>
+                )}
+                {!playing && (
+                  <span>
+                    {complete
+                      ? "Rainbow unlocked!"
+                      : `${score} / ${names.length} visited`}
+                  </span>
+                )}
               </div>
               {playing && !won ? (
                 <button
-                  className="underline mt-2"
-                  onClick={() => reveal(!hint)}
+                  className="hint-button"
+                  aria-pressed={hint}
+                  onClick={() => setGame({ ...game, hint: !hint })}
                 >
                   {hint ? "Hide hint" : "Show hint"}
                 </button>
               ) : (
                 <button className="pill mt-3" onClick={() => begin("play")}>
-                  <RotateCcw size={18} />
+                  {won ? (
+                    <RotateCcw size={18} />
+                  ) : (
+                    <Play size={14} fill="currentColor" />
+                  )}
                   {won ? "Play again" : "Play a game"}
                 </button>
               )}
@@ -185,14 +190,14 @@ export default function App() {
           {panel === "Experiments" ? (
             <>
               <p>
-                Change the weather on the island. Combine both settings for a
-                rainy night.
+                Make it rain to grow wildflowers and feed the waterfall. After
+                dark, tap the cottage to switch the lamps on or off.
               </p>
               <div className="flex flex-wrap gap-4 mt-6">
-                <button className="pill" onClick={() => toggle(!night)}>
+                <button className="pill" onClick={() => toggle("night")}>
                   {night ? "Sunrise" : "Nightfall"}
                 </button>
-                <button className="pill" onClick={() => shower(!rain)}>
+                <button className="pill" onClick={() => toggle("rain")}>
                   {rain ? "Clear skies" : "Make it rain"}
                 </button>
               </div>
@@ -200,8 +205,8 @@ export default function App() {
           ) : (
             <p>
               {panel === "Process"
-                ? "Start with a miniature landscape. Place four landmarks on the same square as the artwork, then give each a clue. The markers stay aligned as the island changes size. Rain is drawn with a repeating pattern of fine lines."
-                : "A pocket-sized hide-and-seek game. Choose Play and follow the clues in order, or explore at your own pace. Each round has four stops and no time limit."}
+                ? "The gulls, sheep, sails, smoke and water are drawn over a miniature landscape. Wind, light and rain change how they move."
+                : "Follow four trails of two clues each. Change the time and weather, then tap a place. Use the rain button when a clue calls for a shower. A wrong second stop restarts that pair. Completed trails are safe."}
             </p>
           )}
           <button className="underline mt-6" onClick={() => begin("explore")}>
