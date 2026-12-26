@@ -9,52 +9,91 @@
   </head>
   <body>
     <header>
-      <svg viewBox="0 0 80 80" aria-hidden="true">
-        <path id="spoke" d="M37 35 32 1H48L43 35ZM37 45 32 79H48L43 45Z" />
+      <svg class="mark" viewBox="0 0 80 80" aria-hidden="true">
+        <path id="spoke" d="M37 34 32 1H48L43 34ZM37 46 32 79H48L43 46Z" />
         <use href="#spoke" transform="rotate(36 40 40)" />
         <use href="#spoke" transform="rotate(72 40 40)" />
         <use href="#spoke" transform="rotate(108 40 40)" />
         <use href="#spoke" transform="rotate(144 40 40)" />
       </svg>
       <nav>
-        <button id="work" aria-haspopup="dialog">Objects</button>
+        <button id="work" aria-haspopup="dialog">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z" />
+          </svg>
+          Objects
+        </button>
         <button id="studio" aria-haspopup="dialog">About</button>
       </nav>
     </header>
     <main>
       <div class="intro">
-        <h1>Forma</h1>
+        <h1>
+          <span>F</span><span>o</span><span>r</span><span>m</span><span>a</span>
+        </h1>
         <p>Studies in shape,<br />light and material.</p>
-        <button id="next">Next object <span>→</span></button>
+        <div class="browse">
+          <button id="previous" aria-label="Previous object">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path id="arrow" d="M2 12h19m-8-8 8 8-8 8" />
+            </svg>
+          </button>
+          <button id="next">
+            Next object
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <use href="#arrow" />
+            </svg>
+          </button>
+        </div>
       </div>
-      <canvas
-        width="1200"
-        height="1200"
-        tabindex="0"
-        aria-label="Loop, chrome sculpture. Drag or use arrow keys to rotate."
-        role="img"
-      ></canvas>
+      <div class="stage">
+        <div class="shadow"></div>
+        <canvas
+          width="960"
+          height="960"
+          tabindex="0"
+          aria-label="Loop, chrome sculpture. Drag or use arrow keys to rotate."
+          role="img"
+        ></canvas>
+      </div>
     </main>
     <footer>
-      <span aria-live="polite" id="caption">01 / 03 &nbsp; Loop</span>
-      <div class="swatches" aria-label="Background color" role="group">
-        <button
-          style="--color: #ff400a"
-          aria-label="Vermilion"
-          aria-pressed="true"
-        ></button>
-        <button
-          style="--color: #d6fc3e"
-          aria-label="Citron"
-          aria-pressed="false"
-        ></button>
-        <button
-          style="--color: #ae9aff"
-          aria-label="Iris"
-          aria-pressed="false"
-        ></button>
+      <div id="caption" aria-live="polite" aria-atomic="true">
+        <span id="number">01</span><span class="total">/ 03</span>
+        <span id="name">Loop</span>
       </div>
-      <button id="turn">Spin ↻</button>
+      <span class="hint">
+        <svg class="icon" viewBox="0 0 32 24" aria-hidden="true">
+          <path d="M1 12h30M6 7l-5 5 5 5m20-10 5 5-5 5" />
+          <ellipse cx="16" cy="12" rx="6" ry="10" />
+        </svg>
+        Drag to rotate
+      </span>
+      <div class="controls">
+        <button id="turn" aria-pressed="false">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 10a9 9 0 1 0-2.2 8M21 3v7h-7" />
+          </svg>
+          <span>Spin</span>
+        </button>
+        <div class="swatches" aria-label="Background color" role="group">
+          <button
+            style="--color: #ff4b16"
+            aria-label="Vermilion"
+            aria-pressed="true"
+          ></button>
+          <button
+            style="--color: #d6fc3e"
+            aria-label="Citron"
+            aria-pressed="false"
+          ></button>
+          <button
+            style="--color: #ae9aff"
+            aria-label="Iris"
+            aria-pressed="false"
+          ></button>
+        </div>
+      </div>
     </footer>
     <dialog id="objects" aria-labelledby="objects-title">
       <form method="dialog"><button aria-label="Close">×</button></form>
@@ -65,9 +104,12 @@
       <form method="dialog"><button aria-label="Close">×</button></form>
       <h2 id="about-title">Forma</h2>
       <p>
-        Three experiments with a single strand of chrome. Drag or use the arrow keys to rotate the object,
-        change its backdrop, or choose another shape to see how its reflections
-        shift.
+        One strand of chrome takes three shapes. Follow the color of the room as
+        it bends around each curve.
+      </p>
+      <p>
+        Drag or use the arrow keys to rotate. Choose Spin to keep the sculpture
+        turning.
       </p>
     </dialog>
   </body>
