@@ -211,6 +211,14 @@ The built-in imagegen tool retouched a sheet of cheek crops from the [hero](site
 
 Use case: precise-object-edit. Remove all six dark beauty marks from this 3-column, 2-row contact sheet of enlarged cheek details. Each of the six squares has a single dark mole exactly in its center. Fill each spot seamlessly with the immediately surrounding natural skin tone, fine texture, lighting and grain. Keep hair strands, all edges, colors, shadows, the monochrome bottom right tile and the exact same 1536 by 1024 layout unchanged. No text, borders or new details.
 
+### Hero and profile updates
+
+The built-in imagegen tool edited the [hero](sites/mae-lee/public/hero.webp) and [backstage portrait](sites/mae-lee/public/profile.webp) from their previous versions. The [gallery cover](apps/gallery/public/gallery/samples/mae-lee.webp) shows the updated homepage without the ellipse behind the wordmark.
+
+Use case: precise-object-edit. Retouch only the fine strands of hair crossing the face in this exact Mae Lee homepage photograph. Remove the flyaways over the forehead, eyebrows, eyes, bridge of the nose, cheek and chin, including their thin shadows. Keep a few natural wisps at the temple and the long black hair flying to the right. Preserve her exact facial features, gaze, expression, makeup, tiny crystals, skin texture and grain, pose, jewelry, clothing, lighting, blue sky and wide framing. No other changes, smoothing, text or cropping.
+
+Use case: identity-preserve. Make a new, candid square backstage photograph of the same fictional 25-year-old singer Mae Lee in the reference. Capture a spontaneous moment as a friend makes her laugh. She turns her shoulders slightly away, tilts her head sweetly toward the viewer's left, looks straight into the lens with both eyes open and a genuine, bright smile showing a little of her upper teeth. On the viewer's right beside her cheek, her hand makes a tiny Korean finger heart by crossing the tips of her index finger and thumb, remaining fingers curled naturally. Other hand out of frame. No wink, V sign, bow or hands on her face. Preserve her exact features, dark almond eyes, glossy black hair worn loose and tucked behind one ear with a silver star clip, subtle crystal eyeliner and rosy lip gloss. Keep hair away from eyes. Soft pale pink knit top, silver hoops and heart necklace. Warm softly blurred dressing room bulbs and lavender curtains, subtle direct flash, real skin texture and slight film grain. A relaxed photobooth feel. Centered head and shoulders, leave a little space above the hair. Single full bleed square photo, no border, text, overlays, marks or graphics.
+
 ### Air Kiss album artwork
 
 The built-in imagegen tool created the [album artwork](sites/mae-lee/public/air-kiss.webp). The site adds the hand-lettered title, monogram, case and disc.
