@@ -36,14 +36,14 @@ test("gallery and works serve their fonts without Google requests", async ({
   );
 
   await page.goto("/sites/phase-shift/");
-  await expectFace(page.locator("h1"), "DM Sans");
+  await expectFace(page.frameLocator("iframe").locator("h1"), "DM Sans");
 
   await page.goto("/sites/forma/");
   await expectFace(page.frameLocator("iframe").locator("h1"), "DM Sans");
   expect(requests).toEqual([]);
 });
 
-test("In Motion embeds both families and real italics in its offline file", async ({
+test("Between Worlds embeds both families and real italics in its offline file", async ({
   page,
 }) => {
   test.skip(!!process.env.GALLERY_URL, "The offline file is built locally.");

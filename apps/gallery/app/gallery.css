@@ -1076,3 +1076,26 @@
     padding-right: 16px;
   }
 }
+
+.stack-details {
+  display: grid;
+  gap: 4px;
+  margin: 16px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.stack-details dt {
+  color: var(--primary);
+  font-weight: 600;
+  margin-top: 6px;
+}
+.stack-details dd { margin: 0; }
+.entry-card .stack-line {
+  margin-right: -70px;
+  color: var(--primary);
+  font-weight: 500;
+}
+@container (max-width: 235px) {
+  .entry-card .stack-line { margin-right: -55px; }
+  .entry-card .entry-copy { align-self: start; }
+}

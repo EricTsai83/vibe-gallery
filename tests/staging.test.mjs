@@ -104,3 +104,35 @@ for (const [file, initial] of [
       assert.equal(readFileSync(path("public/works/a.html"), "utf8"), "manual");
   });
 }
+
+test("independent bundles keep their own relative assets across rebuilds", (t) => {
+  const { path, write, stage } = fixture(t);
+  write(
+    "package.json",
+    JSON.stringify({
+      dependencies: {
+        "@static/demo": "workspace:*",
+        "@static/other": "workspace:*",
+      },
+    }),
+  );
+  for (const name of ["demo", "other"]) {
+    write(`node_modules/@static/${name}/package.json`, "{}");
+    write(
+      `node_modules/@static/${name}/dist/index.html`,
+      '<script src="./assets/app.js"></script>',
+    );
+    write(`node_modules/@static/${name}/dist/assets/app.js`, name);
+  }
+  assert.equal(stage().status, 0);
+  write("node_modules/@static/demo/dist/assets/app.js", "changed");
+  assert.equal(stage().status, 0);
+  assert.equal(
+    readFileSync(path("public/works/demo/assets/app.js"), "utf8"),
+    "changed",
+  );
+  assert.equal(
+    readFileSync(path("public/works/other/assets/app.js"), "utf8"),
+    "other",
+  );
+});

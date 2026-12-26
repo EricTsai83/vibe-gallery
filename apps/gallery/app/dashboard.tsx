@@ -133,6 +133,18 @@ function Exhibit({
         <DialogDescription>
           {site.reading ?? site.caption ?? "Sample preview"}
         </DialogDescription>
+        {site.stack && (
+          <dl className="stack-details">
+            <dt>Built with</dt>
+            <dd>{site.stack.join(" · ")}</dd>
+            {site.tests && (
+              <>
+                <dt>Tested with</dt>
+                <dd>{site.tests.join(" · ")}</dd>
+              </>
+            )}
+          </dl>
+        )}
       </div>
       {(site.href || sites.length > 1) && (
         <div className="exhibit-bar">
@@ -200,7 +212,21 @@ function SiteCard({
           {site.name}
           {site.href && <ArrowUpRight aria-hidden="true" />}
         </strong>
-        {!list && <span className="entry-category">{site.category}</span>}
+        {!list && !site.stack && (
+          <span className="entry-category">
+            {site.href ? site.category : "Preview only"}
+          </span>
+        )}
+        {site.stack && (
+          <span className="entry-category stack-line">
+            {(list ? site.stack : site.stack.slice(0, 2)).join(" · ")}
+          </span>
+        )}
+        {list && site.tests && (
+          <span className="entry-category">
+            Tested with {site.tests.join(" · ")}
+          </span>
+        )}
         {list && site.caption && (
           <span className="caption">{site.caption}</span>
         )}
@@ -233,11 +259,11 @@ function SiteCard({
           </DialogTrigger>
         )}
         <div className="entry-actions">
-          {site.href && site.reading && (
+          {site.href && (site.reading || site.stack) && (
             <DialogTrigger
               className="reading"
               aria-label={`Curator’s note for ${site.name}`}
-              title="Curator’s note"
+              title="Notes, tech stack and tests"
             >
               <BookOpen size={16} strokeWidth={1.5} />
               <span>Notes</span>
@@ -297,7 +323,8 @@ function SearchBar({
       <Input
         ref={search}
         aria-label="Search sites"
-        placeholder="Search sites"
+        title="Search sites, technologies or test tools"
+        placeholder="Sites or tech"
         type="search"
         value={query}
         className="h-10 pr-9 pl-9 text-foreground shadow-xs placeholder:text-sm focus-visible:ring-2 [&::-webkit-search-cancel-button]:appearance-none"

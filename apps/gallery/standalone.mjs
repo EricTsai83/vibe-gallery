@@ -1,7 +1,7 @@
 // Keep the downloadable file independent of Next's router and chunk loader.
 // Bundle the same page and embed the CSS and fonts from the static export.
 import { build } from "esbuild";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { html, styles, licenses, fontFaces } from "./export-styles.mjs";
 
 const { outputFiles } = await build({
@@ -27,13 +27,14 @@ const script = outputFiles[0].text.replace(
   (path) => "data:image/webp;base64," + readFileSync("out" + path, "base64"),
 );
 
-// Forma is a separate HTML document, so it needs its own copy of the face.
-const forma = "works/forma/style.css";
-if (existsSync("public/" + forma)) {
-  const dmSans = fontFaces.filter((rule) => rule.includes("DM Sans"));
+// Embed the face in the HTML so Vite's content-hashed assets stay immutable.
+const dmSans = fontFaces.filter((rule) => rule.includes("DM Sans")).join("\n");
+for (const slug of ["forma", "phase-shift"]) {
+  const path = "out/works/" + slug + "/index.html";
+  const document = readFileSync(path, "utf8");
   writeFileSync(
-    "out/" + forma,
-    [...dmSans, readFileSync("public/" + forma, "utf8")].join("\n"),
+    path,
+    document.replace("</head>", () => `<style>${dmSans}</style></head>`),
   );
 }
 
@@ -49,7 +50,8 @@ ${root}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ${title}
-<style>${styles}</style>
+<style>${styles}
+.in-motion .scene-actions button {display:none}</style>
 <script type="text/plain">${licenses}</script>
 </head>
 <body><script>${script.replaceAll("</script", "<\\/script")}</script></body>

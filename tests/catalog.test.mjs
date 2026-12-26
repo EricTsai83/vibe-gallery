@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import details from "../apps/gallery/app/work-details.json" with { type: "json" };
 import { existsSync } from "node:fs";
 import {
   collection,
@@ -8,22 +9,29 @@ import {
   siteId,
 } from "../apps/gallery/app/catalog.ts";
 
+const live = () =>
+  collection(
+    [
+      ["forma", "HTML", "/works/forma/index.html"],
+      ["phase-shift", "HTML", "/works/phase-shift/index.html"],
+    ],
+    details,
+  );
+
 test("samples are isolated from live sites and have local preview images", () => {
-  const sites = collection([["Forma", "HTML", "/works/Forma.html"]]);
+  const sites = live();
   assert.deepEqual(sites.slice(0, 2).map(siteId), [
     "/sites/in-motion/",
     "/sites/phase-shift/",
   ]);
-  assert.equal(sites[2].source, "/works/Forma.html");
+  assert.equal(sites[2].source, "/works/forma/index.html");
   assert.ok(samples.every((site) => !site.href));
   const all = [...sites, ...samples];
   assert.equal(new Set(all.map(siteId)).size, all.length);
   for (const { cover } of all) {
     if (cover)
       assert.ok(
-        existsSync(
-          new URL("../apps/gallery/public" + cover, import.meta.url),
-        ),
+        existsSync(new URL("../apps/gallery/public" + cover, import.meta.url)),
         cover,
       );
   }
@@ -38,7 +46,7 @@ test("combine words across title, category and tags, including Chinese", () => {
 });
 test("HTML cards can supply a category, cover and search terms by URL", () => {
   const path = "/works/Star%20Map.html";
-  const [, , site] = collection([["Star Map", "HTML", path]], {
+  const [, site] = collection([["Star Map", "HTML", path]], {
     [path]: {
       slug: "star-map",
       category: "Experimental",
@@ -60,8 +68,8 @@ test("standalone files and bundles get stable, distinct internal routes", () => 
     "HTML",
     "/works/" + encodeURIComponent(name) + "/index.html",
   ];
-  const a = collection([file, bundle]).slice(2);
-  const b = collection([bundle, file]).slice(2);
+  const a = collection([file, bundle]).slice(1);
+  const b = collection([bundle, file]).slice(1);
   assert.deepEqual(a, b.reverse());
   assert.notEqual(a[0].href, a[1].href);
   for (const site of a) assert.match(site.href, /^\/sites\/[\w-]+\/$/);
@@ -74,7 +82,7 @@ test("standalone files and bundles get stable, distinct internal routes", () => 
 });
 
 test("catalogue captions, notes and IDs can be found independently of display order", () => {
-  const curated = collection([]);
+  const curated = live();
   const items = [...curated, ...samples];
   assert.equal(new Set(items.map((item) => item.accession)).size, items.length);
   assert.ok(
@@ -86,4 +94,15 @@ test("catalogue captions, notes and IDs can be found independently of display or
   assert.ok(matches(curated[0], "VG-001 moonlight"));
   assert.ok(matches(curated[0], "VG-001 小舟"));
   assert.ok(matches(curated[1], "vg-002 depth"));
+});
+
+test("search includes runtime, test tools and the original portfolio name", () => {
+  const find = (query) =>
+    live()
+      .filter((site) => matches(site, query))
+      .map(siteId);
+  assert.deepEqual(find("react in motion"), ["/sites/in-motion/"]);
+  assert.deepEqual(find("vite web audio vitest"), ["/sites/phase-shift/"]);
+  assert.deepEqual(find("html javascript 雕塑"), ["/sites/forma/"]);
+  assert.equal(find("playwright").length, 3);
 });

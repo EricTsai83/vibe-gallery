@@ -8,10 +8,11 @@
   justify-content: space-between;
   overflow: hidden;
   font:
-    500 16px var(--font-dm-sans),
+    500 16px "DM Sans",
     sans-serif;
   color: white;
-  background: radial-gradient(ellipse at 25% 49%, #082038, transparent 45%),
+  background:
+    radial-gradient(ellipse at 25% 49%, #082038, transparent 45%),
     radial-gradient(ellipse at 80% 41%, #240d3d, transparent 45%), #040509;
   padding: 24px 4vw 32px;
 }
@@ -66,7 +67,7 @@
 }
 .synth section {
   text-align: center;
-  margin: 50px 0;
+  margin: clamp(12px, 4vh, 50px) 0;
   text-shadow: 0 2px 40px #0009;
 }
 .synth h1 {
@@ -101,7 +102,7 @@
   height: auto;
 }
 .synth label {
-  gap: 1em;
+  gap: 0.6em;
   font-size: clamp(12px, 1.2vw, 18px);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -113,7 +114,7 @@
 .synth input {
   accent-color: white;
   cursor: pointer;
-  width: 14vw;
+  width: 11vw;
   height: 28px;
 }
 @media (max-width: 760px) {
@@ -135,11 +136,11 @@
   }
   .synth footer button {
     grid-column: 2;
-    grid-row: 1/4;
+    grid-row: 1/5;
   }
   .synth label {
     display: grid;
-    grid-template-columns: 4em 3.2em 1fr;
+    grid-template-columns: 5em 3.2em 1fr;
     gap: 0.5em;
   }
   .synth input {
@@ -151,5 +152,48 @@
   }
   .synth p {
     letter-spacing: 0.24em;
+  }
+}
+body,
+h1 {
+  margin: 0;
+}
+.synth button {
+  min-height: 44px;
+}
+.play:not(.playing) path:last-child,
+.play.playing path:first-child {
+  display: none;
+}
+.synth input {
+  min-height: 40px;
+  margin: 0;
+}
+
+@media (max-width: 1050px) and (min-width: 761px) {
+  .synth label {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+  .synth input {
+    grid-column: span 2;
+    width: 17vw;
+  }
+}
+@media (max-height: 620px) {
+  .synth {
+    padding-block: 8px;
+  }
+  .synth h1 {
+    font-size: min(14vw, 14vh);
+  }
+  .synth p {
+    margin-block: 10px;
+  }
+  .synth footer {
+    gap: 2px;
+  }
+  .synth header {
+    gap: 0;
   }
 }

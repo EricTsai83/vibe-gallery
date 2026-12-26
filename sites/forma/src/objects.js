@@ -4,7 +4,8 @@ const canvas = document.querySelector("canvas");
 const ctx = canvas.getContext("2d");
 const names = ["Loop", "Orbit", "Knot"];
 let shape = 0,
-  angle = -0.35;
+  angle = -0.35,
+  tilt = 0;
 const { sin, cos, sqrt, min, max, PI } = Math;
 
 function center(t) {
@@ -15,10 +16,12 @@ function center(t) {
     y = r * sin(orbit * t),
     z = 0.29 * sin(turns * t);
   const u = x * cos(angle) + z * sin(angle);
+  const depth = z * cos(angle) - x * sin(angle);
+  const vertical = y * cos(tilt) - depth * sin(tilt);
   return [
-    0.5 + 0.49 * (u * 0.94 - y * 0.34),
-    0.5 + 0.49 * (u * 0.34 + y * 0.94),
-    0.49 * (z * cos(angle) - x * sin(angle)),
+    0.5 + 0.49 * (u * 0.94 - vertical * 0.34),
+    0.5 + 0.49 * (u * 0.34 + vertical * 0.94),
+    0.49 * (depth * cos(tilt) + y * sin(tilt)),
   ];
 }
 
@@ -114,19 +117,55 @@ function render(n) {
 function finish() {
   render(min(1152, Math.round(canvas.clientWidth * devicePixelRatio)));
 }
-function next() {
-  shape = (shape + 1) % names.length;
+const objects = document.querySelector("#objects");
+const choices = names.map((name, index) => {
+  const button = document.createElement("button");
+  button.textContent = "0" + (index + 1) + "　" + name;
+  button.onclick = () => {
+    select(index);
+    objects.close();
+  };
+  document.querySelector("#choices").append(button);
+  return button;
+});
+function select(index) {
+  shape = index;
+  choices.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
   document.querySelector("#caption").textContent =
     "0" + (shape + 1) + " / 03　" + names[shape];
+  canvas.setAttribute("aria-label", names[shape] + ", chrome sculpture. Drag or use arrow keys to rotate.");
   finish();
 }
-document.querySelector("#next").onclick = next;
-document.querySelector("#work").onclick = next;
-document.querySelector("#studio").onclick = () =>
-  document.querySelector("dialog").showModal();
-document.querySelector("#turn").onclick = () => {
-  angle += 0.55;
-  finish();
+select(0);
+document.querySelector("#next").onclick = () => select((shape + 1) % names.length);
+document.querySelector("#work").onclick = () => objects.showModal();
+document.querySelector("#studio").onclick = () => document.querySelector("#about").showModal();
+
+const spin = document.querySelector("#turn");
+let frame = 0;
+let last = 0;
+function rotate(time) {
+  if (time - last >= 40) {
+    angle += min(80, time - last) * 0.00055;
+    last = time;
+    render(360);
+  }
+  frame = requestAnimationFrame(rotate);
+}
+function setSpin(on) {
+  cancelAnimationFrame(frame);
+  frame = on ? requestAnimationFrame(rotate) : 0;
+  spin.textContent = on ? "Stop Ⅱ" : "Spin ↻";
+  if (!on) finish();
+}
+spin.onclick = () => setSpin(!frame);
+canvas.onkeydown = (event) => {
+  const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key];
+  if (!step) return;
+  event.preventDefault();
+  angle += step[0] * 0.2;
+  tilt += step[1] * 0.2;
+  setSpin(false);
 };
 document.querySelectorAll(".swatches button").forEach((button) => {
   button.onclick = () => {
@@ -141,14 +180,19 @@ document.querySelectorAll(".swatches button").forEach((button) => {
     finish();
   };
 });
-let origin, start;
+let origin, start, topY, startTilt;
 canvas.onpointerdown = (e) => {
+  if (!e.isPrimary) return;
+  if (frame) setSpin(false);
+  topY = e.clientY;
+  startTilt = tilt;
   origin = e.clientX;
   start = angle;
   canvas.setPointerCapture(e.pointerId);
 };
 canvas.onpointermove = (e) => {
-  if (canvas.hasPointerCapture(e.pointerId)) {
+  if (e.isPrimary && canvas.hasPointerCapture(e.pointerId)) {
+    tilt = startTilt - (e.clientY - topY) * 0.008;
     angle = start + (e.clientX - origin) * 0.008;
     render(360);
   }

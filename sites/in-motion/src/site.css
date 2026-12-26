@@ -606,3 +606,34 @@
     .worlds { gap: 7px; }
   }
 }
+
+.in-motion .scene-actions {
+  position: absolute;
+  bottom: 5%;
+  right: 5%;
+  display: flex;
+  align-items: center;
+  color: #fff;
+  font: 500 clamp(12px, 1.15cqw, 17px) var(--font-dm-sans), sans-serif;
+  letter-spacing: normal;
+  border-radius: 24px;
+  background: #051328aa;
+  pointer-events: none;
+}
+.in-motion .scene-actions span:not(:empty) { padding-left: 15px; }
+.in-motion .scene-actions button {
+  width: 44px;
+  height: 44px;
+  pointer-events: auto;
+  border-radius: 50%;
+  font-size: 17px;
+}
+.in-motion .scene-actions button:hover { background: #ffffff2e; }
+@container (max-width: 610px) {
+  .in-motion .scene-actions { bottom: 34%; }
+}
+@media (max-aspect-ratio: 10/11) {
+  @container (min-width: 611px) and (max-width: 1024px) {
+    .in-motion .scene-actions { bottom: 26%; }
+  }
+}

@@ -6,7 +6,7 @@ test("the dashboard only loads works when opened", async ({ page }) => {
     requested.push(new URL(request.url()).pathname);
   });
   await page.goto("/", { waitUntil: "networkidle" });
-  await expect(page.getByRole("link", { name: /In Motion/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Between Worlds/ })).toBeVisible();
   await expect(page.locator("iframe")).toHaveCount(0);
   const resources = () =>
     requested.filter((path) => /^\/(sites|works|in-motion)\//.test(path));

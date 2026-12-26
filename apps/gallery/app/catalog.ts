@@ -7,6 +7,8 @@ export type Site = {
   accession?: string;
   caption?: string;
   reading?: string;
+  stack?: string[];
+  tests?: string[];
 };
 
 // A site without a URL is a preview only. Samples never enter the live work list.
@@ -107,27 +109,18 @@ type Details = Partial<Omit<Site, "href">> & { slug?: string };
 
 const nativeSites: LiveSite[] = [
   {
-    name: "In Motion",
+    name: "Between Worlds",
+    stack: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Canvas 2D"],
+    tests: ["Node.js test runner", "Playwright"],
     accession: "VG-001",
     caption: "A single boat crosses a path of moonlight.",
     reading:
       "Follow the warm light at the bow. Against the deep blue, it draws the eye from the moon to the water. Tap the surface to scatter the reflection. Then switch scenes and notice how the same words take on a different mood.",
     category: "Portfolio",
     keywords:
-      "Eric Tsai interactive animation canvas ink wash tech fantasy 互動 動畫 月色 小舟",
+      "In Motion Eric Tsai interactive animation canvas ink wash tech fantasy 互動 動畫 月色 小舟",
     cover: "/gallery/in-motion.webp",
     href: "/sites/in-motion/",
-  },
-  {
-    name: "Phase Shift",
-    accession: "VG-002",
-    caption: "Waves of violet light rise with each chord.",
-    reading:
-      "Where two rows of light meet, a white thread appears. Press play and slowly raise the Depth slider. Listen for the tremor in the sustained note as the waves grow taller. One control shapes both the sound and the image.",
-    category: "Experimental",
-    keywords: "synthesizer generative audio music particles 音樂 和弦 波峰",
-    cover: "/gallery/phase-shift.jpg",
-    href: "/sites/phase-shift/",
   },
 ];
 
@@ -154,7 +147,12 @@ export function collection(
     paths.add(href);
     sites.push({ name, category, ...overrides, href, source });
   }
-  return sites;
+  // Keep the same tour order when a work moves between runtimes.
+  return sites.sort((a, b) => {
+    if (!a.accession) return b.accession ? 1 : 0;
+    if (!b.accession) return -1;
+    return a.accession.localeCompare(b.accession, "en", { numeric: true });
+  });
 }
 
 export function siteId(site: Site) {
@@ -180,6 +178,8 @@ export function matches(site: Site, query: string) {
     site.accession,
     site.caption,
     site.reading,
+    site.stack?.join(" "),
+    site.tests?.join(" "),
   ]
     .join(" ")
     .toLowerCase();
