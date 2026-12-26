@@ -6,7 +6,7 @@ import { existsSync } from "node:fs";
 export function browserSpecs(files: string[]) {
   const sites = new Set<string>();
   for (const file of files) {
-    if (file === "README.md" || file === "ARTWORK.md") continue;
+    if (file === "README.md") continue;
     const slug =
       /^sites\/([a-z0-9-]+)\//.exec(file)?.[1] ??
       /^tests\/browser\/sites\/([a-z0-9-]+)\.spec\.ts$/.exec(file)?.[1];
