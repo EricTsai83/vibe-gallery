@@ -77,23 +77,23 @@
   width: 100%;
   transition: none;
 }
-/* Both rims meet at (50%, 24%) in the square stage at 81% scale. */
+/* Both rims meet at (50%, 24%) in the square stage at 68% scale. */
 .strawberry-can {
-  --contact: 2.98cqw;
-  --contact-y: -4.26cqw;
+  --contact: 1.53cqw;
+  --contact-y: -7.43cqw;
   --launch: 76cqw;
   --lift: -9.2cqw;
-  --recoil: -2.6cqw;
+  --recoil: -2cqw;
   --rim: 89.5% 3.55%;
   --silhouette: url("/splash/strawberry-can.webp");
   --lean: -17deg;
 }
 .orange-can {
-  --contact: -3.18cqw;
-  --contact-y: 0.94cqw;
+  --contact: -1.96cqw;
+  --contact-y: -1.94cqw;
   --launch: 83cqw;
   --lift: -4.6cqw;
-  --recoil: 3.1cqw;
+  --recoil: 2.5cqw;
   --rim: 11.5% 4.2%;
   --silhouette: url("/splash/orange-can.webp");
   --lean: 14deg;
@@ -360,7 +360,7 @@
     animation-timing-function: cubic-bezier(0.39, 0.02, 0.74, 0.7);
   }
   25% {
-    scale: 0.81;
+    scale: 0.68;
     rotate: calc(var(--side) * -22deg);
     animation-timing-function: cubic-bezier(0.25, 0.33, 0.41, 1);
   }
