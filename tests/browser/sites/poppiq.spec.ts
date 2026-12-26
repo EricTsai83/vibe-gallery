@@ -185,9 +185,20 @@ test("Poppiq clinks on entry, settles and only replays on demand", async ({
   await expect(cans).toHaveAttribute("data-clinking", "false");
   await expect.poll(animations).toBe(0);
 
+  // Polling can miss the short fully opaque interval on a slow WebKit runner.
+  await pause.evaluate((style) => style.ownerDocument.head.append(style));
   await cans.click();
   await expect(cans).toHaveAttribute("data-clinking", "true");
+  await bubble.evaluate((drop) => {
+    const spray = drop
+      .getAnimations()
+      .find((a) => a instanceof CSSAnimation && a.animationName === "spray");
+    if (!spray?.effect) throw new Error("Missing droplet spray on replay");
+    const { delay = 0, duration } = spray.effect.getComputedTiming();
+    spray.currentTime = delay + Number(duration) / 2;
+  });
   await expect(bubble).toHaveCSS("opacity", "1");
+  await pause.evaluate((style) => style.remove());
   await expect.poll(animations).toBe(0);
 
   await page.emulateMedia({ reducedMotion: "reduce" });
