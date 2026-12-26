@@ -36,6 +36,7 @@ export default function Dialog({
       <button className="dismiss" aria-label="Close" onClick={close}>
         <X size={21} />
       </button>
+      <h2>{title}</h2>
       {children}
     </dialog>
   );
