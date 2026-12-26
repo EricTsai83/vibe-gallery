@@ -25,16 +25,6 @@ export function Wordmark() {
       role="img"
       aria-label="Mae Lee"
     >
-      <ellipse
-        cx="289"
-        cy="177"
-        rx="315"
-        ry="95"
-        transform="rotate(-27 289 177)"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.5"
-      />
       <g transform="translate(63 34) skewX(-17)">
         <path d={m} />
         <path d={a} fillRule="evenodd" transform="translate(198)" />

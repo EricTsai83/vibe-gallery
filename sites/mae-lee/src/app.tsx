@@ -193,8 +193,8 @@ export default function App() {
             loading="lazy"
             src="./profile.webp"
             alt={t(
-              "Mae Lee smiles and flashes a peace sign backstage.",
-              "대기실에서 미소를 지으며 브이 포즈를 취하는 메이 리.",
+              "Mae Lee smiles and makes a finger heart beside her cheek backstage.",
+              "대기실에서 환하게 웃으며 볼 옆에 손가락 하트를 만드는 메이 리.",
             )}
           />
           <figcaption>
