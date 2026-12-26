@@ -1,6 +1,37 @@
 import { expect, test } from "@playwright/test";
 import { open } from "../open-site";
 
+test("Poppiq fits the cans and Shop Now link on the opening screen", async ({
+  page,
+}, testInfo) => {
+  const sizes =
+    testInfo.project.name === "mobile"
+      ? [
+          [390, 844],
+          [375, 600],
+          [667, 375],
+          [844, 390],
+        ]
+      : [
+          [1860, 999],
+          [1440, 650],
+          [1440, 900],
+          [600, 800],
+        ];
+  const site = await open(page, "poppiq");
+  const shop = site.getByRole("link", { name: "Shop Now" });
+  const cans = site.locator(".can img");
+  await expect(cans).toHaveCount(2);
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    await expect(site.locator(".soda")).toBeInViewport({ ratio: 1 });
+    await expect(shop).toBeInViewport({ ratio: 1 });
+    for (const can of await cans.all()) {
+      await expect(can).toBeInViewport({ ratio: 1 });
+    }
+  }
+});
+
 test("Poppiq clinks on entry, settles and only replays on demand", async ({
   page,
 }) => {
