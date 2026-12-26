@@ -1,0 +1,538 @@
+.soda {
+  --duration: 1600ms;
+  /* Both rims touch a quarter of the way through the shot. */
+  --hit: calc(var(--duration) * 0.25);
+  background: radial-gradient(ellipse at 72% 62%, #fff3e8aa, transparent 48%),
+    linear-gradient(155deg, #ffe4eb, #ffd2df 75%, var(--paper));
+}
+.soda h1 span {
+  display: inline-block;
+  transform-origin: 50% 80%;
+  --enter: spring 380ms cubic-bezier(0.18, 0.74, 0.25, 1.13)
+    calc(var(--i) * 22ms) backwards;
+  animation: var(--enter);
+}
+.soda:has(.splash[data-ready="true"][data-clinking="true"]) h1 span {
+  animation:
+    var(--enter),
+    echo 320ms ease-out calc(var(--hit) + var(--distance) * 32ms);
+}
+@keyframes echo {
+  28% {
+    translate: 0 -0.014em;
+    scale: 1.021;
+  }
+  70% {
+    translate: 0 0.002em;
+    scale: 0.998;
+  }
+}
+.soda .pitch p,
+.soda .pitch a {
+  animation: invitation 490ms cubic-bezier(0.2, 0.74, 0.24, 1) 300ms backwards;
+}
+.soda .pitch a {
+  animation-delay: 380ms;
+}
+@keyframes invitation {
+  from {
+    opacity: 0;
+    translate: 0 0.7em;
+  }
+}
+
+.splash {
+  --water-start: calc(var(--hit) - var(--water-lead, 0ms));
+  position: absolute;
+  width: clamp(47vw, 84svh, 66vw);
+  aspect-ratio: 1;
+  top: min(23%, 23svh);
+  left: 64%;
+  translate: -50% 0;
+  container-type: inline-size;
+  border-radius: 50%;
+  -webkit-tap-highlight-color: transparent;
+}
+.splash[data-ready="false"] {
+  visibility: hidden;
+}
+.splash[data-ready="false"] *,
+.splash[data-ready="false"] *::after {
+  animation: none !important;
+}
+.splash:active {
+  transform: none;
+}
+.piece {
+  position: absolute;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.cutout {
+  display: block;
+  position: relative;
+  rotate: var(--angle);
+}
+.cutout img {
+  width: 100%;
+  transition: none;
+}
+/* Both rims meet at (50%, 24%) in the square stage at 81% scale. */
+.strawberry-can {
+  --contact: 2.98cqw;
+  --contact-y: -4.26cqw;
+  --launch: 76cqw;
+  --lift: -9.2cqw;
+  --recoil: -2.6cqw;
+  --rim: 89.5% 3.55%;
+  --silhouette: url("/splash/strawberry-can.webp");
+  --lean: -17deg;
+}
+.orange-can {
+  --contact: -3.18cqw;
+  --contact-y: 0.94cqw;
+  --launch: 83cqw;
+  --lift: -4.6cqw;
+  --recoil: 3.1cqw;
+  --rim: 11.5% 4.2%;
+  --silhouette: url("/splash/orange-can.webp");
+  --lean: 14deg;
+}
+.splash[data-opening="true"] .can {
+  --start: calc(var(--side) * 51cqw);
+  --start-y: var(--launch);
+  --tilt: calc(var(--side) * 11deg);
+  --depth: 0.64;
+  --approach: cubic-bezier(0.32, 0.21, 0.65, 0.49);
+  --climb: cubic-bezier(0.27, 0.42, 0.57, 0.84);
+}
+.splash[data-clinking="true"] .can {
+  animation: lift var(--duration) var(--climb, ease-in);
+}
+.splash[data-clinking="true"] .can .cutout {
+  animation:
+    cheers var(--duration) var(--approach, cubic-bezier(0.54, 0, 0.8, 0.48)),
+    pivot var(--duration) ease-in-out;
+}
+/* Back fruit peel away from behind each can. The closer pair sweep up in front. */
+.wedge {
+  --from-x: -21cqw;
+  --from-y: 28cqw;
+  --spin: -74deg;
+  --apex: -2.1cqw;
+  --flight: 908ms;
+}
+.half {
+  --from-x: -16cqw;
+  --from-y: 12cqw;
+  --spin: -58deg;
+  --apex: -3.1cqw;
+  --flight: 755ms;
+}
+.strawberry {
+  --from-x: 14cqw;
+  --from-y: 51cqw;
+  --spin: 64deg;
+  --apex: -3.2cqw;
+  --flight: 784ms;
+}
+.slice {
+  --from-x: -17cqw;
+  --from-y: 47cqw;
+  --spin: -57deg;
+  --apex: -2.6cqw;
+  --flight: 866ms;
+}
+.splash[data-opening="true"] .fruit {
+  --start: var(--from-x);
+  --start-y: var(--from-y);
+  --tilt: var(--spin);
+  --size: 0.68;
+  --hidden: hidden;
+}
+.splash[data-clinking="true"] .fruit {
+  animation: toss var(--flight) calc(var(--hit) + var(--delay)) backwards;
+}
+.splash[data-clinking="true"] .fruit .cutout {
+  animation: tumble var(--flight) calc(var(--hit) + var(--delay)) backwards;
+}
+.can img {
+  filter: drop-shadow(0.8cqw 1.8cqw 1.6cqw #8a1a2f29);
+}
+.strawberry img,
+.slice img {
+  filter: drop-shadow(0.7cqw 1.1cqw 1cqw #98120830);
+}
+.bubbles,
+.fizz {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.bubbles span,
+.droplet {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(ellipse 26% 20% at 31% 25%, white 30%, #fff0),
+    radial-gradient(
+      circle at 48% 46%,
+      #fff1 31%,
+      #ffb1cd70 52%,
+      #fff 64%,
+      #fffd 69%,
+      #fff0 72%
+    );
+  box-shadow: inset -0.05cqw -0.08cqw 0.18cqw #b9446e61;
+}
+.bubbles span {
+  opacity: 0;
+}
+.splash[data-clinking="true"] .bubbles span {
+  animation: rise ease-out backwards;
+}
+.fizz {
+  /* Give the spray a fixed scale. Only the distance below the fold varies. */
+  --run-up: max(0px, var(--hero-depth) - 165cqw);
+  top: -10%;
+  bottom: auto;
+  height: 183.6cqw;
+}
+.splash[data-clinking="true"] .fizz {
+  animation: updraft 235ms cubic-bezier(0.28, 0.53, 0.58, 1) var(--water-start)
+    backwards;
+}
+@keyframes updraft {
+  from {
+    translate: 0 var(--run-up);
+  }
+  to {
+    translate: 0 0;
+  }
+}
+.impact {
+  position: absolute;
+  width: 136%;
+  height: 100%;
+  left: -18%;
+  top: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* One 6 × 8 atlas, with six frames in each 100 ms row. */
+.impact img {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 600%;
+  height: 800%;
+  max-width: none;
+  visibility: hidden;
+  transition: none;
+  /* Park on the empty last frame while the cans approach. */
+  transform: translate(-83.333333%, -87.5%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .splash[data-clinking="true"] .cutout,
+  .splash[data-spray="true"] .impact img {
+    will-change: transform;
+  }
+  .splash[data-spray="true"] .impact img {
+    visibility: inherit;
+    animation:
+      splash-out 800ms steps(8) var(--water-start),
+      splash-column 100ms steps(6) var(--water-start) 8;
+  }
+}
+.droplet {
+  top: 100%;
+  left: 50%;
+  translate: -50% 0;
+  opacity: 0;
+}
+.splash[data-clinking="true"] .droplet {
+  animation:
+    spray var(--life) linear,
+    gravity var(--life) cubic-bezier(0.3333, 0, 0.6667, 0.3333);
+  animation-delay: calc(var(--water-start) + var(--lag));
+}
+
+/* The contact flash is brief. Its two reflections travel on the aluminium. */
+.glint,
+.can .cutout::after {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+}
+.glint {
+  left: 50%;
+  top: 24%;
+  width: 13cqw;
+  height: 8cqw;
+  translate: -50% -50%;
+  background: radial-gradient(ellipse 50% 8% at center, white, transparent),
+    radial-gradient(circle closest-side, white 8%, #fffbe3b3 28%, transparent);
+}
+.can .cutout::after {
+  content: "";
+  inset: 0;
+  mask: var(--silhouette) center / 100% 100% no-repeat;
+  background: radial-gradient(
+      ellipse 18% 1.7% at var(--rim),
+      white 15%,
+      transparent
+    ),
+    radial-gradient(ellipse 12% 6% at var(--rim), #fffce4, transparent);
+  background-repeat: no-repeat;
+}
+.splash[data-clinking="true"] .glint {
+  animation: spark 28ms var(--hit) ease-out;
+}
+.splash[data-clinking="true"] .can .cutout::after {
+  animation: reflection 120ms var(--hit) ease-out;
+}
+@keyframes spark {
+  from {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.08);
+  }
+}
+@keyframes reflection {
+  from {
+    opacity: 1;
+    background-position: 0 0;
+  }
+  to {
+    opacity: 0;
+    background-position: calc(var(--side) * 5cqw) 0;
+  }
+}
+/* Horizontal impact reverses immediately. Vertical momentum carries on. */
+@keyframes cheers {
+  0% {
+    translate: var(--start, 0px);
+  }
+  25% {
+    translate: var(--contact);
+    animation-timing-function: cubic-bezier(0.14, 0.61, 0.34, 1);
+  }
+  36% {
+    translate: var(--recoil);
+    animation-timing-function: cubic-bezier(0.36, 0, 0.22, 1);
+  }
+  69% {
+    translate: calc(var(--side) * -0.32cqw);
+    animation-timing-function: ease-in-out;
+  }
+  88%,
+  100% {
+    translate: 0;
+  }
+}
+@keyframes lift {
+  0% {
+    transform: translateY(var(--start-y, 0px));
+  }
+  25% {
+    transform: translateY(var(--contact-y));
+    animation-timing-function: cubic-bezier(0.24, 0.52, 0.52, 1);
+  }
+  36% {
+    transform: translateY(var(--lift));
+    animation-timing-function: cubic-bezier(0.42, 0, 0.21, 1);
+  }
+  68% {
+    transform: translateY(0.36cqw);
+    animation-timing-function: ease-in-out;
+  }
+  88%,
+  100% {
+    transform: translateY(0);
+  }
+}
+@keyframes pivot {
+  0% {
+    scale: var(--depth, 1);
+    rotate: var(--tilt, var(--angle));
+    animation-timing-function: cubic-bezier(0.39, 0.02, 0.74, 0.7);
+  }
+  25% {
+    scale: 0.81;
+    rotate: calc(var(--side) * -22deg);
+    animation-timing-function: cubic-bezier(0.25, 0.33, 0.41, 1);
+  }
+  44% {
+    scale: 1.008;
+    rotate: var(--lean);
+    animation-timing-function: cubic-bezier(0.37, 0, 0.32, 1);
+  }
+  68% {
+    scale: 1;
+    rotate: calc(var(--angle) - var(--side) * 0.8deg);
+  }
+  88%,
+  100% {
+    rotate: var(--angle);
+  }
+}
+@keyframes toss {
+  0% {
+    visibility: var(--hidden, visible);
+    transform: translateY(var(--start-y, 0px));
+    animation-timing-function: cubic-bezier(0.2, 0.55, 0.52, 1);
+  }
+  0.1% {
+    visibility: visible;
+  }
+  55% {
+    transform: translateY(var(--apex));
+    animation-timing-function: cubic-bezier(0.4, 0, 0.36, 1);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes tumble {
+  0% {
+    translate: var(--start, 0px);
+    rotate: calc(var(--angle) + var(--tilt, 0deg));
+    scale: var(--size, 1);
+    animation-timing-function: cubic-bezier(0.21, 0.46, 0.5, 1);
+  }
+  62% {
+    translate: calc(var(--side) * 1.05cqw);
+    rotate: calc(var(--angle) + var(--roll));
+    scale: 1.025;
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    translate: 0;
+    rotate: var(--angle);
+    scale: 1;
+  }
+}
+@keyframes splash-out {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-100%);
+  }
+}
+@keyframes splash-column {
+  from {
+    translate: 0;
+  }
+  to {
+    translate: -100%;
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(7cqw) scale(0.35);
+    opacity: 0;
+  }
+  28% {
+    opacity: 0.88;
+  }
+  68% {
+    opacity: 0.7;
+  }
+  to {
+    transform: translateY(-4cqw);
+    opacity: 0;
+  }
+}
+/* The launch velocity is linear. Gravity adds a quadratic drop over time. */
+@keyframes spray {
+  0% {
+    transform: none;
+    opacity: 0;
+  }
+  12%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy));
+    opacity: 0;
+  }
+}
+@keyframes gravity {
+  from {
+    translate: -50% 0;
+  }
+  to {
+    translate: -50% var(--fall);
+  }
+}
+@keyframes spring {
+  from {
+    transform: translateY(0.065em) rotate(2deg) scale(0.95);
+    opacity: 0;
+  }
+  34% {
+    opacity: 1;
+  }
+}
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .soda .pitch {
+    z-index: 1;
+  }
+  .soda .pitch p {
+    text-shadow:
+      0 0 5px var(--paper),
+      0 0 9px var(--paper);
+  }
+  .soda .pitch p,
+  .soda .pitch a {
+    animation-duration: 290ms;
+    animation-delay: 45ms;
+  }
+  .soda .pitch a {
+    animation-delay: 95ms;
+  }
+  .splash[data-opening="true"] .can {
+    --start: calc(var(--side) * 54cqw);
+    --start-y: 55cqw;
+  }
+  .splash[data-opening="true"] .strawberry {
+    --from-x: -6cqw;
+    --from-y: calc(var(--hero-depth) - 55cqw);
+  }
+  .splash[data-opening="true"] .slice {
+    --from-x: 12cqw;
+    --from-y: calc(var(--hero-depth) - 60cqw);
+  }
+  .splash {
+    position: relative;
+    inset: auto;
+    translate: none;
+    margin: -3vw 0 auto;
+    /* Reserve room for navigation, wordmark and shop link on short phones. */
+    width: clamp(76vw, 100svh - 49vw - 180px, 97vw);
+  }
+}
+@media (min-width: 761px) and (max-aspect-ratio: 4/5) {
+  .splash {
+    width: 68vw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash[data-popped="true"] .impact img {
+    visibility: visible;
+    opacity: 0.78;
+    transform: translate(-66.666667%, -25%);
+  }
+  .splash[data-popped="true"] .droplet {
+    opacity: 1;
+    transform: translate(
+      calc(var(--dx) * 0.42),
+      calc(var(--dy) * 0.42 + var(--fall) * 0.1764)
+    );
+  }
+}
