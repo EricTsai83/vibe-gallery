@@ -1,6 +1,6 @@
 # Vibe Gallery
 
-A Next.js App Router gallery with 11 independent, full-page works. Search titles, technologies, tags, categories, accession numbers and curatorial notes with **⌘K** or **Ctrl+K**. The dashboard remembers saved sites and layout in your browser. Switch to **List view** to see accession numbers, categories and captions.
+A Next.js App Router gallery with 10 independent, full-page works. Search titles, technologies, tags, categories, accession numbers and curatorial notes with **⌘K** or **Ctrl+K**. The dashboard remembers saved sites and layout in your browser. Switch to **List view** to see accession numbers, categories and captions.
 
 Each demo is a self-contained **React 19, Vite 8, TypeScript and Tailwind CSS v4** project. The Next.js gallery also renders Between Worlds directly so scene links stay in the address bar.
 
@@ -16,7 +16,6 @@ Search by technology or test tool, open the book icon on a card for full details
 | --- | --- |
 | [Noma](sites/noma) | Filter furniture by category, inspect dimensions and review a shopping bag. |
 | [Yuki Mori](sites/yuki-mori) | Explore the illustrations and draft a print request by email. |
-| [Highland](sites/highland) | Search the hiking journal and save trips to revisit. |
 | [Poppiq](sites/poppiq) | Choose a favorite flavor, find a store by city and fill a bag. |
 | [Mae Lee](sites/mae-lee) | Filter fashion photography and browse full images with the arrow keys. |
 | [Kado](sites/kado) | Switch between Japanese and English and explore the studio’s projects. |
@@ -38,7 +37,7 @@ Copy one folder from `sites/` without `node_modules`, `.turbo` or `dist`. Run `p
 
 Start at `src/main.tsx` to find the page component and stylesheet. React handles controls and playback state. The hooks connect the page to the TypeScript renderers and release their resources on unmount. The animation loops draw directly to the canvas. Keep the accompanying CSS for masks, keyframes and responsive layout. The three animation demos use Tailwind utilities without Preflight.
 
-The other eight templates include Tailwind Preflight. Edit content in `src/app.tsx`, replace the WebP files under `public/` and adjust type, color and responsive rules in `src/style.css`. Each template includes its own dialog component. Noma, Poppiq and Crema also include a local `useBag` hook in `src/bag.tsx`. These files travel with the template so you can copy a single folder without the gallery.
+The other seven templates include Tailwind Preflight. Edit content in `src/app.tsx`, replace the WebP files under `public/` and adjust type, color and responsive rules in `src/style.css`. Each template includes its own dialog component. Noma, Poppiq and Crema also include a local `useBag` hook in `src/bag.tsx`. These files travel with the template so you can copy a single folder without the gallery.
 
 For example, copy `use-particle-waves.ts`, `waves.ts` and `controls.ts` from Phase Shift into a React 19 project for a standalone background.
 
@@ -55,7 +54,7 @@ export function WaveBackground() {
 
 Use Node.js 26 and pnpm 10.33.4 from the repository root. Run `pnpm install --frozen-lockfile`, then `pnpm dev` and open [localhost:3000](http://localhost:3000).
 
-The [Next.js gallery](apps/gallery) and [works](sites) share a pnpm workspace. Turborepo follows the gallery's workspace dependencies and builds the works in parallel. Next.js then renders the gallery and all work routes into one static export. Between Worlds shares the gallery runtime. The other ten works run their Vite builds in iframes.
+The [Next.js gallery](apps/gallery) and [works](sites) share a pnpm workspace. Turborepo follows the gallery's workspace dependencies and builds the works in parallel. Next.js then renders the gallery and all work routes into one static export. Between Worlds shares the gallery runtime. The other nine works run their Vite builds in iframes.
 
 - Run `pnpm build` from the root for a complete release. Each selected workspace runs its uncached clean task before building or restoring cached files. Clean tasks still run on cache hits.
 - Inspect the build graph with `pnpm exec turbo run build --filter=@vibe-gallery/gallery --dry`. For local debugging of one work, use `pnpm exec turbo run build --filter=@static/forma`.

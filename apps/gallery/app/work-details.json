@@ -83,27 +83,6 @@
       "Playwright"
     ]
   },
-  "/works/highland/index.html": {
-    "name": "Highland",
-    "category": "Editorial",
-    "slug": "highland",
-    "compact": true,
-    "cover": "/gallery/samples/highland.webp",
-    "keywords": "hiking travel outdoors journal mountains 旅行 登山 雜誌 S-003",
-    "accession": "VG-006",
-    "caption": "A lone hiker gives the peaks their scale.",
-    "reading": "A tiny hiker against a ridge gives the mountains their scale. Follow the arrow down to the journal and save a route to build a personal reading list.",
-    "stack": [
-      "React",
-      "Vite",
-      "TypeScript",
-      "Tailwind CSS",
-      "Lucide"
-    ],
-    "tests": [
-      "Playwright"
-    ]
-  },
   "/works/poppiq/index.html": {
     "name": "Poppiq",
     "category": "E-commerce",

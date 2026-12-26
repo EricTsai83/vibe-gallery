@@ -22,16 +22,6 @@ Edit this reference screenshot to recover just the underlying full bleed artwork
 
 Create a single SQUARE 2x2 photographic or illustration sprite atlas for the supporting content of the supplied website reference. EXACTLY four equal square panels, touching, edge to edge, divisions exactly at 50% x and 50% y, no borders, no gutters, no margins, no website UI or text overlay. Reading order left to right then down. Charming vintage Japanese screen printed illustration like reference, thick dark navy imperfect ink lines, flat yellow red cream blue and simple graphic shapes with print texture. 1 same white rabbit on roller skates, blue background 2 a red cat with a striped kite, butter yellow 3 a smiling bear playing a blue guitar on warm peach 4 rabbit watering giant flowers on light green. No captions. High detail. No reference website layout.
 
-## highland
-
-[Hero](sites/highland/public/hero.webp)
-
-Edit this reference screenshot to recover just the underlying full bleed artwork for a website. Landscape 3:2 high resolution. Landscape photograph only. Preserve sunset, mist, path, green mountains and small orange backpacker walking away in lower center, open sky top 43%. No interface, navigation, watermark, icons, border or typography. Match original styling, colors, light and detail.
-
-[Tile 0](sites/highland/public/0.webp) · [Tile 1](sites/highland/public/1.webp) · [Tile 2](sites/highland/public/2.webp) · [Tile 3](sites/highland/public/3.webp)
-
-Create a single SQUARE 2x2 photographic or illustration sprite atlas for the supporting content of the supplied website reference. EXACTLY four equal square panels, touching, edge to edge, divisions exactly at 50% x and 50% y, no borders, no gutters, no margins, no website UI or text overlay. Reading order left to right then down. Breathtaking travel journal film photographs. 1 green Dolomite valley sheep in sun 2 jagged rocky alpine ridge in a cloudy blue hour 3 emerald mountain lake and pine forest with tiny hikers 4 hiking leather boots, folded map and compass on wood in dappled light. No captions. High detail. No reference website layout.
-
 ## poppiq
 
 Final cutout pass — Precisely extract all the cans, strawberries, orange slices, splashes and water droplets in this artwork, completely remove the flat pink backdrop, transparent background PNG. Keep the same square composition and exact photographed cans and label graphics, glossy condensation. Leave transparent gaps between all objects so they can be placed over large website text. No shadows, nothing added.
