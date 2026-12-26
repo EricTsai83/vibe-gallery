@@ -28,7 +28,7 @@ test("appearance follows the system or a saved override across gallery views", a
   await expect(gallery).toHaveCSS("color-scheme", "light");
   await choose("Dark");
   await expect(gallery).toHaveCSS("color-scheme", "dark");
-  await page.getByRole("button", { name: "Preview Noma sample" }).click();
+  await page.getByRole("button", { name: "Curator’s note for Noma" }).click();
   await expect(page.getByRole("dialog")).toHaveCSS("color-scheme", "dark");
   await page.getByLabel("Close preview").click();
   await page.reload();
@@ -115,7 +115,7 @@ test("a previous Landscape preference keeps saved works and layout on Golden Cra
     "aria-pressed",
     "true",
   );
-  await expect(page.getByRole("switch")).not.toBeChecked();
+  await expect(page.getByRole("switch")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Save Between Worlds" }),
   ).toHaveAttribute("aria-pressed", "true");
@@ -137,14 +137,14 @@ test("a previous Landscape preference keeps saved works and layout on Golden Cra
   });
 });
 
-test("filter live work, save, and preview samples", async ({ page }) => {
-  await page.getByRole("button", { name: "Preview Noma sample" }).click();
+test("filter live work, save, and open template notes", async ({ page }) => {
+  await page.getByRole("button", { name: "Curator’s note for Noma" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByLabel("Close preview").click();
-  await page.getByRole("switch").click();
-  await expect(
-    page.getByRole("button", { name: "Preview Noma sample" }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Noma/ })).toHaveAttribute(
+    "href",
+    "/sites/noma/",
+  );
   await page
     .getByRole("combobox", { name: "Category" })
     .selectOption("Animation");
@@ -168,7 +168,7 @@ test("remember the layout and return focus after closing a preview", async ({
   await page.keyboard.press("Control+k");
   await expect(search).toBeFocused();
   await search.fill("Noma");
-  const preview = page.getByRole("button", { name: "Preview Noma sample" });
+  const preview = page.getByRole("button", { name: "Curator’s note for Noma" });
   await preview.press("Enter");
   await expect(page.getByRole("dialog", { name: "Noma" })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -258,9 +258,9 @@ test("gallery displays English and accepts Chinese search terms", async ({
   await expect(title).toBeVisible();
   await expect(page).toHaveTitle("Vibe Gallery");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(
-    page.getByRole("switch", { name: "Show samples" }),
-  ).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Show samples" })).toHaveCount(
+    0,
+  );
   expect(await page.locator("body").innerText()).not.toMatch(/\p{Script=Han}/u);
   await expect(page.getByRole("article").first()).toBeInViewport();
   await page.getByRole("searchbox").fill("刊物");
@@ -299,7 +299,7 @@ test("preview pages follow the filtered collection and reopen at the selected wo
     .getByRole("combobox", { name: "Category" })
     .selectOption("Experimental");
   const trigger = page.getByRole("button", {
-    name: "Preview Little Planet sample",
+    name: "Curator’s note for Little Planet",
   });
   await trigger.click();
   const dialog = page.getByRole("dialog");
@@ -320,7 +320,10 @@ test("preview pages follow the filtered collection and reopen at the selected wo
   );
   await dialog.getByRole("button", { name: "Previous work" }).click();
   await expect(dialog).toHaveAccessibleName("Little Planet");
-  await expect(dialog.getByRole("link")).toHaveCount(0);
+  await expect(dialog.getByRole("link")).toHaveAttribute(
+    "href",
+    "/sites/little-planet/",
+  );
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
@@ -339,10 +342,11 @@ test("stack discovery works in the grid, list, notes and comparison", async ({
   page,
 }) => {
   const cards = page.getByRole("article");
-  await expect(cards.nth(3)).toContainText("Preview only");
+  await expect(cards.nth(3)).toContainText("Noma");
   await page.getByRole("searchbox").fill("React Vite Tailwind");
-  await expect(cards).toHaveCount(3);
-  for (const card of await cards.all()) await expect(card).toContainText("React · Vite");
+  await expect(cards).toHaveCount(11);
+  for (const card of await cards.all())
+    await expect(card).toContainText("React · Vite");
   await page.getByRole("searchbox").fill("vitest");
   await expect(cards).toHaveCount(1);
   await page.getByLabel("List view").click();
@@ -354,7 +358,9 @@ test("stack discovery works in the grid, list, notes and comparison", async ({
   await expect(page.getByText(/Next\.js \(Gallery\)/)).toBeVisible();
   await expect(page.getByText(/Vitest · Playwright/)).toBeVisible();
   await page.getByLabel("First site").selectOption({ label: "Forma" });
-  await expect(page.getByText(/Tailwind CSS · WebGL 2 · Canvas 2D/)).toBeVisible();
+  await expect(
+    page.getByText(/Tailwind CSS · WebGL 2 · Canvas 2D/),
+  ).toBeVisible();
 });
 
 test("pin a scene, reload, then resume touring", async ({ page }) => {
@@ -369,7 +375,9 @@ test("pin a scene, reload, then resume touring", async ({ page }) => {
   await expect(page).toHaveURL(/in-motion\/?\?ref=gallery$/);
 });
 
-test("Phase Shift controls only the wave and can reset its shape", async ({ page }) => {
+test("Phase Shift controls only the wave and can reset its shape", async ({
+  page,
+}) => {
   await page.goto("/sites/phase-shift/");
   const waves = page.frameLocator("iframe[title='Phase Shift']");
   const canvas = waves.locator("canvas");
@@ -425,7 +433,10 @@ test("Between Worlds tells a three-scene story without personal links", async ({
   page,
   browserName,
 }) => {
-  test.slow(browserName === "webkit", "Canvas transitions can take longer on Linux WebKit");
+  test.slow(
+    browserName === "webkit",
+    "Canvas transitions can take longer on Linux WebKit",
+  );
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/sites/in-motion/");
   await expect(page).toHaveTitle("Between Worlds · Vibe Gallery");

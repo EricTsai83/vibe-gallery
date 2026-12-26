@@ -1,6 +1,6 @@
 # Vibe Gallery
 
-A Next.js App Router gallery with independent, full-page works. Search titles, tags, categories, accession numbers and curatorial notes with **⌘K** or **Ctrl+K**. The dashboard remembers saved sites, layout and sample visibility in your browser. Switch to **List view** to see accession numbers, categories and captions. Turn off **Show samples** to hide the preview-only cards.
+A Next.js App Router gallery with 11 independent, full-page works. Search titles, technologies, tags, categories, accession numbers and curatorial notes with **⌘K** or **Ctrl+K**. The dashboard remembers saved sites and layout in your browser. Switch to **List view** to see accession numbers, categories and captions.
 
 Each demo is a self-contained **React 19, Vite 8, TypeScript and Tailwind CSS v4** project. The Next.js gallery also renders Between Worlds directly so scene links stay in the address bar.
 
@@ -10,7 +10,22 @@ Each demo is a self-contained **React 19, Vite 8, TypeScript and Tailwind CSS v4
 | [Phase Shift](sites/phase-shift) | Canvas 2D | [useParticleWaves](sites/phase-shift/src/use-particle-waves.ts) | Vitest, Playwright |
 | [Forma](sites/forma) | WebGL 2 with a Canvas 2D fallback | [useSculpture](sites/forma/src/use-sculpture.ts) | Playwright |
 
-Search by technology or test tool, open the book icon on a card for full details, or compare two stacks alongside their works. Grid cards for samples say **Preview only**. Their categories remain available in list view and in the Category filter.
+Search by technology or test tool, open the book icon on a card for full details, or compare two stacks alongside their works. Select a cover to open the work directly. Former sample bookmarks and search numbers still work.
+
+| Template | Try it |
+| --- | --- |
+| [Noma](sites/noma) | Filter furniture by category, inspect dimensions and review a shopping bag. |
+| [Yuki Mori](sites/yuki-mori) | Explore the illustrations and draft a print request by email. |
+| [Highland](sites/highland) | Search the hiking journal and save trips to revisit. |
+| [Poppiq](sites/poppiq) | Choose a favorite flavor, find a store by city and fill a bag. |
+| [Mae Lee](sites/mae-lee) | Filter fashion photography and browse full images with the arrow keys. |
+| [Kado](sites/kado) | Switch between Japanese and English and explore the studio’s projects. |
+| [Little Planet](sites/little-planet) | Explore an illustrated 2D island, change the weather and solve four clues. |
+| [Crema](sites/crema) | Browse coffee stories and recipes and order a sample print issue. |
+
+Each template has a route under `/sites/<folder-name>/`. Checkout is simulated in the browser. Replace store listings, sample products and `.example` email addresses before launch. Connect your own checkout service for real orders. See [artwork and prompts](ARTWORK.md) for the local images.
+
+### Interactive animation demos
 
 - `/sites/in-motion/` tells an interactive story in three scenes, from a moonlit lake through a neon city to a forest. Between Worlds keeps its original In Motion address and search alias. Choose 1–3 to pin a world, copy its link (such as `?scene=fantasy`), or select Auto to resume touring.
 - `/sites/phase-shift/` draws a field of moving particles. Choose Drift, Orbit or Still, then adjust Rate for speed, Depth for wave height and Mix for the strength of the ripples. A zero rate or the system’s reduced motion setting holds the wave still.
@@ -21,7 +36,9 @@ Search by technology or test tool, open the book icon on a card for full details
 
 Copy one folder from `sites/` without `node_modules`, `.turbo` or `dist`. Run `pnpm install` and `pnpm dev` inside the copy. In the repository, run `pnpm --dir sites/forma dev` or substitute the other folder name. Use `pnpm typecheck`, `pnpm build` and `pnpm preview` to verify the result. Deploy the contents of that site's `dist/` together. Vite builds relative URLs so each demo can run under a subdirectory.
 
-Start at `src/main.tsx` to find the page component and stylesheet. React handles controls and playback state. The hooks connect the page to the TypeScript renderers and release their resources on unmount. The animation loops draw directly to the canvas. Keep the accompanying CSS for masks, keyframes and responsive layout. All three demos use Tailwind utilities without Preflight.
+Start at `src/main.tsx` to find the page component and stylesheet. React handles controls and playback state. The hooks connect the page to the TypeScript renderers and release their resources on unmount. The animation loops draw directly to the canvas. Keep the accompanying CSS for masks, keyframes and responsive layout. The three animation demos use Tailwind utilities without Preflight.
+
+The other eight templates include Tailwind Preflight. Edit content in `src/app.tsx`, replace the WebP files under `public/` and adjust type, color and responsive rules in `src/style.css`. Each template includes its own dialog component. Noma, Poppiq and Crema also include a local `useBag` hook in `src/bag.tsx`. These files travel with the template so you can copy a single folder without the gallery.
 
 For example, copy `use-particle-waves.ts`, `waves.ts` and `controls.ts` from Phase Shift into a React 19 project for a standalone background.
 
@@ -38,9 +55,9 @@ export function WaveBackground() {
 
 Use Node.js 26 and pnpm 10.33.4 from the repository root. Run `pnpm install --frozen-lockfile`, then `pnpm dev` and open [localhost:3000](http://localhost:3000).
 
-The [Next.js gallery](apps/gallery) and [works](sites) share a pnpm workspace. Turborepo follows the gallery's workspace dependencies and builds the works in parallel. Next.js then renders the gallery and all work routes into one static export. Between Worlds shares the gallery runtime. Phase Shift and Forma run their Vite builds in iframes.
+The [Next.js gallery](apps/gallery) and [works](sites) share a pnpm workspace. Turborepo follows the gallery's workspace dependencies and builds the works in parallel. Next.js then renders the gallery and all work routes into one static export. Between Worlds shares the gallery runtime. The other ten works run their Vite builds in iframes.
 
-- Run `pnpm build` from the root for a complete release. Each selected workspace runs its uncached clean task before building or restoring cached files. Four clean tasks still run when all four builds hit the cache.
+- Run `pnpm build` from the root for a complete release. Each selected workspace runs its uncached clean task before building or restoring cached files. Clean tasks still run on cache hits.
 - Inspect the build graph with `pnpm exec turbo run build --filter=@vibe-gallery/gallery --dry`. For local debugging of one work, use `pnpm exec turbo run build --filter=@static/forma`.
 - Changing a work invalidates its build and the final gallery export. Other work builds can reuse the cache. A fresh runner without a restored cache builds everything. No remote cache credentials are required.
 - The gallery imports the Between Worlds component directly from its TypeScript source. Restart `pnpm dev` after editing standalone works or Between Worlds’ public assets to refresh their staged copies.
@@ -76,7 +93,7 @@ The standalone Vite builds use local Fontsource assets. The gallery export adds 
 
 Use a unique slug for each page. The gallery, switcher and comparison tool read the same [catalog](apps/gallery/app/catalog.ts). The dashboard only loads thumbnail images until someone opens a work.
 
-Supply `stack` and `tests` as string arrays for the technologies and test tools used. The grid highlights the first two technologies. Numbered works appear in accession order before unnumbered works. For the collection label, set an optional stable `accession` such as `VG-004` and a one-sentence `caption`. Use `S-` for sample numbers. Captions appear in list view. A live entry with a `reading` gets a book icon that opens the curatorial note. Clicking its cover still goes directly to the work. In a note or sample preview, use the previous and next buttons or the left and right arrow keys to browse the current results. Escape returns focus to the entry that opened the viewer.
+Supply `stack` and `tests` as string arrays for the technologies and test tools used. The grid highlights the first two technologies. Numbered works appear in accession order before unnumbered works. For the collection label, set an optional stable `accession` such as `VG-004` and a one-sentence `caption`. Use `S-` for sample numbers. Captions appear in list view. Set `compact` to `true` to start with the gallery controls collapsed. A live entry with a `reading` gets a book icon that opens the curatorial note. Clicking its cover still goes directly to the work. In a note or sample preview, use the previous and next buttons or the left and right arrow keys to browse the current results. Escape returns focus to the entry that opened the viewer.
 
 ### React and Next.js
 

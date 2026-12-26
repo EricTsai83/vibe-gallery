@@ -4,6 +4,7 @@ export type Site = {
   cover?: string;
   keywords?: string;
   href?: string;
+  compact?: boolean;
   accession?: string;
   caption?: string;
   reading?: string;
@@ -12,88 +13,7 @@ export type Site = {
 };
 
 // A site without a URL is a preview only. Samples never enter the live work list.
-export const samples: Site[] = [
-  [
-    "Noma",
-    "E-commerce",
-    "noma",
-    "quiet living furniture interior chair shop 傢俱 家具",
-    "S-001",
-    "Slanting light traces the curve of a chair.",
-    "The tail of the Q curls toward the olive chair. Follow that curve across the seat and down to the shadow on the floor. The small green Shop button brings the eye back to the left.",
-  ],
-  [
-    "Yuki Mori",
-    "Portfolio",
-    "yuki-mori",
-    "Tokyo rabbit illustrator drawing yellow illustration 插畫",
-    "S-002",
-    "A rabbit races the tip of a pencil.",
-    "Three quick strokes behind the backpack give the rabbit its speed. The red underline beneath the name catches the same angle, carrying the movement all the way across the page.",
-  ],
-  [
-    "Highland",
-    "Editorial",
-    "highland",
-    "hiking travel outdoors journal mountains 旅行 登山 雜誌",
-    "S-003",
-    "A lone hiker gives the peaks their scale.",
-    "Start at the arrow at the foot of the page. The path leads past the hiker, over the ridge and into the mist. The white letters above the mountains take on the light of the clouds.",
-  ],
-  [
-    "Poppiq",
-    "E-commerce",
-    "poppiq",
-    "drinks shop fizzy soda strawberry pink 飲料",
-    "S-005",
-    "Red letters float like bubbles above the cans.",
-    "Look at the tilt of the two cans. They lean apart just enough to let the red lettering dip between them. Small bubbles pick up the round shapes of the fruit and the dots above the letters.",
-  ],
-  [
-    "Mae Lee",
-    "Portfolio",
-    "mae-lee",
-    "photography fashion portrait black white 攝影",
-    "S-006",
-    "Her gaze extends beyond the frame.",
-    "A few strands of hair drift across the sitter’s face. Below, the straight strokes of the name hold the lower edge of the photograph steady. Notice how the white letters meet the dark collar.",
-  ],
-  [
-    "Kado",
-    "Studio",
-    "kado",
-    "architecture Tokyo house concrete 建築",
-    "S-007",
-    "Leaf shadows soften the edges of concrete.",
-    "The roof draws a long diagonal through the garden. A single round lamp interrupts the straight lines of the façade, echoing the last letter of the name above it.",
-  ],
-  [
-    "Little Planet",
-    "Experimental",
-    "little-planet",
-    "3D island world interactive game 互動",
-    "S-008",
-    "A windmill crowns a floating island.",
-    "The sheep, the clouds and the letters share the same soft edges. Follow the waterfall below the rocks to see where the island ends and the open sky begins.",
-  ],
-  [
-    "Crema",
-    "Editorial",
-    "crema",
-    "coffee magazine culture print 咖啡 雜誌",
-    "S-009",
-    "The masthead echoes the brown of the coffee.",
-    "The dark curve inside the cup repeats the brown of the masthead. At the right edge, a narrow column pairs a street photograph with an issue number, like a page from the magazine itself.",
-  ],
-].map(([name, category, slug, keywords, accession, caption, reading]) => ({
-  name,
-  category,
-  keywords,
-  accession,
-  caption,
-  reading,
-  cover: `/gallery/samples/${slug}.webp`,
-}));
+export const samples: Site[] = [];
 
 export type LiveSite = Site & { href: string; source?: string };
 type Details = Partial<Omit<Site, "href">> & { slug?: string };

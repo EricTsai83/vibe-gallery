@@ -40,5 +40,173 @@
     "tests": [
       "Playwright"
     ]
+  },
+  "/works/noma/index.html": {
+    "name": "Noma",
+    "category": "E-commerce",
+    "slug": "noma",
+    "compact": true,
+    "cover": "/gallery/samples/noma.webp",
+    "keywords": "quiet living furniture interior chair shop 傢俱 家具 S-001",
+    "accession": "VG-004",
+    "caption": "Slanting light traces the curve of a chair.",
+    "reading": "The olive Shop button picks up the fabric of the lounge chair. Filter the collection by Seating to compare its rounded profile with the straighter lines of the sofa.",
+    "stack": [
+      "React",
+      "Vite",
+      "TypeScript",
+      "Tailwind CSS",
+      "Lucide"
+    ],
+    "tests": [
+      "Playwright"
+    ]
+  },
+  "/works/yuki-mori/index.html": {
+    "name": "Yuki Mori",
+    "category": "Portfolio",
+    "slug": "yuki-mori",
+    "compact": true,
+    "cover": "/gallery/samples/yuki-mori.webp",
+    "keywords": "Tokyo rabbit illustrator drawing yellow illustration 插畫 S-002",
+    "accession": "VG-005",
+    "caption": "A rabbit races the tip of a pencil.",
+    "reading": "The slant of the lettering follows the running rabbit. Open an illustration to see how the same loose pencil marks look on a print, then choose a design for a print request.",
+    "stack": [
+      "React",
+      "Vite",
+      "TypeScript",
+      "Tailwind CSS",
+      "Lucide"
+    ],
+    "tests": [
+      "Playwright"
+    ]
+  },
+  "/works/highland/index.html": {
+    "name": "Highland",
+    "category": "Editorial",
+    "slug": "highland",
+    "compact": true,
+    "cover": "/gallery/samples/highland.webp",
+    "keywords": "hiking travel outdoors journal mountains 旅行 登山 雜誌 S-003",
+    "accession": "VG-006",
+    "caption": "A lone hiker gives the peaks their scale.",
+    "reading": "A tiny hiker against a ridge gives the mountains their scale. Follow the arrow down to the journal and save a route to build a personal reading list.",
+    "stack": [
+      "React",
+      "Vite",
+      "TypeScript",
+      "Tailwind CSS",
+      "Lucide"
+    ],
+    "tests": [
+      "Playwright"
+    ]
+  },
+  "/works/poppiq/index.html": {
+    "name": "Poppiq",
+    "category": "E-commerce",
+    "slug": "poppiq",
+    "compact": true,
+    "cover": "/gallery/samples/poppiq.webp",
+    "keywords": "drinks shop fizzy soda strawberry pink 飲料 S-005",
+    "accession": "VG-007",
+    "caption": "Red letters float like bubbles above the cans.",
+    "reading": "The tilted cans and the loose red lettering give the page its bounce. Search for a flavor, mark a favorite or find a shop by city.",
+    "stack": [
+      "React",
+      "Vite",
+      "TypeScript",
+      "Tailwind CSS",
+      "Lucide"
+    ],
+    "tests": [
+      "Playwright"
+    ]
+  },
+  "/works/mae-lee/index.html": {
+    "name": "Mae Lee",
+    "category": "Portfolio",
+    "slug": "mae-lee",
+    "compact": true,
+    "cover": "/gallery/samples/mae-lee.webp",
+    "keywords": "photography fashion portrait black white 攝影 S-006",
+    "accession": "VG-008",
+    "caption": "Her gaze extends beyond the frame.",
+    "reading": "The white letters meet the dark collar at the bottom of the portrait. Open a photograph and use the arrow keys to see how the framing changes across the series.",
+    "stack": [
+      "React",
+      "Vite",
+      "TypeScript",
+      "Tailwind CSS",
+      "Lucide"
+    ],
+    "tests": [
+      "Playwright"
+    ]
+  },
+  "/works/kado/index.html": {
+    "name": "Kado",
+    "category": "Studio",
+    "slug": "kado",
+    "compact": true,
+    "cover": "/gallery/samples/kado.webp",
+    "keywords": "architecture Tokyo house concrete 建築 S-007",
+    "accession": "VG-009",
+    "caption": "Leaf shadows soften the edges of concrete.",
+    "reading": "The weight of the wordmark echoes the concrete roof. Switch between English and Japanese, then open a project to follow the light through its rooms.",
+    "stack": [
+      "React",
+      "Vite",
+      "TypeScript",
+      "Tailwind CSS",
+      "Lucide"
+    ],
+    "tests": [
+      "Playwright"
+    ]
+  },
+  "/works/little-planet/index.html": {
+    "name": "Little Planet",
+    "category": "Experimental",
+    "slug": "little-planet",
+    "compact": true,
+    "cover": "/gallery/samples/little-planet.webp",
+    "keywords": "2D illustrated island world interactive game 互動 S-008",
+    "accession": "VG-010",
+    "caption": "A windmill crowns a floating island.",
+    "reading": "The sheep, clouds and letters share the same soft edges. Choose Play to follow four clues around the illustrated island, then try finding the landmarks on a rainy night.",
+    "stack": [
+      "React",
+      "Vite",
+      "TypeScript",
+      "Tailwind CSS",
+      "Lucide"
+    ],
+    "tests": [
+      "Playwright"
+    ]
+  },
+  "/works/crema/index.html": {
+    "name": "Crema",
+    "category": "Editorial",
+    "slug": "crema",
+    "compact": true,
+    "cover": "/gallery/samples/crema.webp",
+    "keywords": "coffee magazine culture print 咖啡 雜誌 S-009",
+    "accession": "VG-011",
+    "caption": "The masthead echoes the brown of the coffee.",
+    "reading": "The masthead repeats the dark brown of the coffee. Open the narrow column beside the cup for a story from Rome, or browse the recipe index for a new way to brew.",
+    "stack": [
+      "React",
+      "Vite",
+      "TypeScript",
+      "Tailwind CSS",
+      "Lucide"
+    ],
+    "tests": [
+      "Playwright"
+    ]
   }
 }

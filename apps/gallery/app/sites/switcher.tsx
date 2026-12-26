@@ -13,7 +13,7 @@ import {
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-type Entry = { name: string; href: string };
+type Entry = { name: string; href: string; compact?: boolean };
 
 const control = {
   variant: "ghost",
@@ -31,13 +31,14 @@ export default function Switcher({ sites }: { sites: Entry[] }) {
   const index = sites.findIndex(
     (site) => site.href === pathname.replace(/\/?$/, "/"),
   );
-  const [collapsed, setCollapsed] = useState<boolean | null>(null);
+  const [preference, setCollapsed] = useState<boolean | null>(null);
   const embedded = useSyncExternalStore(
     subscribe,
     () => window.self !== window.top,
     () => true,
   );
   if (embedded || index < 0) return null;
+  const collapsed = preference ?? (sites[index].compact ? true : null);
   const previous = sites[(index + sites.length - 1) % sites.length];
   const next = sites[(index + 1) % sites.length];
 

@@ -31,6 +31,14 @@
     "tw-animate-css": "^1.5.0",
     "@vibe-gallery/in-motion": "workspace:*",
     "@static/phase-shift": "workspace:*",
-    "@static/forma": "workspace:*"
+    "@static/forma": "workspace:*",
+    "@static/noma": "workspace:*",
+    "@static/yuki-mori": "workspace:*",
+    "@static/highland": "workspace:*",
+    "@static/poppiq": "workspace:*",
+    "@static/mae-lee": "workspace:*",
+    "@static/kado": "workspace:*",
+    "@static/little-planet": "workspace:*",
+    "@static/crema": "workspace:*"
   }
 }
