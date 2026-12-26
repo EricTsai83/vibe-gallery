@@ -414,7 +414,12 @@ test("Little Planet uses weather controls and switches the cottage lights", asyn
 
 test("Little Planet uses hidden targets, paired clues and weather on every trail", async ({
   page,
+  browserName,
 }) => {
+  test.slow(
+    browserName === "webkit",
+    "Solving eight clues with weather changes and a retry can take over 30 seconds on Linux WebKit",
+  );
   const site = await open(page, "little-planet");
   await site.getByRole("button", { name: "Play", exact: true }).click();
   const clue = site.locator(".guide p");
@@ -431,8 +436,10 @@ test("Little Planet uses hidden targets, paired clues and weather on every trail
     if (
       on !== undefined &&
       (await toggle.getAttribute("aria-pressed")) !== String(on)
-    )
+    ) {
       await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-pressed", String(on));
+    }
   };
   const solve = async () => {
     const step = await currentStep();
