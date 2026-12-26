@@ -1,9 +1,11 @@
 import { defineConfig } from "@playwright/test";
+import { pullRequestSpecs } from "./scripts/browser-scope";
 
 const baseURL = process.env.GALLERY_URL || "http://127.0.0.1:43912";
 export default defineConfig({
   testDir: "./tests/browser",
-  use: { baseURL, reducedMotion: "reduce" },
+  testMatch: pullRequestSpecs(process.env.GALLERY_PR_BASE),
+  use: { baseURL, contextOptions: { reducedMotion: "reduce" } },
   projects: [
     {
       name: "desktop",

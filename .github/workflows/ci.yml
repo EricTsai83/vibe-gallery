@@ -8,28 +8,101 @@ on:
 permissions:
   contents: read
 
+# Supersede older revisions of the same PR. Keep every main build independent.
+concurrency:
+  group: gallery-ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  verify:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    env:
+      TURBO_CACHE_DIR: .turbo/cache
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v5
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@v5
+        id: turbo
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml') }}-
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
-      - run: pnpm exec playwright install --with-deps chromium webkit
-      - run: pnpm test:e2e
-      - uses: actions/upload-artifact@v4
+      # A prefix restore includes previous gallery exports. Avoid re-uploading
+      # their history in every new cache entry as the collection grows.
+      - name: Keep only current Turbo tasks in the runner cache
+        if: steps.turbo.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          hashes=$(pnpm exec turbo run build typecheck --dry=json | jq -r '.tasks[].hash')
+          for file in "$TURBO_CACHE_DIR"/*; do
+            if [[ ${file##*/} =~ ^([a-f0-9]{16})[.-] ]] && ! grep -Fxq "${BASH_REMATCH[1]}" <<< "$hashes"; then
+              rm -f -- "$file"
+            fi
+          done
+      - uses: actions/upload-artifact@v6
+        with:
+          name: gallery-export
+          path: |
+            apps/gallery/out
+            apps/gallery/dist/index.html
+          if-no-files-found: error
+          retention-days: 1
+
+  browser:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: desktop
+            engine: chromium
+          - project: mobile
+            engine: webkit
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # The first parent of GitHub's PR merge commit is the base being tested.
+          fetch-depth: 2
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps ${{ matrix.engine }}
+      - uses: actions/download-artifact@v6
+        with:
+          name: gallery-export
+          path: apps/gallery
+      - run: pnpm test:e2e --project=${{ matrix.project }}
+        env:
+          GALLERY_PR_BASE: ${{ github.event.pull_request.base.sha }}
+      - uses: actions/upload-artifact@v6
         if: failure()
         with:
-          name: playwright-results
+          name: playwright-results-${{ matrix.project }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  # Keep the existing status check for branch protection, even on upstream failures.
+  verify:
+    if: always()
+    needs: [build, browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: test "${{ needs.build.result }}" = success && test "${{ needs.browser.result }}" = success

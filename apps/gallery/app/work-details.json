@@ -155,15 +155,17 @@
     "keywords": "2D illustrated island world interactive game 互動 S-008",
     "accession": "VG-010",
     "caption": "A windmill crowns a floating island.",
-    "reading": "The sheep, clouds and letters share the same soft edges. Choose Play to follow four clues around the illustrated island, then try finding the landmarks on a rainy night.",
+    "reading": "The sheep, clouds and letters share the same soft edges. Choose Play to follow four pairs of clues. Change the weather and time of day to discover what the island hides.",
     "stack": [
       "React",
       "Vite",
       "TypeScript",
       "Tailwind CSS",
+      "Canvas 2D",
       "Lucide"
     ],
     "tests": [
+      "Node.js test runner",
       "Playwright"
     ]
   },
