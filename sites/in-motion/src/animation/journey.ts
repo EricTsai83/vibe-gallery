@@ -2483,6 +2483,10 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
           paint("M5 1 L-4 -2 L-9 -2 L-7 -1 L-15 0 L-6 0Z M-8 -4 L-15 -3 L-10 -4Z","#d4eeffde");
         });
       }));
+      const elapsed = time - (launches[releaseIndex]?.time ?? -1);
+      // The gunwale slopes down towards the stern in screen space.
+      // Compensate at the apex only, so spray still lands on the lake.
+      const arcHeight = (rise: number, dx: number) => rise + .108*Math.max(0,-dx);
       // Reconstruct the sheet from the two edges of the moving blade.
       // Older slices roll outwards, then collapse back into the lake.
       for (const side of [-1,1]) {
@@ -2506,10 +2510,12 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
           const wet = variation(i,22+side);
           const lift = 4*u*(1-u)*power;
           const collapse = ramp(.29,.73,u)*(.4+.6*variation(i,83));
-          const h = lift*(near ? 10 : 10.5)*(.18+.93*turbulence+.21*wet)*(1-.72*collapse);
+          // When the load comes off, the lip tears into flying fragments.
+          const breakup = ramp(-.27,-.035,elapsed)*(.42+.56*variation(i,37));
+          const h = lift*(near ? 10 : 10.5)*(.18+.93*turbulence+.21*wet)*(1-.72*collapse)*(1-breakup);
           const top = py-h;
           const tear = ramp(.29,.73,u)*variation(i,66+side);
-          const opacity = power*ramp(0,.16,u)*ramp(.97,.46,u)*(1-tear);
+          const opacity = power*ramp(0,.16,u)*ramp(.97,.46,u)*(1-tear)*(1-.49*breakup);
           const hue = variation(i,26)>.84 ? "#ffe3b6" : wet>.5 ? "#d4eaff" : "#a3cce6";
           // Split the lip into translucent overlapping strokes, leaving
           // dark gaps where each tongue breaks up into foam.
@@ -2530,10 +2536,10 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
           // The fastest fragments outrun the rim, stretch along their
           // trajectory and fall clear of the receding paddle.
           const mist = variation(i,72+side);
-          if (mist>.65) {
-            const dx = side*speed*(.84+.64*mist);
+          if (mist>(near ? .63 : .55)) {
+            const dx = side*speed*(.95+.68*mist);
             const dy = 7+19*variation(i,76);
-            const rise = 9+12*variation(i,79+side);
+            const rise = arcHeight(9+12*variation(i,79+side),dx);
             const vy = dy + 4*rise*(2*u-1);
             fade(.93*power*ramp(0,.23,u)*ramp(.94,.63,u),()=>{
               local(root+dx*u,dy*u-4*rise*u*(1-u),Math.atan2(vy,dx),()=>{
@@ -2548,9 +2554,35 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
           previous = [px,top+.6];
         }
       }
+      // Carry torn pieces of the lip past the blade. Larger fragments
+      // stretch and split before falling into the broken wake.
+      for (let j=0; j<15; j++) {
+        const site = launches[releaseIndex-22+j];
+        if (!site) continue;
+        const seed = variation(j,128);
+        const side = j%3 ? -1 : 1;
+        const span = .245+.15*seed;
+        const u = (time-site.time)/span;
+        if (u<=0 || u>=1) continue;
+        const dx = side*(24+36*variation(j,132)) - 6;
+        const dy = 9+13*variation(j,129);
+        const lift = arcHeight(135*span*span,dx);
+        const px = waterX(site) + 7*side + dx*u;
+        const py = -3 + dy*u - 4*lift*u*(1-u);
+        const tilt = Math.atan2(dy+4*lift*(2*u-1),dx);
+        const split = ramp(.12,.69,u);
+        const size = (.46+1.16*seed*seed)*(1-.37*split);
+        fade(ramp(0,.19,u)*ramp(1,.57,u),()=>local(px,py,tilt,()=>{
+          c.scale(size,size);
+          const tip = -7+5*split;
+          paint(`M${tip} 0 Q-2 -1.5 1 -1 Q2 .6 0 1Z`,"#95c7e6bd");
+          oval(.14,-.44,1.18,.54,"#e6f6ff");
+          oval(tip-6*split,3*split*side,.89,.53,"#c7e4fedb");
+        }));
+      }
       // The crest rolls around a pocket of dark water on the aft edge.
       // Leave the pocket open at one end as it pinches off.
-      fade(ramp(0,4,depth), () => local(surface-4,1.7, .17*(noise(lakeTime*8,19)-.5),()=>{
+      fade(ramp(0,4,depth)*ramp(-.01,-.23,elapsed), () => local(surface-4,1.7, .17*(noise(lakeTime*8,19)-.5),()=>{
         c.scale((.42+.64*load)*fan, (.45+.82*load)*swell);
         paint("M-26 1 Q-13 -4 -8 -2 L4 -1 L14 0 Q2 7 -7 7 L-19 5 L-14 4 L-28 3 L-16 2Z",
           grad(0,-2,0,8,"#0a2447bc","#020f22ff","#0a2d4ade"));
@@ -2577,24 +2609,23 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
               grad(0,-3,0,4,"#a5daffa6","#669bc2a6","#24578630"));
             paint("M-12 0 Q-9 -2 -6 -1 L-4 -2 L-3 0 L-10 1Z M1 1 Q6 -2 11 0 L6 0 L5 1Z", "#ddf1ffdf");
           });
-          for (let k=0; k<8; k++) {
+          for (let k=0; k<5+5*variation(j,123); k++) {
             const r = variation(j,90+k);
             const dx = (r-.5)*(17+24*scatter);
             const dy = (variation(j,98+k)-.5)*(7+22*scatter);
-            const size = (.42+1.05*variation(j,108+k))*(1-.33*u);
-            if (k%3===0) {
+            const size = (.38+1.18*variation(j,108+k)**1.4)*(1-.31*u);
+            if (variation(j,134+k)>.66) {
               local(dx,dy,variation(j,116+k)-.5,()=>{
-                c.scale(size,size);
+                c.scale(size*(.56+variation(j,144+k)),size);
                 paint("M-5 0 Q-3 -2 0 -1 Q2 -2 5 -.4 L3 0 L4 1 Q0 2 -5 0Z","#9bc9eb99");
                 paint("M-3 0 L-1 -1 L2 -.8 L0 .3Z M3 1 L6 .5 L4 1.5Z","#eefbffdb");
               });
-            } else oval(dx,dy,size*1.25,size*.74,k===1 ? "#f4dbab" : "#d0eaffd9");
+            } else oval(dx,dy,size*1.25,size*.74,k===1 ? "#f4dbab" : "rgba(202,227,248,"+(.4+.58*r)+")");
           }
         }));
       }
       // A film lifts with the blade, separating into two narrow filaments.
       const clear = -depth*(1+.216*Math.tan(bladeAngle));
-      const elapsed = time - (launches[releaseIndex]?.time ?? -1);
       fade(ramp(0,2,clear)*ramp(.32,.172,elapsed)*ramp(-.02,.03,elapsed), () => {
         const h = Math.max(0,clear-5*(sin(bladeAngle)-.216*cos(bladeAngle)));
         const split = ramp(.06,.21,elapsed);
@@ -2605,7 +2636,7 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
           c.scale(1-.64*gap,1-gap);
           paint(`M-14 1 Q-2 0 -2 ${-h} L7 ${-h-1} Q${edge} 0 10 0 L3 1 L1 ${-h*split} L-4 1Z`,
             grad(0,-h,0,2,"#c5eaffb6","#5c9cc7cb","#a1dffa20"));
-          paint(`M0 ${-h} Q0 1 -11 1 Q-2 1 -1 ${-h}Z M4 ${-h} L${edge} 0 L6 ${-h-1}Z`,"#e9faff");
+          paint(`M0 ${-h} Q0 1 -11 1 Q-2 1 -1 ${-h}Z M4 ${-h} Q3 ${-.5*h} ${edge} 0 L6 ${-h-1}Z`,"#daf4ffab");
         });
       });
       // Cast spray from the two blade edges at staggered instants. Its
@@ -2620,7 +2651,7 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
           const power = ramp(-1.5,3.5,site.depth);
           const span = (.20+.17*variation(i+3,3))*(.6+.4*power);
           const u = age/span;
-          const dx = side*(15 + 34*variation(i,6)) - 2 + gust*13;
+          const dx = side*(18 + 36*variation(i,6)) - 3 + gust*12;
           const dy = (side>0 ? 10 : 1) + 13*variation(i,4);
           if (u >= 1) {
             const settle = (age-span)/.12;
@@ -2632,7 +2663,7 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
             }));
             continue;
           }
-          const height = (side>0 ? 171 : 158)*span*span;
+          const height = arcHeight((side>0 ? 171 : 158)*span*span,dx);
           const size = .43 + 1.18*variation(i,7)**2;
           const vy = dy + 4*height*(2*u-1);
           const stretch = 1 + .96*Math.abs(vy)/(4*height);
