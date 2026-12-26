@@ -20,7 +20,7 @@ Search by technology or test tool, open the book icon on a card for full details
 | [Mae Lee](sites/mae-lee) | Read track notes for the fictional K-pop mini album Air Kiss and save concept photos. |
 | [Kado](sites/kado) | Explore the studio’s projects and design journal in Japanese. Compare the three covers on the standalone site with `?edition=print`, `?edition=engawa` (default) and `?edition=shade`. |
 | [Little Planet](sites/little-planet) | Explore six places or solve four pairs of clues by changing the weather and time of day. |
-| [Crema](sites/crema) | Browse coffee stories and recipes and order a sample print issue. |
+| [Tavola](sites/crema) | Visit a Roman trattoria from breakfast to dinner, browse kitchen stories and recipes, and try the demo shop for olive oil, pasta plates and the Tavola cookbook. |
 
 Each template has a route under `/sites/<folder-name>/`. Checkout is simulated in the browser. Replace store listings, sample products and `.example` email addresses before launch. Connect your own checkout service for real orders. See [artwork and prompts](ARTWORK.md) for the local images.
 
@@ -37,9 +37,11 @@ Copy one folder from `sites/` without `node_modules`, `.turbo` or `dist`. Run `p
 
 Start at `src/main.tsx` to find the page component and stylesheet. React handles controls and playback state. The hooks connect the page to the TypeScript renderers and release their resources on unmount. The animation loops draw directly to the canvas. Keep the accompanying CSS for masks, keyframes and responsive layout. The three animation demos use Tailwind utilities without Preflight.
 
-The other seven templates include Tailwind Preflight. For most of them, edit content in `src/app.tsx`, replace the WebP files under `public/` and adjust type, color and responsive rules in `src/style.css`. Each template includes its own dialog component. Noma, Poppiq and Crema also include a local `useBag` hook in `src/bag.tsx`. These files travel with the template so you can copy a single folder without the gallery.
+The other seven templates include Tailwind Preflight. For most of them, edit content in `src/app.tsx`, replace the WebP files under `public/` and adjust type, color and responsive rules in `src/style.css`. Each template includes its own dialog component. Noma, Poppiq and Tavola also include a local `useBag` hook in `src/bag.tsx`. These files travel with the template so you can copy a single folder without the gallery.
 
 Follow the [Noma setup and customization guide](sites/noma/README.md) to run the furniture template independently. Edit [the catalog](sites/noma/src/catalog.ts) to add products, reorder cards or pair material studies with products. The image build generates responsive AVIF files and WebP fallbacks. The optional WebGL viewer loads on the first eligible card interaction.
+
+For Tavola, edit the time-of-day scenes, opening hours, menu, stories and shop products in [content.ts](sites/crema/src/content.ts). Each story names its image so you can reorder stories freely. If you replace the morning image, update the preload in [index.html](sites/crema/index.html) too. The shared type and colors live in `src/style.css`, with separate styles for the postcard, page sections and dialogs. The `crema` folder and route keep existing links working.
 
 For example, copy `use-particle-waves.ts`, `waves.ts` and `controls.ts` from Phase Shift into a React 19 project for a standalone background.
 
