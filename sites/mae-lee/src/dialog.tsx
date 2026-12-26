@@ -1,12 +1,21 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  type ReactNode,
+  type KeyboardEventHandler,
+} from "react";
 import { X } from "lucide-react";
 
 export default function Dialog({
   title,
+  dismiss,
+  onKeyDown,
   close,
   children,
 }: {
   title: string;
+  dismiss: string;
+  onKeyDown?: KeyboardEventHandler<HTMLDialogElement>;
   close: () => void;
   children: ReactNode;
 }) {
@@ -20,6 +29,7 @@ export default function Dialog({
     <dialog
       ref={ref}
       aria-label={title}
+      onKeyDown={onKeyDown}
       onCancel={close}
       onClick={(e) => {
         if (e.target !== ref.current) return;
@@ -33,7 +43,7 @@ export default function Dialog({
           close();
       }}
     >
-      <button className="dismiss" aria-label="Close" onClick={close}>
+      <button className="dismiss" aria-label={dismiss} onClick={close}>
         <X size={21} />
       </button>
       {children}

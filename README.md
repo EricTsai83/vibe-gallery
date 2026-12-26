@@ -17,7 +17,7 @@ Search by technology or test tool, open the book icon on a card for full details
 | [Noma](sites/noma) | Filter furniture by category, inspect dimensions and review a shopping bag. |
 | [Yuki Mori](sites/yuki-mori) | Explore the illustrations and draft a print request by email. |
 | [Poppiq](sites/poppiq) | Choose a favorite flavor, find a store by city and fill a bag. |
-| [Mae Lee](sites/mae-lee) | Filter fashion photography and browse full images with the arrow keys. |
+| [Mae Lee](sites/mae-lee) | Read track notes for the fictional K-pop mini album Air Kiss and save concept photos. |
 | [Kado](sites/kado) | Explore the studio’s projects and design journal in Japanese. Compare the three covers on the standalone site with `?edition=print`, `?edition=engawa` (default) and `?edition=shade`. |
 | [Little Planet](sites/little-planet) | Explore an illustrated 2D island, change the weather and solve four clues. |
 | [Crema](sites/crema) | Browse coffee stories and recipes and order a sample print issue. |

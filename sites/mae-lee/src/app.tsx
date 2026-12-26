@@ -1,164 +1,272 @@
 import { useEffect, useState } from "react";
-import { Menu, ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ArrowUpRight,
+  Globe,
+  Download,
+  Menu,
+} from "lucide-react";
 import Dialog from "./dialog";
+import Album from "./album";
+import { AirKiss, Monogram, Wordmark } from "./wordmark";
+
+const sections = {
+  Album: "앨범",
+  Portfolio: "콘셉트 포토",
+  Profile: "프로필",
+  Contact: "문의",
+};
+const categories = {
+  All: "전체",
+  Outdoor: "야외",
+  Studio: "스튜디오",
+  Beauty: "뷰티",
+};
 const photos = [
-  ["Still / Moving", "Editorial", "Wind study, Tokyo Bay", "2026"],
-  ["Last Train", "Campaign", "After hours in Shinjuku", "2025"],
-  ["In Between", "Editorial", "Tailoring and the spaces of Setagaya", "2025"],
-  ["The Warm Hour", "Beauty", "Natural light study, Nakameguro", "2024"],
-];
-const links = ["Portfolio", "Projects", "About", "Contact"];
+  {
+    title: "Still / Moving",
+    kind: "Outdoor",
+    city: "Seoul",
+    alt: "Wind lifts her hair against the summer sky.",
+    ko: "여름 하늘을 배경으로 바람에 흩날리는 머리카락.",
+  },
+  {
+    title: "Redline",
+    kind: "Outdoor",
+    city: "Tokyo",
+    alt: "A red racing jacket catches the flash on a Tokyo street.",
+    ko: "도쿄 거리에서 플래시에 반짝이는 빨간 레이싱 재킷.",
+  },
+  {
+    title: "Off Beat",
+    kind: "Studio",
+    city: "Tokyo",
+    alt: "A dancer in a black blazer holds a low pose in the studio.",
+    ko: "검은 재킷을 입고 스튜디오에서 낮은 자세를 취한 댄서.",
+  },
+  {
+    title: "Pink Noise",
+    kind: "Beauty",
+    city: "Seoul",
+    alt: "Crystal eyeliner and chrome nails in a pink close-up.",
+    ko: "눈가의 크리스털과 크롬 네일이 돋보이는 핑크빛 클로즈업.",
+  },
+] as const;
+
+function photoUrl(index: number) {
+  return "./Mae-Lee-Air-Kiss-0" + (index + 1) + ".webp";
+}
+
+function move(by: number, index: number) {
+  return (index + by + photos.length) % photos.length;
+}
+
 export default function App() {
   const [menu, open] = useState(false);
   const [index, select] = useState<number>();
   const [type, filter] = useState("All");
-  const visible = photos
-    .map((_, i) => i)
-    .filter((i) => type === "All" || type === photos[i][1]);
-  function move(by: number) {
-    select((i) =>
-      i === undefined ? undefined : (i + by + photos.length) % photos.length,
-    );
-  }
+  const [ko, setKo] = useState(false);
+  const t = (en: string, kr: string) => (ko ? kr : en);
+  const current = index === undefined ? undefined : photos[index];
+
   useEffect(() => {
-    function navigate(e: KeyboardEvent) {
-      if (e.key === "ArrowLeft") move(-1);
-      if (e.key === "ArrowRight") move(1);
-    }
-    window.addEventListener("keydown", navigate);
-    return () => window.removeEventListener("keydown", navigate);
-  }, []);
-  const nav = links.map((l) => (
-    <a key={l} href={"#" + l} onClick={() => open(false)}>
-      {l}
+    document.documentElement.lang = ko ? "ko" : "en";
+  }, [ko]);
+
+  const nav = Object.entries(sections).map(([name, translation]) => (
+    <a key={name} href={"#" + name} onClick={() => open(false)}>
+      {t(name === "Portfolio" ? "Concept Photos" : name, translation)}
+      {name === "Contact" && <ArrowUpRight size={16} />}
     </a>
   ));
+
   return (
     <main>
-      <section className="hero">
+      <section className="hero" id="Top">
+        <img
+          className="cover"
+          src="./hero.webp"
+          fetchPriority="high"
+          alt={t(
+            "A windblown portrait with silver hoops against the blue sky.",
+            "푸른 하늘 아래 바람을 맞는 실버 링 귀걸이의 모델.",
+          )}
+        />
         <header className="topbar">
-          <a className="logo" href="#">
-            Mae Lee
+          <a className="logo" href="#Top" aria-label="Mae Lee">
+            <Monogram />
           </a>
           <nav>{nav}</nav>
-          <button aria-label="Menu" onClick={() => open(true)}>
-            <Menu size={30} strokeWidth={1.2} />
+          <div className="language">
+            <Globe size={17} strokeWidth={1.7} />
+            <button lang="en" aria-pressed={!ko} onClick={() => setKo(false)}>
+              EN
+            </button>
+            <span>/</span>
+            <button lang="ko" aria-pressed={ko} onClick={() => setKo(true)}>
+              KR
+            </button>
+          </div>
+          <button
+            className="menu"
+            aria-label={t("Menu", "메뉴")}
+            onClick={() => open(true)}
+          >
+            <Menu size={28} strokeWidth={1.6} />
           </button>
         </header>
-        <p>
-          Fashion
-          <br />
-          Photographer
-          <br />
-          Tokyo
-        </p>
-        <h1>
-          <a href="#Portfolio">
-            <svg viewBox="0 0 1000 174" role="img" aria-label="Mae Lee">
-              <text
-                x="-8"
-                y="170"
-                textLength="1016"
-                lengthAdjust="spacingAndGlyphs"
-              >
-                MAE LEE
-              </text>
-            </svg>
-          </a>
-        </h1>
+        <div className="identity">
+          <p className="label">
+            {t("The 1st Mini Album", "첫 번째 미니 앨범")}
+          </p>
+          <h1>
+            <a href="#Album" aria-label="Mae Lee — Air Kiss">
+              <Wordmark />
+              <AirKiss />
+            </a>
+          </h1>
+        </div>
+        <a className="explore label" href="#Album">
+          <span className="circle">
+            <ArrowDown />
+          </span>
+          {t("Explore the album", "앨범 보기")}
+        </a>
       </section>
-      <section className="p-[4vw] py-16" id="Portfolio">
-        <div className="flex flex-wrap justify-between gap-6 items-center mb-12">
-          <h2>Portfolio</h2>
-          <div className="flex flex-wrap gap-5">
-            {["All", "Editorial", "Campaign", "Beauty"].map((t) => (
+      <Album ko={ko} />
+      <section className="collection" id="Portfolio">
+        <div className="section-heading">
+          <h2>{t("Concept Photos", sections.Portfolio)}</h2>
+          <div className="filters">
+            {Object.entries(categories).map(([key, translation]) => (
               <button
-                key={t}
-                aria-pressed={t === type}
-                className="opacity-55 aria-pressed:opacity-100 aria-pressed:underline underline-offset-8"
-                onClick={() => filter(t)}
+                key={key}
+                aria-pressed={type === key}
+                onClick={() => filter(key)}
               >
-                {t}
+                {t(key, translation)}
               </button>
             ))}
           </div>
         </div>
-        <div className="grid sm:grid-cols-2 gap-[4vw]">
-          {visible.map((i) => (
-            <button key={i} className="photo group" onClick={() => select(i)}>
-              <div className="overflow-hidden">
-                <img
-                  loading="lazy"
-                  className="w-full group-hover:scale-105"
-                  src={"./" + i + ".webp"}
-                  alt={photos[i][2]}
-                />
-              </div>
-              <div className="flex justify-between mt-3">
-                {photos[i][0]}
-                <span>{photos[i][3]}</span>
-              </div>
-            </button>
-          ))}
+        <div className="grid sm:grid-cols-2 gap-x-[3vw] gap-y-12">
+          {photos.map(
+            (photo, i) =>
+              (type === "All" || type === photo.kind) && (
+                <button
+                  key={photo.title}
+                  className="photo"
+                  aria-label={t("View ", "사진 보기 ") + photo.title}
+                  onClick={() => select(i)}
+                >
+                  <span className="print">
+                    <img src={photoUrl(i)} alt={t(photo.alt, photo.ko)} />
+                  </span>
+                  <span className="caption">
+                    <span className="label">0{i + 1}</span>
+                    {photo.title}
+                    <ArrowUpRight />
+                  </span>
+                </button>
+              ),
+          )}
         </div>
       </section>
-      <section id="Projects" className="p-[4vw] py-16 bg-[#e5e4df] text-black">
-        <h2>Projects</h2>
-        {photos.map(([name, kind, , year], i) => (
-          <button
-            key={name}
-            onClick={() => select(i)}
-            className="flex w-full items-center justify-between py-6 border-b hover:pl-2"
-          >
-            <span>{name}</span>
-            <span className="hidden sm:inline">{kind}</span>
-            {year}
-            <ArrowUpRight />
-          </button>
-        ))}
-      </section>
-      <footer className="grid md:grid-cols-2 p-[5vw] py-20 gap-16">
-        <section id="About">
-          <h2>About</h2>
-          <p className="max-w-lg mt-6">
-            Mae Lee is a fashion photographer based in Tokyo. Her portraits
-            follow the movement of fabric and the changing light of the city,
-            from quiet studio sessions to late trains through Shinjuku.
+      <section id="Profile">
+        <div>
+          <h2>{t("Profile", sections.Profile)}</h2>
+          <p className="profile-name">
+            {t("Mae Lee", "메이 리")} <span>{t("메이 리", "Mae Lee")}</span>
           </p>
-        </section>
-        <section id="Contact">
-          <h2>Contact</h2>
-          <p className="my-6">Editorial commissions and bookings</p>
-          <a className="underline" href="mailto:studio@maelee.example">
-            studio@maelee.example ↗
-          </a>
-        </section>
+          <p>
+            {t(
+              "Mae Lee is a singer and dancer based in Seoul. Her first solo mini album, Air Kiss, grew out of late-night rehearsals in Seoul and a summer spent recording in Tokyo.",
+              "메이 리는 서울을 기반으로 활동하는 가수이자 댄서입니다. 서울에서 밤늦게까지 이어진 안무 연습과 도쿄에서 녹음하며 보낸 여름이 첫 솔로 미니 앨범 Air Kiss에 담겨 있습니다.",
+            )}
+          </p>
+        </div>
+        <figure>
+          <img
+            loading="lazy"
+            src="./profile.webp"
+            alt={t(
+              "Mae Lee smiles and flashes a peace sign backstage.",
+              "대기실에서 미소를 지으며 브이 포즈를 취하는 메이 리.",
+            )}
+          />
+          <figcaption>
+            <Monogram />
+            <span className="label">Mae Lee ✦ Air Kiss</span>
+          </figcaption>
+        </figure>
+      </section>
+      <footer id="Contact">
+        <span className="label">{t("Contact", sections.Contact)}</span>
+        <a className="contact-link" href="mailto:studio@maelee.example">
+          studio@maelee.example <ArrowUpRight />
+        </a>
+        <a
+          className="circle"
+          href="#Top"
+          aria-label={t("Back to top", "맨 위로")}
+        >
+          <ArrowUp />
+        </a>
       </footer>
       {menu && (
-        <Dialog title="Menu" close={() => open(false)}>
+        <Dialog
+          title={t("Menu", "메뉴")}
+          dismiss={t("Close", "닫기")}
+          close={() => open(false)}
+        >
           <nav>{nav}</nav>
         </Dialog>
       )}
-      {index !== undefined && (
-        <Dialog title="Photograph" close={() => select(undefined)}>
-          <div className="counter">0{index + 1} / 04</div>
-          <img
-            className="mx-auto max-h-[61dvh] my-5"
-            src={"./" + index + ".webp"}
-            alt={photos[index][2]}
-          />
-          <div className="flex gap-3 items-center justify-between">
-            <button aria-label="Previous photograph" onClick={() => move(-1)}>
-              <ArrowLeft />
-            </button>
-            <div className="text-center" aria-live="polite">
-              {photos[index][0]}
-              <br />
-              <small>{photos[index][2]}</small>
+      {index !== undefined && current && (
+        <Dialog
+          title={t("Photograph", "사진")}
+          dismiss={t("Close", "닫기")}
+          close={() => select(undefined)}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowLeft") select(move(-1, index));
+            if (event.key === "ArrowRight") select(move(1, index));
+          }}
+        >
+          <div className="viewer">
+            <div className="viewer-top label">
+              0{index + 1} / 0{photos.length}
+              <a href={photoUrl(index)} download>
+                <Download size={17} />
+                {t("Save photo", "사진 저장")}
+              </a>
             </div>
-            <button aria-label="Next photograph" onClick={() => move(1)}>
-              <ArrowRight />
-            </button>
+            <img src={photoUrl(index)} alt={t(current.alt, current.ko)} />
+            <div className="controls">
+              <button
+                className="circle"
+                aria-label={t("Previous photograph", "이전 사진")}
+                onClick={() => select(move(-1, index))}
+              >
+                <ArrowLeft />
+              </button>
+              <div aria-live="polite">
+                {current.title}
+                <small className="label">
+                  {t(current.city, current.city === "Tokyo" ? "도쿄" : "서울")}{" "}
+                  ✦ Air Kiss
+                </small>
+              </div>
+              <button
+                className="circle"
+                aria-label={t("Next photograph", "다음 사진")}
+                onClick={() => select(move(1, index))}
+              >
+                <ArrowRight />
+              </button>
+            </div>
           </div>
         </Dialog>
       )}
