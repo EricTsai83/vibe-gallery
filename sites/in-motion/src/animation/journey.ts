@@ -67,13 +67,14 @@ const swallowAt = 3.025;
 // The paddle, hull, camera and wake all use time since entering the lake.
 // Integrate a smooth velocity pulse analytically, so a dropped frame or
 // a seek cannot change the distance travelled in a stroke.
+const paddlePeriod = 2.7;
+const samplesPerSecond = 60;
 export function paddleMotion(seconds: number) {
-  const period = 2.7;
-  const cycles = seconds / period;
+  const cycles = seconds / paddlePeriod;
   const p = cycles - Math.floor(cycles);
   const stroke = p - .36 * sin(2 * TAU * p) / (2 * TAU);
-  // In this rig the blade breaks the surface at p=.105 and clears at
-  // .489. Load it just after the catch, with peak speed on the draw.
+  // Start loading as the blade bites. Hull speed peaks during the draw
+  // and eases back to a glide after the blade has left the water.
   const catchAt = .12, peak = .302, release = .495;
   const integral = (a: number,b: number) => {
     const u = clamp((p-a)/(b-a));
@@ -85,13 +86,19 @@ export function paddleMotion(seconds: number) {
   const area = .5 * (release - catchAt + tail * (1 - release));
   const drive = integral(catchAt,peak) - (1-tail)*integral(peak,release)
     - tail*integral(peak,1);
-  const distance = seconds + period * .46 * (drive / area - p);
+  const distance = seconds + paddlePeriod * .46 * (drive / area - p);
   return { stroke, distance };
 }
 
 export function createJourney({ air, sprites, mask, noise, halo, riderCenter, panFromTrail, exitOffset, shotOffset }: JourneyOptions) {
   const jawWash = buffer(240,208), jawMask = buffer(240,208);
   jawMask.setTransform(4,0,0,4,120,80);
+  // Fixed-time launch sites keep detached spray independent of frame rate
+  // and allow the lake to be paused or sought without a particle history.
+  const launches: { time: number; distance: number; x: number; depth: number; angle: number }[] = [];
+  let releaseIndex = -1;
+  // The first pair of drops leave together, the last two drain more slowly.
+  const dripDelays = [3, 6, 14, 23];
   const reflectedRunner = buffer(96,174);
   const stagWash = buffer(air.canvas.width,air.canvas.height);
   // Feather the painted fabric once. Each section follows its own bone,
@@ -285,25 +292,31 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
     const torsoY = (runH - chestHeight) * runWeight;
     // The pelvis settles over the loaded leg, with the shoulders following later.
     const roll = cos(TAU * (stride - .16));
-    const { stroke, distance } = paddleMotion(lakeTime);
-    const row = stroke * TAU;
-    const resistance = ramp(.102,.19,stroke)*ramp(.49,.33,stroke);
+    function rowingPose(seconds: number) {
+      const { stroke, distance } = paddleMotion(seconds);
+      const row = stroke * TAU;
+      const resistance = ramp(.102,.19,stroke)*ramp(.49,.33,stroke);
+      // The stroke controls shoulder rotation, torso lean and hull surge.
+      // Arm lengths are independent of the stroke and the waterline.
+      const [pull, torso, surge] = trackPose([
+        [0, .32, .27, -2],
+        [.08, .24, .246, -2.8],
+        [.24, -.051, .103, .8],
+        [.405, -.414, -.038, 3.8],
+        [.495, -.48, -.063, 4.1],
+        [.62, -.317, .034, 3],
+        [.765, .035, .152, 1.15],
+        [.92, .259, .253, -1],
+        [1, .32, .27, -2],
+      ], stroke);
+      const tilt = torso - .032*resistance + .014*sin(row-.8);
+      return { stroke, distance, row, resistance, pull, tilt, surge };
+    }
+    const pose = rowingPose(lakeTime);
+    const { stroke, distance, row, resistance, pull, tilt, surge } = pose;
     const stow = ramp(.997,.875,lake);
     const liftOff = chosen !== 0 ? flight(lake,.61,.86) : 0;
     const splashDown = chosen === 0 ? flight(lake,.563,.735) : 0;
-    // The stroke controls shoulder rotation, torso lean and hull surge.
-    // Arm lengths are independent of the stroke and the waterline.
-    const [pull, torso, surge] = trackPose([
-      [0, .32, .27, -2],
-      [.08, .24, .246, -2.8],
-      [.24, -.051, .103, .8],
-      [.405, -.414, -.038, 3.8],
-      [.495, -.48, -.063, 4.1],
-      [.62, -.317, .034, 3],
-      [.765, .035, .152, 1.15],
-      [.92, .259, .253, -1],
-      [1, .32, .27, -2],
-    ], stroke);
     // Only the difference from the tracking camera's mean pace rocks
     // the skiff forward in the frame, even when the shot is held.
     const bx = 678 + 4.2 * (distance - lakeTime),
@@ -439,7 +452,7 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
     const lean =
       blend(
         0.095 +
-          seated * (torso - 0.095 - .032*resistance + 0.014 * sin(row - 0.8)) +
+          seated * (tilt - 0.095) +
           0.42 * sin(Math.PI * seated) +
           crouch * 0.018,
         0.145 + .012 * cos(stepPhase - 2.35) + .012 * cos(TAU*stride - .28),
@@ -447,7 +460,6 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
       ) +
       0.115 * jump + .18*preparation + .12*launch;
     const sx = 58 * sin(lean);
-    const reach = ramp(.16,.025,stroke) + ramp(.85,.985,stroke);
     // The upper arms and clavicles share a single pair of opposed swings.
     // Project the turn of the rib cage from behind the runner's right side.
     const strideAngle = TAU*stride;
@@ -498,27 +510,31 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
         shoulder: [lateral*cos(lean)-height*sin(lean),lateral*sin(lean)+height*cos(lean)],
       };
     }
-    // Both upper arms turn about their shoulder sockets. On the draw
-    // the forearm and grip share the same rotation and fixed elbow bend.
-    const pivot = shoulderPose(1,0,0).shoulder;
-    const lift = ramp(.371,.537,stroke)*ramp(.99,.685,stroke);
-    const gripAngle = pull + .637;
-    const bladeAngle = mix(gripAngle + .38*lift - .098*reach, 1.41, stow);
-    const foreAngle = .414 - gripAngle;
     const upperSpan = 26;
-    const drawElbow = [pivot[0]+upperSpan*sin(pull),pivot[1]+upperSpan*cos(pull)];
-    const foreSpan = 20.5;
-    const grip: Point = [
-      mix(drawElbow[0]+foreSpan*cos(foreAngle),31,stow),
-      mix(drawElbow[1]+foreSpan*sin(foreAngle),-2,stow),
-    ];
-    const onShaft = (offset: number): Point => [grip[0]+offset*sin(bladeAngle),grip[1]+offset*cos(bladeAngle)];
-    // The far grip sits against the sternum. Both grips stay on the
-    // same rigid shaft while the right hand sweeps past the knee.
-    const upper = onShaft(-29), handle = onShaft(-32);
-    // Only the blade changes its projected reach as it enters the lake.
-    const bottom = onShaft(50.3 + 4.4*cos(row-.93) + 2.5*flight(stroke,.03,.465));
-    const bladeY = bottom[1];
+    function paddleArm({ stroke, pull, row }: ReturnType<typeof rowingPose>, pivot: Point, stow: number) {
+      const reach = ramp(.16,.025,stroke) + ramp(.85,.985,stroke);
+      const lift = ramp(.371,.537,stroke)*ramp(.99,.685,stroke);
+      const gripAngle = pull + .637;
+      const bladeAngle = mix(gripAngle + .38*lift - .098*reach, 1.41, stow);
+      // Clear the water before the recovery moves the paddle forward.
+      const extract = ramp(.335,.50,stroke)*ramp(.75,.55,stroke);
+      const foreAngle = .414 - gripAngle - .13*reach - .48*extract;
+      const drawElbow = [pivot[0]+upperSpan*sin(pull),pivot[1]+upperSpan*cos(pull)];
+      const foreSpan = 20.5;
+      const grip: Point = [
+        mix(drawElbow[0]+foreSpan*cos(foreAngle),31,stow),
+        mix(drawElbow[1]+foreSpan*sin(foreAngle),-2,stow),
+      ];
+      const onShaft = (offset: number): Point => [grip[0]+offset*sin(bladeAngle),grip[1]+offset*cos(bladeAngle)];
+      // The far grip sits against the sternum. Both grips stay on the
+      // same rigid shaft while the right hand sweeps past the knee.
+      const upper = onShaft(-29), handle = onShaft(-32);
+      // Only the blade changes its projected reach as it enters the lake.
+      const bottom = onShaft(50.3 + 4.4*cos(row-.93) + 2.5*flight(stroke,.03,.465));
+      return { gripAngle, bladeAngle, drawElbow, grip, upper, handle, bottom };
+    }
+    const { gripAngle, bladeAngle, drawElbow, grip, upper, handle, bottom } =
+      paddleArm(pose, shoulderPose(1,0,0).shoulder, stow);
     // Rotate the far sleeve from the back of the shoulder. The forearm
     // folds forward out of sight on the other side of the jacket.
     const guideShoulder = [-16*cos(lean)+50*sin(lean),-16*sin(lean)-50*cos(lean)];
@@ -526,9 +542,8 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
     const guideElbow = [guideShoulder[0]-upperSpan*sin(sweep),guideShoulder[1]+upperSpan*cos(sweep)];
     // Intersect the shaft with the slanting waterline below the near gunwale.
     const edgeX = (u: number) => by + 22.5 - 0.216 * (u - bx);
-    const contact =
-      (bladeY + y - edgeX(x + bottom[0])) / (1 + 0.216 * Math.tan(bladeAngle));
-    const waterline = bladeY - contact;
+    const depthAt = (tx: number, ty: number, angle: number) =>
+      (ty - edgeX(tx)) / (1 + .216 * Math.tan(angle));
     // The hoodie opening moves with the waist as the rider leans.
     const waist = 16*cos(lean)+13*sin(lean);
     const waistY = 16*sin(lean)-13*cos(lean);
@@ -690,11 +705,14 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
               w = i % 2 ? 1 : -1;
             const px = 118 - u * 355,
               py = -9 + u * 53 + w * (10 + u * 27) + 1.5 * sin(131 * u + i);
-            fade((0.18 + 0.65 * noise(i * 13, t)) * sin(u * Math.PI), () => {
+            // Break up the reflections underneath the paddle. Long gold
+            // strokes across the foam read as a second hard waterline.
+            const glint = ramp(0, 25, Math.abs(py + .08*px - 24));
+            fade((.08+.92*glint) * (0.18 + 0.65 * noise(i * 13, t)) * sin(u * Math.PI), () => {
               line(
                 [
                   [px, py],
-                  [px - 5 - 18 * noise(i, 8), py + 1.6],
+                  [px - 4 - 19 * glint * noise(i, 8), py + 1.6],
                 ],
                 i % 3 ? "#d1f4ff" : "#ffce87",
                 0.45 + (i % 4) * 0.35,
@@ -2402,60 +2420,260 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
         frontPanel();
       }));
     });
-    if (oar > 0 && stow < 1) {
-      const wet = clamp(contact / 5);
-      const sxAtSurface = bottom[0] - contact * Math.tan(bladeAngle);
-      fade(oar * wet * (1-stow), () =>
-        local(x + sxAtSurface, y + waterline, -0.21, () => {
-          // Keep the low wake trailing astern while the blade throws water
-          // out from both edges. Stagger the crests so they break separately.
-          const force = .72 + .28 * resistance;
-          c.scale(force, force * (.82 + .18 * wet));
-          paint("M12 0 Q2 -2 -14 1 L-3 1.7 Z M-13 2 L-36 3 L-20 3.7 Z", "#ecfaffdc");
-          for (const side of [-1, 1]) {
-            const curl = noise(lakeTime * 6, 19 + side);
-            c.save();
-            c.translate(4 * side, 1);
-            c.scale(side * (.78 + .42 * curl), .62 + .68 * noise(lakeTime * 8, 9 + side));
-            paint("M-5 1 Q1 -1 6 -8 L5 -4 Q13 -10 20 -7 Q13 -7 9 -1 L19 -3 L14 0 L26 2 Q9 4 -5 1Z",
-              grad(0, -8, 0, 4, "#e2f9ffda", "#7cbde7ac", "#487ca400"));
-            paint("M2 -1 Q9 -8 16 -8 Q9 -6 7 -2 Z M5 1 L19 -1 L11 1Z", "#dcf5ffcc");
-            c.restore();
-
-            for (let j = 0; j < 14; j++) {
-              const seed = 2 * j + (side > 0 ? 1 : 0);
-              const u = fract(lakeTime * (2.4 + noise(seed, 9)) + seed * .618);
-              const dx = side * (22 + 30 * noise(seed, 6)) - 3;
-              const dy = 7 + 5 * side + 12 * noise(seed, 4);
-              const height = 6 + 13 * noise(seed, 3);
-              const size = (.7 + noise(seed, 7)) * ramp(0, .12, u) * (1 - u ** 4);
-              oval(
-                side * (3 + 5 * noise(seed, 5)) + dx * u,
-                dy * u - 4 * height * u * (1 - u),
-                size * 1.48, size * .78,
-                j % 4 ? "#d6effff0" : "#ffebc5",
-                Math.atan2(dy + 4 * height * (2 * u - 1), dx),
-              );
-            }
-          }
-        }),
-      );
-      // The last beads peel off the raised blade and fall back into the lake.
-      for (let j = 0; j < 8; j++) {
-        const u = (stroke - .502 - j * .017) / (.09 + .04 * noise(j, 8));
-        if (u >= 0 && u <= 1)
-          fade(oar * (1-stow) * ramp(0, .1, u) * (1 - u ** 4), () => {
-            const side = j % 2 ? 1 : -1;
-            const offset = side * (2 + 2 * noise(j, 3));
-            const drift = side * (14 + 12 * noise(j, 2)) - 8;
-            const px = x + bottom[0] + offset + drift * u;
-            const tip = y + bladeY - offset * Math.tan(bladeAngle);
-            const py = mix(tip, edgeX(px), u * (.26 + .74 * u));
-            const size = .85 + .62 * noise(j, 4);
-            oval(px, py, size * (1 - .34*u), size * (1.14 + .82*u), "#fff4da", -.25 * side);
+    function paddleWater() {
+      // Sample the same rig at the seated position once per animation.
+      // Keep spray in lake coordinates after it separates from the blade.
+      if (!launches.length) {
+        for (let i = 0; i < paddlePeriod * samplesPerSecond; i++) {
+          const time = i / samplesPerSecond, motion = rowingPose(time);
+          const a = motion.tilt;
+          const pivot: Point = [18.9*cos(a)+50.2*sin(a), 18.9*sin(a)-50.2*cos(a)];
+          const { bottom: tip, bladeAngle: angle } = paddleArm(motion, pivot, 0);
+          const tx = tip[0]-24;
+          const depth = depthAt(bx+tx, by-2+tip[1], angle);
+          if (i > 0 && launches[i-1].depth > 0 && depth <= 0) releaseIndex = i;
+          launches.push({ time, distance: motion.distance, x: tx-Math.max(0,depth)*Math.tan(angle), depth, angle });
+        }
+      }
+      c.translate(bx, by+22.5);
+      c.transform(1,-.216,0,1,0,0);
+      const cycle = Math.floor(lakeTime / paddlePeriod);
+      const time = lakeTime - cycle * paddlePeriod;
+      // Stable within a throw, different on the next pull.
+      const variation = (i: number, axis: number) => noise(i+37*cycle,axis);
+      const depth = depthAt(x+bottom[0], y+bottom[1], bladeAngle);
+      const surface = x+bottom[0]-bx - Math.max(0,depth)*Math.tan(bladeAngle);
+      const load = ramp(-1.5,6.5,depth);
+      const waterX = (site: typeof launches[number]) =>
+        site.x - 55*(distance - cycle*paddlePeriod - site.distance);
+      const fan = .72+.55*variation(19,64);
+      const swell = .78+.46*variation(12,69);
+      const gust = .5-variation(33,82);
+      // Let the wash spread and break into separate silver flecks.
+      for (let i=0; i<launches.length && launches[i].time<time; i+=3) {
+        const site = launches[i];
+        const age = time - site.time;
+        if (age > 1.05 || site.depth <= -1.5) continue;
+        const power = ramp(-1.5,6.5,site.depth);
+        const spread = 1 - Math.exp(-3.6*age);
+        const px = waterX(site) - (9+20*variation(i,15))*spread;
+        const py = spread * (3+23*variation(i,1));
+        const a = .67*power * ramp(0,.12,age) * ramp(.95,.16,age);
+        fade(a, () => local(px,py,.32*(variation(i,20)-.5),()=>{
+          c.scale(.58 + spread, .55 + .8*variation(i,8));
+          paint("M-23 1 Q-8 -4 9 0 Q-6 4 -23 1", "#22578454");
+          if (i%2) paint("M-22 1 Q-11 -2 4 -.6 Q-6 -.8 -22 1", "#a7d8f89d");
+          paint("M-9 2 L2 1 L-4 2.4 Z M5 0 L10 -.5 L7 .4 Z", i%2 ? "#bee5fff0" : "#ffdb9abc");
+        }));
+      }
+      // Water piles up on the loaded face. The hollow on the other
+      // side of the blade closes behind it with a broken, curved seam.
+      fade(ramp(-1.6,1.8,depth), () => local(surface,0,0,()=>{
+        c.scale(.42+.58*load,.46+.54*load);
+        const roll = noise(9*lakeTime,48);
+        paint("M-23 2 Q-6 -2 12 0 Q26 3 9 9 Q-5 13 -23 2",
+          grad(0,0,0,11,"#072038d9","#031329ba","#0b264500"));
+        paint("M12 1 Q23 3 10 6 Q18 4 12 1 M-15 5 Q-3 8 4 7 Q-5 10 -15 5 M-5 5 L7 4 L2 5Z", "#73add584");
+        paint("M-22 4 Q-8 2 8 -1 L14 0 Q3 1 -6 4Z", "#96cdebdb");
+        paint("M-14 3 Q1 2 9 -1 Q5 2 -14 3", "#fff6dc");
+        local(-6,1,0,()=>{
+          c.scale(.86+.39*roll,.67+.75*(1-roll));
+          paint("M9 0 Q1 -1 -5 -4 L-10 -5 L-8 -4 Q-17 -4 -23 0 Q-17 -2 -13 0 L-23 3 Q-9 2 -6 4Z",
+            grad(0,-5,0,4,"#bfebffdc","#659fc8bf","#4780a700"));
+          paint("M5 1 L-4 -2 L-9 -2 L-7 -1 L-15 0 L-6 0Z M-8 -4 L-15 -3 L-10 -4Z","#d4eeffde");
+        });
+      }));
+      // Reconstruct the sheet from the two edges of the moving blade.
+      // Older slices roll outwards, then collapse back into the lake.
+      for (const side of [-1,1]) {
+        const near = side>0;
+        const span = .34+.12*variation(side,31);
+        const speed = near ? 46*fan : 41*swell;
+        const start = Math.min(launches.length-1,Math.floor(time*samplesPerSecond));
+        let previous: Point | undefined;
+        for (let i=start; i>=0; i--) {
+          const site = launches[i];
+          const u = (time-site.time)/span;
+          if (u>=1) break;
+          const burst = variation(.17*i,side+90);
+          const power = ramp(-1.4,4.8,site.depth)*(.42+.67*burst);
+          if (!power) continue;
+          const reach = u*(1.52-.52*u);
+          const root = waterX(site) + side*4;
+          const px = root + side*speed*reach*(.87+.3*variation(i*.19,side));
+          const py = (near ? 15 : 9)*u*u + 10*reach*(variation(i*.29,71+side)-.5);
+          const turbulence = variation(i*.37,side+15);
+          const wet = variation(i,22+side);
+          const lift = 4*u*(1-u)*power;
+          const collapse = ramp(.29,.73,u)*(.4+.6*variation(i,83));
+          const h = lift*(near ? 10 : 10.5)*(.18+.93*turbulence+.21*wet)*(1-.72*collapse);
+          const top = py-h;
+          const tear = ramp(.29,.73,u)*variation(i,66+side);
+          const opacity = power*ramp(0,.16,u)*ramp(.97,.46,u)*(1-tear);
+          const hue = variation(i,26)>.84 ? "#ffe3b6" : wet>.5 ? "#d4eaff" : "#a3cce6";
+          // Split the lip into translucent overlapping strokes, leaving
+          // dark gaps where each tongue breaks up into foam.
+          fade(opacity*(.39+.61*wet),()=>{
+            const w = side*(2.5+7.5*wet);
+            const path = new Path2D();
+            path.moveTo(px-w,py+1);
+            path.quadraticCurveTo(px-w*.2,top,px,top);
+            path.lineTo(px+w*.4,top+h*.3);
+            path.lineTo(px+w,py+2);
+            paint(path,grad(0,top,0,py+2,"#ccf1ffbf","#66a4d269","#4579b000"));
+            if (previous && wet>.54 && u<.74)
+              line([previous,[px,top+.6]],hue,.5+.86*wet);
+            if (wet>.44) oval(px,top+.9, .54+1.78*wet,.48+.49*wet,hue,.7*(.65-wet));
+            if (variation(i,78)>.52) oval(px+w*.49,top-4*variation(i,77),.36+.5*wet,.41,hue);
+            oval(px+side*1.7,py-h*.33,1+1.9*wet,.61,"#acd9fbaf",-.26*side);
           });
+          // The fastest fragments outrun the rim, stretch along their
+          // trajectory and fall clear of the receding paddle.
+          const mist = variation(i,72+side);
+          if (mist>.65) {
+            const dx = side*speed*(.84+.64*mist);
+            const dy = 7+19*variation(i,76);
+            const rise = 9+12*variation(i,79+side);
+            const vy = dy + 4*rise*(2*u-1);
+            fade(.93*power*ramp(0,.23,u)*ramp(.94,.63,u),()=>{
+              local(root+dx*u,dy*u-4*rise*u*(1-u),Math.atan2(vy,dx),()=>{
+                const size = .44+1.03*variation(i,80+side);
+                c.scale(size*(1+.011*Math.abs(vy)),size);
+                paint("M-3 0 Q0 -1.5 1 -.4 Q2 1.2 -3 0","#acd9f6b8");
+                oval(.1,-.18,.89,.52,hue);
+                oval(-2.9,1.6*wet,.53,.37,hue);
+              });
+            });
+          }
+          previous = [px,top+.6];
+        }
+      }
+      // The crest rolls around a pocket of dark water on the aft edge.
+      // Leave the pocket open at one end as it pinches off.
+      fade(ramp(0,4,depth), () => local(surface-4,1.7, .17*(noise(lakeTime*8,19)-.5),()=>{
+        c.scale((.42+.64*load)*fan, (.45+.82*load)*swell);
+        paint("M-26 1 Q-13 -4 -8 -2 L4 -1 L14 0 Q2 7 -7 7 L-19 5 L-14 4 L-28 3 L-16 2Z",
+          grad(0,-2,0,8,"#0a2447bc","#020f22ff","#0a2d4ade"));
+        paint("M-23 1 Q-16 -4 -8 -2 L-4 -1 L-12 -2 L-19 0 L-16 0Z M-22 4 L-17 4 L-15 4.7 L-19 4.5Z", "#aed9eebb");
+        paint("M-7 6 Q0 6 3 4 L0 5.6 L-3 6.3Z M4 4 L10 2 L7 3Z M-17 -2 L-13 -3 L-8 -2Z","#e3f5ff");
+        paint("M-19 2 Q-10 0 -3 1 L-10 1.6 Z M-8 4 L1 3 L-5 4Z","#559ac593");
+      }));
+      // Clumps of churned water roll back independently and break into
+      // flecks. Keep the last foam visible while the blade is in the air.
+      for (let j=0; j<6; j++) {
+        const site = launches[releaseIndex-15+3*j];
+        if (!site) continue;
+        const age = time-site.time;
+        const u = age/(.72+.32*variation(j,80));
+        if (u <= 0 || u >= 1) continue;
+        const split = variation(j,82);
+        const px = waterX(site) - (4+25*split)*u + (j%2 ? 8 : -8);
+        const py = 3+(4+31*variation(j,84))*u + 4*sin(8*u+3*j);
+        fade(.79*ramp(0,.22,age)*ramp(1,.39,u), () => local(px,py,(split-.4)*.82,()=>{
+          // Break into separate flecks rather than stretching into lines.
+          const scatter = ramp(.03,.68,u);
+          fade(.62*(1-scatter), () => {
+            paint("M-15 1 L-8 -3 L-4 -2 Q0 -5 5 -2 L12 0 L6 1 Q3 4 -4 3 L-9 2 Z",
+              grad(0,-3,0,4,"#a5daffa6","#669bc2a6","#24578630"));
+            paint("M-12 0 Q-9 -2 -6 -1 L-4 -2 L-3 0 L-10 1Z M1 1 Q6 -2 11 0 L6 0 L5 1Z", "#ddf1ffdf");
+          });
+          for (let k=0; k<8; k++) {
+            const r = variation(j,90+k);
+            const dx = (r-.5)*(17+24*scatter);
+            const dy = (variation(j,98+k)-.5)*(7+22*scatter);
+            const size = (.42+1.05*variation(j,108+k))*(1-.33*u);
+            if (k%3===0) {
+              local(dx,dy,variation(j,116+k)-.5,()=>{
+                c.scale(size,size);
+                paint("M-5 0 Q-3 -2 0 -1 Q2 -2 5 -.4 L3 0 L4 1 Q0 2 -5 0Z","#9bc9eb99");
+                paint("M-3 0 L-1 -1 L2 -.8 L0 .3Z M3 1 L6 .5 L4 1.5Z","#eefbffdb");
+              });
+            } else oval(dx,dy,size*1.25,size*.74,k===1 ? "#f4dbab" : "#d0eaffd9");
+          }
+        }));
+      }
+      // A film lifts with the blade, separating into two narrow filaments.
+      const clear = -depth*(1+.216*Math.tan(bladeAngle));
+      const elapsed = time - (launches[releaseIndex]?.time ?? -1);
+      fade(ramp(0,2,clear)*ramp(.32,.172,elapsed)*ramp(-.02,.03,elapsed), () => {
+        const h = Math.max(0,clear-5*(sin(bladeAngle)-.216*cos(bladeAngle)));
+        const split = ramp(.06,.21,elapsed);
+        local(surface-4,0,0,()=>{
+          const edge = 6-4*split;
+          const gap = ramp(.165,.315,elapsed);
+          c.translate(0,-h*gap);
+          c.scale(1-.64*gap,1-gap);
+          paint(`M-14 1 Q-2 0 -2 ${-h} L7 ${-h-1} Q${edge} 0 10 0 L3 1 L1 ${-h*split} L-4 1Z`,
+            grad(0,-h,0,2,"#c5eaffb6","#5c9cc7cb","#a1dffa20"));
+          paint(`M0 ${-h} Q0 1 -11 1 Q-2 1 -1 ${-h}Z M4 ${-h} L${edge} 0 L6 ${-h-1}Z`,"#e9faff");
+        });
+      });
+      // Cast spray from the two blade edges at staggered instants. Its
+      // launch velocity and flight time stay fixed as the shaft swings on.
+      for (let i=0; i<launches.length && launches[i].time<time; i++) {
+        const site = launches[i];
+        const age = time-site.time;
+        if (age > .53) continue;
+        const base = waterX(site);
+        if (site.depth > -1.5) {
+          const side = i%2 ? 1 : -1;
+          const power = ramp(-1.5,3.5,site.depth);
+          const span = (.20+.17*variation(i+3,3))*(.6+.4*power);
+          const u = age/span;
+          const dx = side*(15 + 34*variation(i,6)) - 2 + gust*13;
+          const dy = (side>0 ? 10 : 1) + 13*variation(i,4);
+          if (u >= 1) {
+            const settle = (age-span)/.12;
+            fade(power*.7*(1-settle), () => local(base+5*side+dx,dy,0,()=>{
+              c.scale(.38+settle,1);
+              oval(-1,-1.6,1.3,.65,"#cff1ff");
+              oval(-4,-2.1,.65,.42,"#b4eaff");
+              paint("M-10 0 L5 -1 L0 .5 Z M3 1 L9 0 L5 1Z","#d4f0ff");
+            }));
+            continue;
+          }
+          const height = (side>0 ? 171 : 158)*span*span;
+          const size = .43 + 1.18*variation(i,7)**2;
+          const vy = dy + 4*height*(2*u-1);
+          const stretch = 1 + .96*Math.abs(vy)/(4*height);
+          const px = base+5*side+dx*u, py = dy*u-4*height*u*(1-u);
+          fade(power*ramp(0,.11,u)*ramp(1,.76,u)*(.57+.43*variation(i,12)), () => {
+            local(px,py,Math.atan2(vy,dx),()=>{
+              c.scale(size*stretch,size);
+              paint(`M${-2*stretch} 0 L0 -.6 L.3 .3 Z`,"#bfe5ff83");
+              if (i%3) {
+                oval(-2.3,2.7*variation(i,42),.49,.38,"#d1efffeb");
+                oval(-4.1,-2.8*variation(i,43),.35,.3,"#b9e5ffdb");
+              }
+              if (size > 1) {
+                const length = 4.1*ramp(.57,.06,u);
+                paint(`M${-1.6-length} 0 Q.9 -1.85 1.2 -.1 Q1 1.5 -1.6 0`, "#8fc3e4cb");
+                oval(-1-length*.56,.38,.52,.41,"#cff6ffb0");
+              } else paint("M-1.6 0 Q.9 -1.85 1.2 -.1 Q1 1.5 -1.6 0", "#7eb3dac7");
+              oval(.21,-.24,.76,.49,i%7 ? "#effaff" : "#ffdf9d");
+            });
+          });
+        } else if (releaseIndex >= 0 && dripDelays.includes(i-releaseIndex)) {
+          // A few last drops drain from the lower corner of the raised blade.
+          const offset = -5+4*variation(i,2);
+          const start = site.depth*(1+.216*Math.tan(site.angle)) - offset*(sin(site.angle)-.216*cos(site.angle));
+          const py = start+420*age*age;
+          if (py >= 0) {
+            const fall = Math.sqrt(Math.max(0,-start/420));
+            const ageOnWater = age-fall;
+            fade(.78*ramp(0,.026,ageOnWater)*ramp(.2,.04,ageOnWater), () =>
+              local(base+offset+fall*42,0,0,()=>{
+                c.scale(.23+ageOnWater*4,1);
+                paint("M-10 0 L1 -1 L6 0 L0 .2 Z M2 1 L7 .4 L4 1Z","#d4f0ff");
+              }));
+            continue;
+          }
+          const size = .8*ramp(0,.03,age)*ramp(0,-1.4,py);
+          oval(base+offset+age*42,py,size*.75,size*1.65,"#e0f5ff",.22);
+        }
       }
     }
+    fade(oar * (1-stow), paddleWater);
     // Reflect the rendered silhouette, including its current stride, in
     // short strips of wet stone. Leave gaps between the puddles.
     if (runWeight > .45 && !mount && !hull) {
