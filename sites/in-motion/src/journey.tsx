@@ -87,11 +87,6 @@ export default function Journey({ children }: { children: React.ReactNode }) {
       window.prompt("Copy this scene link", url);
     }
   }
-  const hint = [
-    "Tap the lake for ripples",
-    "Tap the street for light trails",
-    "Tap the path for sparks",
-  ][chosen];
   return (
     <>
       <section
@@ -104,12 +99,28 @@ export default function Journey({ children }: { children: React.ReactNode }) {
             "--duration": duration + "ms",
           } as CSSProperties
         }
-        aria-label="Eric Tsai"
+        aria-labelledby="story-title"
       >
         {children}
+        <div
+          className="scene-note pointer-events-none absolute"
+          aria-live={touring ? "off" : "polite"}
+          aria-atomic="true"
+        >
+          <div className="eyebrow flex items-center">
+            <span>Scene {String(chosen + 1).padStart(2, "0")}</span>
+            <span className="scene-rule" />
+            {world.title}
+          </div>
+          <p>{world.caption}</p>
+        </div>
         <button
           className="painting absolute inset-0 -z-10 size-full select-none overflow-hidden"
-          aria-label="Switch worlds with Enter, or tap water for ripples and mist to part it"
+          aria-label={
+            running
+              ? `Switch worlds with Enter. ${world.hint}.`
+              : "Switch worlds with Enter"
+          }
           onClick={(event) => {
             if (running) setExplored(true);
             scene.current?.tap(event);
@@ -142,7 +153,7 @@ export default function Journey({ children }: { children: React.ReactNode }) {
           </span>
         </button>
         <div className="scene-actions">
-          {running && !explored && !shared && <span>{hint}</span>}
+          {running && !explored && !shared && <span>{world.hint}</span>}
           <span role="status">{shared}</span>
           <button
             type="button"

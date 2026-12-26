@@ -51,9 +51,12 @@ test("Between Worlds embeds both families and real italics in its offline file",
 }) => {
   test.skip(!!process.env.GALLERY_URL, "The offline file is built locally.");
   await page.route(/^https?:/, (route) => route.abort());
-  await page.goto(
-    pathToFileURL(resolve("apps/gallery/dist/index.html")).href,
-  );
+  await page.goto(pathToFileURL(resolve("apps/gallery/dist/index.html")).href);
+  await expect(page).toHaveTitle("Between Worlds · Vibe Gallery");
+  await expect(
+    page.getByRole("heading", { name: "Between Worlds" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link")).toHaveCount(0);
   const titles = page.locator(".night-copy h1 span");
   await expectFace(titles.nth(0), "Newsreader");
   await expectFace(titles.nth(1), "DM Sans");

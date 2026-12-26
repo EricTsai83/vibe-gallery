@@ -11,7 +11,7 @@ const newsreader = Newsreader({
   subsets: ["latin"],
   style: ["normal", "italic"],
   variable: "--font-newsreader",
-  // Only In Motion needs italics. Let each page request the faces it uses.
+  // Only Between Worlds needs italics. Let each page request the faces it uses.
   preload: false,
 });
 
