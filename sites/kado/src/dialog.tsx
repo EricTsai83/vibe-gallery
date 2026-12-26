@@ -33,7 +33,7 @@ export default function Dialog({
           close();
       }}
     >
-      <button className="dismiss" aria-label="Close" onClick={close}>
+      <button className="dismiss" aria-label="閉じる" onClick={close}>
         <X size={21} />
       </button>
       {children}

@@ -50,6 +50,18 @@ Create a single SQUARE 2x2 photographic or illustration sprite atlas for the sup
 
 ## kado
 
+[Courtyard interior](sites/kado/public/engawa.webp) · [Portrait composition for mobile](sites/kado/public/engawa-portrait.webp)
+
+The built-in image_gen tool generated the landscape photograph and used it as the visual reference for a separate portrait composition. Both are served as WebP.
+
+**Landscape prompt**
+
+Use case: photorealistic-natural. Asset type: wide 2:1 landscape architectural photograph, full bleed for a contemporary Japanese architecture studio. A single masterful real photograph on medium format film in the style of a quiet Japanese residential architecture magazine. Perfectly level verticals. Viewed from the shadowed interior of a beautifully crafted contemporary house in Tokyo, at a low seated eye level looking straight out across the warm polished honey-brown wood engawa into a lush intimate Japanese courtyard. A real asymmetrical multi-trunk Japanese maple with luminous fresh green, fine delicate leaves arcs over sculptural rocks embedded in a carpet of moss. A low smooth warm pale grey board-formed concrete garden wall streaked by dappled leafy shadows behind. Soft daylight, warm early morning sun, nuanced film grain. Delicate Japanese wooden shoji lattice sliding screens with translucent ivory paper on the far left, pulled open across the center, deep charred cedar lintel beam along the very top. At the right quarter of frame a partly visible single beautiful glowing round white washi pendant hangs above a low timber table with one small dark stoneware vase with a twig, tatami, a glimpse of a shadowed alcove. Expressive high contrast of rich dark cypress framing the outside light. Tactile and restrained, contemporary detailing. The courtyard should take up over half the picture width. Keep the center 60% of the image height composed beautifully so the wide image can also crop into a horizontal website banner. Photographic realism throughout. No people, no lettering, no interface or logos, no borders, no graphics, no oversaturation, no artificial CGI gloss.
+
+**Portrait prompt**
+
+Use case: photorealistic-natural. Input is the reference for the same built project and is the landscape version. Create a portrait 4:5 architectural photograph for the narrow mobile website, same house and courtyard, with EXACTLY the same atmosphere, colors, grain, materials and light. Pull the camera back into the tatami room until the tall portrait view comfortably includes the left shoji door, the dark horizontal lintel, the courtyard with green Japanese maple, the warm wood floor with dappled light and right hanging washi pendant and simple low wooden table with a tiny vase at right. Keep true-to-life scale, make the courtyard opening a little narrower; keep center of attention on maple and moss. Harmonious cinematic composition. No human, no typography or logos. Edge-to-edge photograph.
+
 [Hero](sites/kado/public/hero.webp)
 
 Edit this reference screenshot to recover just the underlying full bleed artwork for a website. Landscape 3:2 high resolution. Wide panoramic architectural photograph only. Concrete minimalist Japanese house and courtyard tree from bottom half, warm patchy sunlight. Same angle with pendant lamp and glass, extend above and below naturally. No interface, navigation, watermark, icons, border or typography. Match original styling, colors, light and detail.

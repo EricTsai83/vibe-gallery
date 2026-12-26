@@ -1,225 +1,166 @@
-import { useState, useEffect } from "react";
-import { ArrowUpRight, Plus } from "lucide-react";
+import { useId, useState } from "react";
+import { ArrowRight, ArrowUpRight, Plus } from "lucide-react";
 import Dialog from "./dialog";
+import Cover from "./cover";
+
 const projects = [
-  [
-    "Courtyard House",
-    "中庭の家",
-    "Tokyo",
-    "東京",
-    "2026",
-    "Two concrete walls frame a courtyard around a mature maple. The living room opens along its full length to a low stone terrace.",
-    "二枚のコンクリートの壁が、古い楓を囲む中庭をつくります。居間の全面は石のテラスに開きます。",
-  ],
-  [
-    "Forest Room",
-    "森の間",
-    "Nagano",
-    "長野",
-    "2025",
-    "A low oak ceiling draws the eye to the forest. Sliding doors turn a small reading room into an open porch.",
-    "低いオークの天井が森へと視線を導きます。引き戸を開けると、小さな書斎は縁側に変わります。",
-  ],
-  [
-    "House at the Cape",
-    "岬の家",
-    "Izu",
-    "伊豆",
-    "2024",
-    "Pale walls keep the sea out of sight until the last turn. A single opening holds the horizon just above the floor.",
-    "白い壁に沿って進むと、最後の曲がり角で海が現れます。大きな開口部が水平線を切り取ります。",
-  ],
+  {
+    name: "中庭の家",
+    place: "東京",
+    year: 2026,
+    image: "./0.webp",
+    detail: "./hero.webp",
+    alt: "楓の木陰から見た中庭と深い軒のある家",
+    text: "障子を開けると、中庭の楓が目の前に広がります。朝の光は縁側を渡り、畳の縁まで届きます。",
+  },
+  {
+    name: "森の間",
+    place: "長野",
+    year: 2025,
+    image: "./1.webp",
+    alt: "森に面した窓と木の天井に囲まれた書斎",
+    text: "椅子に腰掛けると、低く抑えた天井の先に森が広がります。引き戸を開け放てば、小さな書斎がそのまま縁側になります。",
+  },
+  {
+    name: "岬の家",
+    place: "伊豆",
+    year: 2024,
+    image: "./2.webp",
+    alt: "海を望む白い石造りのテラス",
+    text: "白い壁に沿って歩き、最後の角を曲がると海が現れます。床に座ったときに、水平線が目の高さにくるように窓を設けました。",
+  },
 ];
+
 const approach = [
   [
-    "Listen",
-    "聞く",
-    "We spend a day at the site, following the light and mapping the sounds of the street.",
-    "敷地で一日を過ごし、光の動きと街の音を記録します。",
+    "敷地を読む",
+    "敷地で一日を過ごし、時間とともに移ろう光や、通りから聞こえる音を記録します。",
   ],
   [
-    "Model",
-    "つくる",
-    "Cardboard studies at 1:50 let us test a view from a seated position before fixing the height of a window.",
-    "縮尺五十分の一の模型で座った位置からの眺めを確かめ、窓の高さを決めます。",
+    "模型で確かめる",
+    "五十分の一の模型をつくり、椅子に座ったときの眺めを確かめながら、窓の高さを決めます。",
   ],
   [
-    "Build",
-    "建てる",
-    "At full scale we work with carpenters and plasterers to refine the places where two materials meet.",
-    "大工や左官職人とともに、素材の継ぎ目を原寸で検討します。",
+    "原寸で納める",
+    "木と塗り壁が接する部分などは、大工や左官職人と原寸の見本をつくり、納まりを決めます。",
   ],
 ];
+
+function Method({ title, text }: { title: string; text: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const panelId = useId();
+
+  return (
+    <div className="method">
+      <h4>
+        <button
+          aria-expanded={expanded}
+          aria-controls={panelId}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {title}
+          <Plus aria-hidden="true" />
+        </button>
+      </h4>
+      <div id={panelId} className="method-panel" inert={!expanded}>
+        <div>
+          <p>{text}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
-  const [jp, switchLanguage] = useState(false);
-  const t = (a: string, b: string) => (jp ? b : a);
   const [selected, show] = useState<number>();
   const [note, read] = useState(false);
-  useEffect(() => {
-    document.documentElement.lang = jp ? "ja" : "en";
-  }, [jp]);
   const current = selected === undefined ? null : projects[selected];
+  const next = ((selected ?? 0) + 1) % projects.length;
   return (
     <main>
-      <header className="topbar">
-        <a href="#" className="logo">
-          KADO
-        </a>
-        <nav>
-          {["Projects", "Studio", "Approach", "Journal", "Contact"].map(
-            (s, i) => (
-              <a href={"#" + s} key={s}>
-                {t(s, ["作品", "事務所", "設計手法", "日誌", "ご相談"][i])}
-              </a>
-            ),
-          )}
-        </nav>
-        <div className="flex gap-1">
-          <button aria-pressed={jp} onClick={() => switchLanguage(true)}>
-            JP
-          </button>
-          /
-          <button aria-pressed={!jp} onClick={() => switchLanguage(false)}>
-            EN
-          </button>
-        </div>
-      </header>
-      <h1>
-        <svg viewBox="0 0 740 124" role="img" aria-label="Kado">
-          <g fill="currentColor">
-            <path d="M0 2H20V63L117 2H155L56 63L154 122H116L38 75L20 87V122H0Z" />
-            <path
-              fillRule="evenodd"
-              d="M126 122L221 2H248L344 122H318L294 92H175L151 122ZM190 74H280L235 17Z"
-            />
-            <path
-              fillRule="evenodd"
-              d="M348 2H453C566 2 566 122 453 122H348ZM369 19V105H452C537 105 537 19 452 19Z"
-            />
-            <path
-              fillRule="evenodd"
-              d="M642 0C709 0 740 21 740 62S709 124 642 124 544 103 544 62 575 0 642 0ZM642 17C589 17 565 32 565 62S589 107 642 107 719 92 719 62 695 17 642 17Z"
-            />
-          </g>
-        </svg>
-      </h1>
-      <div className="strap">
-        <p>
-          {t("Architecture", "建築設計")}
-          <br />
-          {t("Studio", "事務所")}
-          <br />
-          {t("Tokyo", "東京")}
-        </p>
-        <p>
-          {t("Spaces for", "静かに")}
-          <br />
-          {t("a quieter life.", "暮らす空間。")}
-        </p>
-      </div>
-      <button
-        className="block w-full"
-        aria-label={t("Open Courtyard House", "中庭の家を見る")}
-        onClick={() => show(0)}
-      >
-        <img
-          className="house"
-          src="./hero.webp"
-          alt={t("Courtyard House", "中庭の家")}
-        />
-      </button>
-      <section id="Projects" className="p-[3vw] py-20">
-        <h2>{t("Projects", "作品")}</h2>
-        <div className="grid sm:grid-cols-3 gap-6">
-          {projects.map(([en, ja, city, place, year], i) => (
-            <button className="group" key={en} onClick={() => show(i)}>
-              <div className="overflow-hidden">
-                <img
-                  className="group-hover:scale-105 w-full"
-                  src={"./" + i + ".webp"}
-                  alt=""
-                />
-              </div>
-              <span className="flex justify-between mt-4">
-                {t(en, ja)}
-                <ArrowUpRight />
+      <Cover project={projects[0]} open={() => show(0)} />
+      <section id="Projects" className="page-section">
+        <h2>作品一覧</h2>
+        <div className="grid sm:grid-cols-3 gap-x-[2vw] gap-y-12">
+          {projects.map(({ name, place, year, image }, i) => (
+            <button key={name} onClick={() => show(i)} className="project">
+              <img className="w-full" src={image} alt="" />
+              <span className="project-name">
+                {name}
+                <ArrowUpRight aria-hidden="true" />
               </span>
-              <small className="block text-left">
-                {t(city, place)} · {year}
+              <small>
+                {place}　{year}年竣工
               </small>
             </button>
           ))}
         </div>
       </section>
-      <section className="grid md:grid-cols-2 p-[3vw] gap-[6vw] border-t">
-        <img src="./3.webp" alt={t("Studio", "事務所")} />
-        <div id="Studio">
-          <h2>{t("Studio", "事務所")}</h2>
-          <p className="text-xl">
-            {t(
-              "Kado is a Tokyo architecture studio founded in 2013. We design homes and small public spaces across Japan with an emphasis on daylight, local materials and the garden beyond the room.",
-              "カドは2013年に東京で設立された建築設計事務所です。自然光、土地の素材、部屋の先に広がる庭を大切に、住宅や小さな公共空間を設計しています。",
-            )}
+      <section
+        className="page-section grid md:grid-cols-2 gap-[6vw]"
+        id="Studio"
+      >
+        <img
+          className="w-full"
+          src="./3.webp"
+          alt="設計図と住宅模型が並ぶ事務所の作業台"
+        />
+        <div>
+          <h2>事務所</h2>
+          <p className="studio-text">
+            2013年、東京でカド建築設計事務所を開きました。窓辺に差す光や、その土地の素材、庭と部屋のつながりを大切に、全国で住宅や小さな公共施設を設計しています。
           </p>
-          <section id="Approach" className="mt-10">
-            <h3>{t("Approach", "設計手法")}</h3>
-            {approach.map(([en, ja, desc, text]) => (
-              <details key={en} className="border-t py-4">
-                <summary className="cursor-pointer flex justify-between">
-                  {t(en, ja)}
-                  <Plus />
-                </summary>
-                <p className="py-4">{t(desc, text)}</p>
-              </details>
+          <section id="Approach">
+            <h3>設計手法</h3>
+            {approach.map(([title, text]) => (
+              <Method key={title} title={title} text={text} />
             ))}
           </section>
         </div>
       </section>
-      <footer className="grid sm:grid-cols-2 p-[4vw] py-16 gap-12 bg-black text-white">
+      <footer className="grid sm:grid-cols-2 gap-12">
         <div id="Journal">
-          <h3>{t("Journal", "日誌")}</h3>
-          <button className="underline" onClick={() => read(true)}>
-            {t("01 — Shadows in the model room", "01 — 模型室の影")} ↗
+          <h3>設計日誌</h3>
+          <button onClick={() => read(true)}>
+            模型室の影 <ArrowUpRight aria-hidden="true" />
           </button>
         </div>
         <div id="Contact">
-          <h3>{t("Contact", "ご相談")}</h3>
-          <a href="mailto:studio@kado.example">studio@kado.example ↗</a>
+          <h3>ご相談</h3>
+          <a href="mailto:studio@kado.example">
+            メールで問い合わせる <ArrowUpRight aria-hidden="true" />
+          </a>
         </div>
       </footer>
       {current && (
         <Dialog
           key={selected}
-          title={t(current[0], current[1])}
+          title={current.name}
           close={() => show(undefined)}
         >
-          <h2>{t(current[0], current[1])}</h2>
+          <h2>{current.name}</h2>
+          <small>
+            {current.place}　{current.year}年竣工
+          </small>
           <img
-            className="max-h-[42vh] w-full object-cover"
-            src={"./" + selected + ".webp"}
-            alt=""
+            className="max-h-[44vh] w-full object-cover"
+            src={current.detail ?? current.image}
+            alt={current.alt}
           />
-          <p>
-            {t(current[2], current[3])} · {current[4]}
-          </p>
-          <p>{t(current[5], current[6])}</p>
-          <button
-            className="mt-6 underline"
-            onClick={() => show(((selected ?? 0) + 1) % projects.length)}
-          >
-            {t("Next project", "次の作品")} →
+          <p>{current.text}</p>
+          <button className="next" onClick={() => show(next)}>
+            <small>次の作品</small>
+            {projects[next].name}
+            <ArrowRight aria-hidden="true" />
           </button>
         </Dialog>
       )}
       {note && (
-        <Dialog title={t("Journal", "日誌")} close={() => read(false)}>
-          <h2>{t("Shadows in the model room", "模型室の影")}</h2>
-          <img src="./3.webp" alt="" />
+        <Dialog title="模型室の影" close={() => read(false)}>
+          <h2>模型室の影</h2>
+          <img src="./3.webp" alt="冬の光が差し込む模型室の作業台" />
           <p>
-            {t(
-              "In the winter sun, a model of Courtyard House cast a thin line across the dining table. We cut a second roof out of card, just six millimetres shorter. That afternoon the model filled with light. The real eave moved back thirty centimetres.",
-              "冬の日差しの中で、中庭の家の模型の食卓に細い影が落ちていました。屋根を六ミリだけ短く作り直すと、午後には光が部屋を満たしました。実際の軒も三十センチ短くなりました。",
-            )}
+            冬の午後、「中庭の家」の模型を窓辺に置くと、食卓に細い影が落ちました。厚紙でつくった屋根を六ミリだけ切り詰めてみると、食卓の奥まで日が差しました。実際の家では、軒の出を三十センチ短くしました。
           </p>
         </Dialog>
       )}
