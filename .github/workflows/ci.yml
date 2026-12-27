@@ -89,9 +89,16 @@ jobs:
         with:
           name: gallery-export
           path: apps/gallery
-      - run: pnpm test:e2e --project=${{ matrix.project }}
-        env:
-          GALLERY_PR_BASE: ${{ github.event.pull_request.base.sha }}
+      - name: Test the checked-out merge
+        shell: bash
+        run: |
+          # The event's base SHA can be older than the shallow merge checkout.
+          # If there is no merge parent pair, keep full browser coverage.
+          if git rev-parse --verify --quiet HEAD^2 >/dev/null; then
+            GALLERY_PR_BASE=$(git rev-parse --verify HEAD^1)
+            export GALLERY_PR_BASE
+          fi
+          pnpm test:e2e --project=${{ matrix.project }}
       - uses: actions/upload-artifact@v6
         if: failure()
         with:
