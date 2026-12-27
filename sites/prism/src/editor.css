@@ -650,9 +650,6 @@ main.editor-view {
     padding-inline: 7px;
     gap: 5px;
   }
-  .workspace .modes .effect-switch {
-    padding-inline: 6px 9px;
-  }
 }
 @media (max-width: 420px),
   (min-width: 721px) and (max-width: 830px),

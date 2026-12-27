@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { cards } from "./print";
 import { Collection, otherEdition, initialLights } from "./collection";
-import { ETCH } from "./renderer";
+import { ETCH, MATTE } from "./renderer";
 import { Effects } from "./effects";
 import type { Setup } from "./studio";
 import "./style.css";
@@ -37,7 +37,6 @@ const initialScene = cards.findIndex(
 
 function App() {
   const [finish, setFinish] = useState(0);
-  const [foil, setFoil] = useState(true);
   const [current, setCurrent] = useState(
     start >= 0 ? start : Math.max(0, initialScene),
   );
@@ -61,8 +60,7 @@ function App() {
   const [setup, setSetup] = useState<Setup>({
     gold: true,
     animate: true,
-    foil: false,
-    finish: 0,
+    finish: MATTE,
   });
   const gold = inStudioOrReveal ? setup.gold : character === "Frieza";
   const [saveSlot, setSaveSlot] = useState<HTMLSpanElement | null>(null);
@@ -287,7 +285,7 @@ function App() {
             playing={playing}
             single={single}
             oneCard={oneCard}
-            mode={foil ? activeFinish : 2}
+            mode={activeFinish}
             lightsRef={lightsRef}
             cycle={cycleEdition}
             saveSlot={compact ? saveSlot : null}
@@ -303,12 +301,7 @@ function App() {
             playing={playing}
             finish={activeFinish}
             etch={hasUR}
-            enabled={foil}
-            toggle={() => setFoil(!foil)}
-            change={(next) => {
-              setFinish(next);
-              setFoil(true);
-            }}
+            change={setFinish}
             reveal={revealEdition}
           />
         </>

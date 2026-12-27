@@ -6,6 +6,7 @@ import { reflection, type Pose } from "./reflection";
 import { tiltedFoil } from "./tilted-foil";
 import { type Card, type Print, height, width, plate, sheet } from "./print";
 
+export const MATTE = 2;
 export const ETCH = 3;
 
 type Light = { mode: number } & ({ x: number; y: number } | { pose: Pose });
@@ -44,7 +45,7 @@ async function hologram(
     },
     draw(input: Light) {
       const { mode } = input;
-      if ((mode === ETCH || ("pose" in input && mode !== 2)) && !engraved) {
+      if ((mode === ETCH || ("pose" in input && mode !== MATTE)) && !engraved) {
         stamp.set({ ornament: upload(gpu, engraving(card)) });
         engraved = true;
       }
@@ -115,7 +116,7 @@ function canvasFinish(
     draw(input) {
       const { mode } = input;
       ctx.drawImage(image, 0, 0);
-      if (mode === 2) return;
+      if (mode === MATTE) return;
       if ("pose" in input) {
         if (!trim || !card) return;
         tilt ??= tiltedFoil(card, image, trim);

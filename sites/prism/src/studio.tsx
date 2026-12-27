@@ -19,7 +19,6 @@ export type Setup = {
   cover?: Design;
   result?: { front: Print; back: Print | null };
   animate: boolean;
-  foil: boolean;
   finish: number;
 };
 export type StudioProps = {
@@ -40,7 +39,7 @@ function reducedMotion() {
 }
 
 function Preview({ setup, update, compact, saveSlot, lightsRef }: StudioProps) {
-  const { gold, animate, result, foil, finish } = setup;
+  const { gold, animate, result, finish } = setup;
   const prints = useMemo<readonly Card[]>(
     () => [
       {
@@ -108,7 +107,7 @@ function Preview({ setup, update, compact, saveSlot, lightsRef }: StudioProps) {
         playing={transitioning}
         single={!compare}
         oneCard={compact || !compare || transitioning}
-        mode={foil ? finish : 2}
+        mode={finish}
         lightsRef={lightsRef}
         cycle={cycle}
         saveSlot={saveSlot}
@@ -178,10 +177,8 @@ function Preview({ setup, update, compact, saveSlot, lightsRef }: StudioProps) {
         playing={running}
         locked={transitioning}
         finish={finish}
-        enabled={foil}
         etch
-        toggle={() => update({ foil: !foil })}
-        change={(mode) => update({ finish: mode, foil: true })}
+        change={(finish) => update({ finish })}
         reveal={reveal}
       />
     </>
