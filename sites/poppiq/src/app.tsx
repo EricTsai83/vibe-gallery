@@ -8,6 +8,44 @@ import { BagButton, BagDialog, useBag } from "./bag";
 
 type Panel = "Search" | "Find Us" | "My favorites" | "Shopping bag" | Flavor;
 
+// Two short trails of fizz beside the can. Positions and sizes are percentages.
+// prettier-ignore
+const flavorBubbles = [
+  [8, 28, 5, 60], [16, 19, 2.4, 115], [12, 9, 3.4, 170],
+  [85, 26, 3, 30], [90, 16, 5.6, 95], [82, 8, 2, 150], [88, 5, 2.8, 210],
+].map(([x, y, size, delay]) => (
+  <span
+    key={x}
+    style={{
+      left: x + "%",
+      top: y + "%",
+      width: size + "%",
+      animationDelay: delay + "ms",
+      animationDuration: 510 + size * 48 + "ms",
+    }}
+  />
+));
+
+function FlavorArt({ flavor }: { flavor: Flavor }) {
+  const photo = (
+    <img
+      src={flavor.image}
+      width={615}
+      height={615}
+      loading="lazy"
+      fetchPriority="low"
+      alt=""
+    />
+  );
+  return (
+    <span className="flavor-art" aria-hidden="true">
+      <span className="block overflow-hidden rounded-[inherit]">{photo}</span>
+      <span className="flavor-rim">{photo}</span>
+      <span className="bubbles">{flavorBubbles}</span>
+    </span>
+  );
+}
+
 export default function App() {
   const [panel, show] = useState<Panel | null>(null);
   const bag = useBag();
@@ -60,22 +98,14 @@ export default function App() {
       </section>
       <section className="p-[5vw] py-20 text-center" id="flavors">
         <h2>Pick your pop!</h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-[2vw] mt-12">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-[2vw] gap-y-[5vw] mt-[max(3rem,4.5vw)]">
           {flavors.map((flavor) => (
             <button
               key={flavor.name}
-              className="group"
+              className="flavor-card"
               onClick={() => show(flavor)}
             >
-              <img
-                className="rounded-[15%] group-hover:rotate-3"
-                src={flavor.image}
-                width={615}
-                height={615}
-                loading="lazy"
-                fetchPriority="low"
-                alt=""
-              />
+              <FlavorArt flavor={flavor} />
               <h3 className="mt-5">{flavor.name}</h3>
               <small>12 cans · ${flavor.price}</small>
             </button>
