@@ -6,6 +6,7 @@
 @group(0) @binding(5) var<uniform> tilted: f32;
 @group(0) @binding(6) var<uniform> strips: vec4f;
 @group(0) @binding(7) var<uniform> foilStrength: f32;
+// contourLight.z selects raised art (1), Studio ink (-1), or neither (0).
 @group(0) @binding(8) var<uniform> contourLight: vec4f;
 @group(0) @binding(9) var linear: sampler;
 
@@ -17,7 +18,16 @@ fn contourRelief(xy: vec2i, color: vec3f) -> vec3f {
   let facing = dot(slope, contourLight.xy);
   var value: f32;
   var tint: vec3f;
-  if (contourLight.w > .5 && map.b > .5) {
+  if (contourLight.w == 3.) {
+    value = facing * select(1.05 - map.b * .8, 1.55, facing > 0.);
+    tint = select(vec3f(0., 80., 76.), vec3f(174., 255., 233.), value > 0.);
+  } else if (contourLight.w == 2.) {
+    let rim = max(0., map.b * 2. - 1.);
+    let sheen = max(0., 1. - abs(facing - .15) * 5.);
+    value = select(facing * (.6 + rim) + .24 * sheen * sheen, -.42 + .36 * facing, map.b < .25);
+    let foil = vec3f(255., 196. + 44. * rim, 222. + 26. * rim);
+    tint = select(vec3f(33., 3., 37.), foil, value > 0.);
+  } else if (contourLight.w > .5 && map.b > .5) {
     value = .86 * facing - .24 * dot(slope, slope);
     tint = select(vec3f(15., 0., 47.), vec3f(194., 72., 252.), value > 0.);
   } else if (contourLight.w > .5) {
@@ -49,12 +59,8 @@ fn tiltedFoil(uv: vec2f, xy: vec2i, base: vec3f) -> vec3f {
   let key = dot(p, vec2f(.94, .342)) - strips.x;
   let fill = dot(p, vec2f(-.342, .94)) - strips.y;
   let ink = textureLoad(metalInk, xy, 0).a;
-  let offset = vec2i(round(light.xy * 4.));
-  let shade = ink * (1. - textureLoad(metalInk, xy - offset, 0).a);
-  let glint = ink * (1. - textureLoad(metalInk, xy + offset, 0).a);
-  let etch = light.z == 3.;
   var facet = 0.;
-  if (light.z == 1.) {
+  if (light.z == 2.) {
     let cell = p * 14.;
     let side = step(fract(cell.x), fract(cell.y));
     facet = hash(floor(cell) + side * 77.) - .5;
@@ -66,49 +72,33 @@ fn tiltedFoil(uv: vec2f, xy: vec2i, base: vec3f) -> vec3f {
   let rainbow = spectrum(strips.z + key * 1.55 + p.y * .16 + facet);
   let metal = mix(vec3f(1.,.74,.32), rainbow, iridescent);
   let color = mix(rainbow, metal, ink);
-  let body = select(.23, .12, etch);
-  let brightness = mix(body, .67, ink);
+  let brightness = mix(.23, .67, ink);
   var result = mix(base, base * (.42 + color * .8), ink * beam * .8);
   result += (1. - result) * (
     (color * beam + line * .38) * brightness +
     vec3f(1., .91, .78) * satin * (.14 + .5 * ink));
-  result = mix(result, vec3f(.086,.043,.17), shade * .67);
-  result = mix(result, vec3f(1.,.99,.93), glint * .87);
-  if (light.z == 3. && contourLight.z > 0.) { return contourRelief(xy, result); }
-  // The second plate radiates out of the seal on the bottom right.
-  if (strips.w > 0.) {
-    let delta = vec2f(xy) - vec2f(878.,1298.);
-    let radius = length(delta);
-    let angle = atan2(delta.y, delta.x) * (72. / 6.283185);
-    // Keep the rays hairline thin as they spread, then fade into the paper.
-    let distanceToRay = abs(fract(angle) - .5) * radius * (6.283185 / 72.);
-    let ray = 1. - smoothstep(.5, 1.9, distanceToRay);
-    let fade = 1. - smoothstep(128., 350., radius);
-    let mask = smoothstep(106., 128., radius) * fade * fade;
-    result += (1. - result) * (1. - ink) * mask * strips.w * ray * (.17 + .44 * rainbow);
-  }
-  let inlay = textureLoad(ornament, xy, 0);
-  let etching = max(0., -strips.w);
-  let exposure = select(etching * .83, min(1., etching + .83 * satin + .45 * beam), etch);
-  return mix(result, inlay.rgb, inlay.a * exposure);
+  return result;
 }
 
-@fragment fn fs_main(@location(0) uv:vec2f) -> @location(0) vec4f {
-  // Sample the centre of each 2×2 block on phones. The engraving and
-  // bevel still use the original print coordinates.
-  let xy = vec2i(uv * vec2f(textureDimensions(printLayer)));
-  let base = textureSampleLevel(printLayer, linear, uv, 0.).rgb;
-  if (light.z == 2.0) {return vec4f(base,1.0);}
-  if (tilted > .5) {
-    return vec4f(tiltedFoil(uv,xy,base),1.);
-  }
+fn bevel(xy: vec2i, color: vec3f) -> vec3f {
+  let ink = textureLoad(metalInk, xy, 0).a;
+  // Sample between pixels as the bevel turns, even on a half-size preview.
+  let size = vec2f(textureDimensions(metalInk));
+  let centre = (vec2f(xy) + .5) / size;
+  let offset = light.xy * 4. / size;
+  let shade = ink * (1. - textureSampleLevel(metalInk, linear, centre - offset, 0.).a);
+  let glint = ink * (1. - textureSampleLevel(metalInk, linear, centre + offset, 0.).a);
+  let shaded = mix(color, vec3f(.086,.043,.17), shade * .67);
+  return mix(shaded, vec3f(1.,.99,.93), glint * .87);
+}
+
+fn flatFoil(uv: vec2f, xy: vec2i, base: vec3f, sweep: f32) -> vec3f {
   let p=uv*vec2f(1,1.4);
   let delta=(uv-light.xy)*vec2f(1,1.4);
-  let sweep=dot(delta,vec2f(.82,.57));
   let dist=length(delta);
   var phase=0.0;
   var flake=0.0;
-  if (light.z==1.0) {
+  if (light.z==2.0) {
     let cell=p*vec2f(16,10);
     let cut=step(fract(cell.x),fract(cell.y));
     let shard=hash(floor(cell)+cut*77.0);
@@ -138,12 +128,28 @@ fn tiltedFoil(uv: vec2f, xy: vec2i, base: vec3f) -> vec3f {
       finish=mix(finish,polished*(.36+.79*rainbow),strength);
     }
   }
-  if (light.z == 3. && contourLight.z > 0.) {
-    finish = contourRelief(xy, finish);
-  } else if (light.z==3.0 && abs(sweep)<.42) {
-    let inlay=textureLoad(ornament,xy,0);
-    let intensity=1.0-smoothstep(.0,.42,abs(sweep));
-    finish=mix(finish,inlay.rgb,inlay.a*intensity*.93);
+  return finish;
+}
+
+@fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
+  let xy = vec2i(uv * vec2f(textureDimensions(printLayer)));
+  let base = textureSampleLevel(printLayer, linear, uv, 0.).rgb;
+  let sweep = dot((uv - light.xy) * vec2f(1., 1.4), vec2f(.82, .57));
+  var finish = base;
+  if (light.z > 0.) {
+    if (tilted > .5) {
+      finish = tiltedFoil(uv, xy, base);
+    } else {
+      finish = flatFoil(uv, xy, base, sweep);
+    }
   }
-  return vec4f(mix(base, finish, foilStrength), 1);
+  if (contourLight.z > 0.) {
+    if (tilted > .5) { finish = bevel(xy, finish); }
+    finish = contourRelief(xy, finish);
+  } else if (contourLight.z < 0. && abs(sweep) < .42) {
+    let inlay = textureLoad(ornament, xy, 0);
+    let intensity = 1. - smoothstep(.0, .42, abs(sweep));
+    finish = mix(finish, inlay.rgb, inlay.a * intensity * .93);
+  }
+  return vec4f(mix(base, finish, foilStrength), 1.);
 }

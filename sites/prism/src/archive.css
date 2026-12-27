@@ -280,7 +280,7 @@ main.demo[data-tone="rose"] {
   margin-right: 1.3vw;
 }
 .demo .modes {
-  width: min(37vw, 480px);
+  width: min(30vw, 380px);
 }
 .demo .modes button,
 .demo .card-mode button {
@@ -304,10 +304,6 @@ main.demo[data-tone="rose"] {
   display: block;
   width: 17px;
   height: 17px;
-}
-.modes .finish .none {
-  background: linear-gradient(135deg, transparent 46%, #c0bccb 47% 53%, transparent 54%);
-  box-shadow: inset 0 0 0 1.5px #aaa7b4;
 }
 .demo .reveal-action {
   margin-left: auto;
@@ -386,7 +382,7 @@ dialog::backdrop { background: #040308cc }
   }
   .demo footer { gap: 12px }
   .demo .card-mode { margin-right: 0 }
-  .demo .modes { width: 370px }
+  .demo .modes { width: 300px }
   .demo footer button:is(.finish, .card-mode button) {
     padding-inline: 9px;
     font-size: 13px;
@@ -425,7 +421,7 @@ dialog::backdrop { background: #040308cc }
     grid-row: 4;
     gap: 8px;
   }
-  .demo .modes { width: min(44vw, 400px) }
+  .demo .modes { width: min(38vw, 310px) }
   .demo footer button:is(.finish, .card-mode button) {
     padding-inline: 7px;
     gap: 6px;
@@ -457,7 +453,6 @@ dialog::backdrop { background: #040308cc }
 }
 @media (min-width: 721px) and (max-width: 805px) {
   .demo .card-mode svg { display: none }
-  .demo .modes { width: 332px }
 }
 @media (max-height: 540px) {
   main.demo {
@@ -608,11 +603,6 @@ dialog::backdrop { background: #040308cc }
 }
 .demo .view-link svg { margin-right: 7px }
 .create-label { white-space: pre }
-.demo .modes sup {
-  margin-left: -4px;
-  color: var(--tone);
-  font-size: 9px;
-}
 .demo .modes .finish { min-width: 0; flex-basis: 0 }
 .magnify {
   color: #fff;
@@ -630,7 +620,6 @@ dialog::backdrop { background: #040308cc }
   .guidance { font-size: 12px }
   .demo .edition-count { font-size: 10px; margin-right: 4px }
   .mobile-edition .edition { gap: 4px; font-size: 12px }
-  .demo .modes sup { margin-left: -2px; font-size: 8px }
 }
 /* Keep the character switcher, prints and their controls together on tablets. */
 @media (min-width: 721px) and (max-width: 1010px) and (max-aspect-ratio: 9/10) {

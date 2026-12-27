@@ -274,7 +274,7 @@ canvas {
   box-shadow: 0 3px 12px #0003;
 }
 footer .modes {
-  width: 410px;
+  width: 320px;
 }
 footer .modes .finish {
   flex: 1;
@@ -564,9 +564,6 @@ footer {
     min-width: 88px;
     min-height: 42px;
     font-size: 12px;
-  }
-  footer .modes {
-    width: 320px;
   }
   .modes {
     padding: 4px;

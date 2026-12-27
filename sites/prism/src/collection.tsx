@@ -26,9 +26,9 @@ import { cards, cardTitle, sheet, type Card } from "./print";
 import { createReveal, playReveal } from "./reveal";
 import {
   createDeck,
-  usesContour,
+  contourFor,
   download,
-  ETCH,
+  hasEtch,
   MATTE,
   type Finish,
   type FlatLight,
@@ -47,9 +47,10 @@ function cardLight(
   lights: typeof initialLights,
 ) {
   const light = lights[index];
-  if (mode !== ETCH || "art" in card) return { ...light, mode };
-  if (card.rarity !== "UR") return { ...light, mode: 0 };
+  if (!hasEtch(mode) || "art" in card) return { ...light, mode };
   if (light !== initialLights[index]) return { ...light, mode };
+  if (card.symbol === "spade") return { x: 0.87, y: 0.66, mode };
+  if (card.symbol === "star") return { x: 0.24, y: 0.29, mode };
   return card.symbol === "heart"
     ? { x: 0.22, y: 0.52, mode }
     : { x: 0.84, y: 0.44, mode };
@@ -280,7 +281,7 @@ function Transition({
       print.draw(
         tilt
           ? { mode: finish.mode, pose }
-          : preview || usesContour(prints[index], mode)
+          : preview || contourFor(prints[index], mode)
             ? finish
             : { ...finish, mode: MATTE },
       );
@@ -450,7 +451,7 @@ function CardView({
 
   // The pass never changes the reflection saved for zoom and export.
   const displayed = useRef<FlatLight>(matteLight);
-  const contour = usesContour(card, mode);
+  const contour = contourFor(card, mode);
   const draw = useCallback((light: FlatLight) => {
     displayed.current = light;
     finish?.draw(light);
@@ -476,7 +477,7 @@ function CardView({
         draw({ ...prior, strength: (prior.strength ?? 1) * ease(1 - elapsed / fade) });
       } else if (preview && elapsed < fade + sweepDuration) {
         const t = (elapsed - fade) / sweepDuration;
-        if (rest.mode === ETCH) {
+        if (hasEtch(rest.mode)) {
           // Sweep across the relief, then hold the saved light.
           const travel = 1 - ease(t);
           draw({
@@ -513,7 +514,7 @@ function CardView({
     } else if ("art" in card || (hovering.current && !playing) || contour) {
       draw(cardLight(card, index, mode, lightsRef.current));
     } else if (changed && !playing) {
-      settle(card.rarity === "SSR" && mode === ETCH ? MATTE : mode);
+      settle(mode);
     } else {
       draw(matteLight);
     }
@@ -624,7 +625,7 @@ function CardView({
           playing={playing}
           reveal={reveal}
           finish={finish ?? undefined}
-          mode={card.rarity === "SSR" && mode === ETCH ? 0 : mode}
+          mode={mode}
           pose={pose}
         >
           {face}

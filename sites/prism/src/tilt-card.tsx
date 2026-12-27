@@ -43,6 +43,7 @@ export function TiltCard({
     const card = surface.current!;
     let frame = 0;
     let last = 0;
+    let follow = poseRef.current;
     // The reveal uses snapshots of both prints at this exact angle. Hold
     // that pose until playback ends, then ease toward the latest pointer.
     function render() {
@@ -59,13 +60,20 @@ export function TiltCard({
       last = now;
       const { pitch, yaw } = poseRef.current;
       const goal = reduced.matches ? level : target.current;
-      const dp = goal.pitch - pitch;
-      const dy = goal.yaw - yaw;
-      const settled = reduced.matches || Math.hypot(dp, dy) < 0.04;
-      const k = 1 - Math.exp(-delta / (goal === level ? 110 : 65));
-      poseRef.current = settled
-        ? goal
-        : { pitch: pitch + k * dp, yaw: yaw + k * dy };
+      // Ease into a turn as well as out of it. Two short passes keep the
+      // highlight moving continuously when the pointer reverses or leaves.
+      const k = 1 - Math.exp(-Math.min(delta, 40) / (goal === level ? 68 : 46));
+      const approach = (from: Pose, to: Pose) => ({
+        pitch: from.pitch + k * (to.pitch - from.pitch),
+        yaw: from.yaw + k * (to.yaw - from.yaw),
+      });
+      follow = approach(follow, goal);
+      const settled = reduced.matches || (
+        Math.hypot(goal.pitch - pitch, goal.yaw - yaw) < 0.04 &&
+        Math.hypot(goal.pitch - follow.pitch, goal.yaw - follow.yaw) < 0.04
+      );
+      if (settled) follow = goal;
+      poseRef.current = settled ? goal : approach(poseRef.current, follow);
       render();
       if (!settled) frame = requestAnimationFrame(tick);
       else last = 0;

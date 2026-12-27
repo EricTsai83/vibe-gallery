@@ -12,7 +12,7 @@ import { engraving } from "./engraving";
 import foil from "./foil.wgsl";
 import { height, width, type Card, type Print } from "./print";
 import { reflection } from "./reflection";
-import { ETCH, MATTE, usesContour, type Finish, type Light } from "./renderer";
+import { contourFor, foilFor, hasEtch, type Finish, type Light } from "./renderer";
 import type { Pair } from "./reveal";
 import shader from "./reveal.wgsl";
 
@@ -77,7 +77,6 @@ export async function hologram(
       iridescent: silver ? 1 : 0,
     },
   });
-  const vortex = card?.id === "frieza-gold";
   let ink: ReturnType<typeof upload> | undefined;
   let normals: ReturnType<typeof upload> | undefined;
   let small: Finish | undefined;
@@ -102,23 +101,30 @@ export async function hologram(
     draw(input: Light, target = output) {
       const { mode } = input;
       const lighting = "pose" in input ? reflection(input.pose) : input;
-      if (usesContour(card, mode)) {
-        normals ??= upload(gpu, contourTexture(image, vortex));
-        stamp.set({ ornament: normals, contourLight: contourLight(lighting, vortex) });
-      } else if (mode === ETCH || ("pose" in input && mode !== MATTE)) {
-        ink ??= upload(gpu, engraving(card));
-        stamp.set({ ornament: ink });
+      const symbol = contourFor(card, mode);
+      if (symbol) {
+        normals ??= upload(gpu, contourTexture(image, symbol));
+        stamp.set({
+          ornament: normals,
+          contourLight: contourLight(lighting, symbol),
+        });
+      } else if (hasEtch(mode)) {
+        ink ??= upload(gpu, engraving());
+        stamp.set({ ornament: ink, contourLight: [0, 0, -1, 0] });
+      } else {
+        stamp.set({ contourLight: [0, 0, 0, 0] });
       }
       if ("key" in lighting) {
-        const { key, fill, hue, pattern, edgeX, edgeY } = lighting;
+        const { key, fill, hue, edgeX, edgeY } = lighting;
         stamp.set({
-          light: [edgeX, edgeY, mode, index],
-          strips: [key, fill, hue, pattern],
+          light: [edgeX, edgeY, foilFor(mode), index],
+          strips: [key, fill, hue, 0],
           tilted: 1,
+          foilStrength: 1,
         });
       } else {
         stamp.set({
-          light: [lighting.x, lighting.y, mode, index],
+          light: [lighting.x, lighting.y, foilFor(mode), index],
           tilted: 0,
           foilStrength: lighting.strength ?? 1,
         });

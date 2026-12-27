@@ -1,4 +1,4 @@
-import { ETCH, MATTE } from "./renderer";
+import { ETCH, MATTE, PRISM, SHATTER } from "./renderer";
 import { Box, MousePointer2, RectangleVertical } from "lucide-react";
 
 export function EffectSwitch({
@@ -27,30 +27,20 @@ export function EffectSwitch({
 type Controls = {
   finish: number;
   change: (mode: number) => void;
-  etch?: boolean;
   locked?: boolean;
 };
 
-export function FinishControls({ finish, change, etch, locked }: Controls) {
+export function FinishControls({ finish, change, locked }: Controls) {
   function option(name: string, mode: number) {
-    const switchToUR = mode === ETCH && etch === false;
+    const active = Boolean(finish & mode);
+    function toggle() {
+      if (mode === ETCH) change(finish ^ ETCH);
+      else change((finish & ETCH) | (active ? MATTE : mode));
+    }
     return (
-      <button
-        aria-label={switchToUR ? "Etch on UR" : undefined}
-        title={
-          switchToUR
-            ? "Switch to the UR edition and light up the engraving"
-            : undefined
-        }
-        className="finish"
-        aria-pressed={finish === mode}
-        onClick={() => change(mode)}
-      >
+      <button className="finish" aria-pressed={active} onClick={toggle}>
         <span className={name.toLowerCase()} />
         {name}
-        {mode === ETCH && etch !== undefined && (
-          <sup aria-hidden="true">UR</sup>
-        )}
       </button>
     );
   }
@@ -62,9 +52,8 @@ export function FinishControls({ finish, change, etch, locked }: Controls) {
       inert={locked}
       className="modes flex items-center"
     >
-      {option("None", MATTE)}
-      {option("Prism", 0)}
-      {option("Shatter", 1)}
+      {option("Prism", PRISM)}
+      {option("Shatter", SHATTER)}
       {option("Etch", ETCH)}
     </div>
   );
