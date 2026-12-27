@@ -75,7 +75,8 @@ export default function Cover({
                   ? "(max-aspect-ratio: 6/5)"
                   : "(max-width: 760px)"
               }
-              srcSet="./engawa-portrait.webp"
+              srcSet="./engawa-portrait-828.webp 828w, ./engawa-portrait.webp 1122w"
+              sizes="100vw"
             />
             <img className="house" src="./engawa.webp" alt="" />
           </picture>
