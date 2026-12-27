@@ -19,3 +19,4 @@ apps/gallery/.staged-files.json
 apps/gallery/.stage-*/
 /sites/prism/public/thumbs/
 apps/gallery/public/previews/
+apps/gallery/.captures/
