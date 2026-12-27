@@ -247,3 +247,15 @@ test("Tavola keeps the first screen in place after closing search", async ({
   await expect(site.getByRole("dialog")).toHaveCount(0);
   await expect(site.locator(".trattoria")).toBeInViewport({ ratio: 0.99 });
 });
+
+test("Tavola fetches the journal art as the reader reaches the stories", async ({
+  page,
+}) => {
+  const site = await open(page, "crema");
+  const art = site.locator(".story img").first();
+  await expect(art).toBeAttached();
+  await expect(art).not.toHaveAttribute("src");
+  await art.scrollIntoViewIfNeeded();
+  await expect(art).toHaveAttribute("src", /\.webp$/);
+  await art.evaluate((image: HTMLImageElement) => image.decode());
+});
