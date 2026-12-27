@@ -149,7 +149,13 @@ export function AlbumPackage({ ko, turns }: { ko: boolean; turns: number }) {
           </span>
         </span>
         <span className="sleeve">
-          <img loading="lazy" src="./air-kiss.webp" alt="" />
+          <img
+            loading="lazy"
+            src="./air-kiss.webp"
+            srcSet="./air-kiss-400.webp 400w, ./air-kiss-800.webp 800w, ./air-kiss.webp 1254w"
+            sizes="(max-width: 700px) 50vw, 27vw"
+            alt=""
+          />
           <Monogram />
           <AirKiss />
           <span className="jewel-case" />
