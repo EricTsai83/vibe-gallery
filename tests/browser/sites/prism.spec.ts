@@ -1078,8 +1078,11 @@ test("3D holds its angle through both transitions and returns to level", async (
   await expect(card).toHaveAttribute("aria-busy", "false");
   await expect(card).toHaveAccessibleName("Switch to Hisoka UR");
   await page.mouse.click(end.x, end.y);
+  await expect(card).toHaveAttribute("aria-busy", "true");
   const overlay = card.locator(".edition-reveal canvas");
-  await expect(overlay).toBeVisible();
+  // The first switch loads the other print on demand. Allow its 10s load
+  // budget before checking the animation, which uses the normal timeout.
+  await expect(overlay).toBeVisible({ timeout: 10_000 });
   expect(await overlay.boundingBox()).toEqual(await face.boundingBox());
   await page.mouse.click(end.x, end.y);
   await expect(button("Save Hisoka UR PNG")).toBeEnabled();
