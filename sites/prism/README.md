@@ -9,6 +9,7 @@ Run `pnpm --dir sites/prism dev` from the repository root and open `/?studio` on
 - In 3D, click, tap or press Enter or Space on the card to reveal the other edition. In the two-card view the prints swap in place. Repeat to reverse the transition. With reduced motion enabled, the print stays level and the editions change instantly.
 - On a single card, choose **2×** to examine the print with its selected finish. Drag to pan or use the arrow keys. **Portrait**, **Frame**, **Title** and **Seal** jump straight to each detail. Press Escape to close. A second Escape leaves inspection.
 - **Etch** highlights the UR engraving. In a pair the SSR retains Prism. On a single SSR, **Etch UR** switches to the UR. In Flat mode, choosing a foil previews the light once unless reduced motion is enabled.
+- In the Archive, **Etch** applies Contour directly. The light settles on Hisoka’s hair or Frieza’s energy sphere and lightning. Move across the card or tilt it to shift the highlights. The same relief appears in 2× and Save. Studio keeps its corner engraving.
 - The side arrows change editions instantly. **Reveal** names the target edition and plays the light transition. The **?** button explains controls and keyboard shortcuts.
 - During loading, a thumbnail stands in for the finished print. If the image fails or stalls for 10 seconds, use **Retry** to reload it without clearing the Studio draft.
 

@@ -1,6 +1,7 @@
 import { effect, frame, type Gpu } from "vgpu";
 import { cardSurface, openGpu, updateTexture, upload } from "./gpu";
 import { canvasEngraving, engraving } from "./engraving";
+import { canvasContour, contourTexture, contourLight } from "./contour";
 import foil from "./foil.wgsl";
 import { reflection, type Pose } from "./reflection";
 import { tiltedFoil } from "./tilted-foil";
@@ -8,6 +9,10 @@ import { type Card, type Print, height, width, plate, sheet } from "./print";
 
 export const MATTE = 2;
 export const ETCH = 3;
+
+export function usesContour(card: Card | undefined, mode: number) {
+  return mode === ETCH && !!card && !("art" in card) && card.rarity === "UR";
+}
 
 export type FlatLight = { mode: number; x: number; y: number; strength?: number };
 type Light = FlatLight | { mode: number; pose: Pose };
@@ -29,13 +34,16 @@ async function hologram(
     set: {
       printLayer,
       ornament: printLayer,
+      contourLight: [0, 0, 0, 0],
       metalInk,
       strips: [0, 0, 0, 0],
       foilStrength: 1,
       iridescent: silver ? 1 : 0,
     },
   });
-  let engraved = false;
+  const vortex = card?.id === "frieza-gold";
+  let ink: ReturnType<typeof upload> | undefined;
+  let normals: ReturnType<typeof upload> | undefined;
   await stamp.compile(output);
   return {
     canvas,
@@ -47,14 +55,16 @@ async function hologram(
     },
     draw(input: Light) {
       const { mode } = input;
-      if ((mode === ETCH || ("pose" in input && mode !== MATTE)) && !engraved) {
-        stamp.set({ ornament: upload(gpu, engraving(card)) });
-        engraved = true;
+      const lighting = "pose" in input ? reflection(input.pose) : input;
+      if (usesContour(card, mode)) {
+        normals ??= upload(gpu, contourTexture(image, vortex));
+        stamp.set({ ornament: normals, contourLight: contourLight(lighting, vortex) });
+      } else if (mode === ETCH || ("pose" in input && mode !== MATTE)) {
+        ink ??= upload(gpu, engraving(card));
+        stamp.set({ ornament: ink });
       }
-      if ("pose" in input) {
-        const { key, fill, hue, pattern, edgeX, edgeY } = reflection(
-          input.pose,
-        );
+      if ("key" in lighting) {
+        const { key, fill, hue, pattern, edgeX, edgeY } = lighting;
         stamp.set({
           light: [edgeX, edgeY, mode, index],
           strips: [key, fill, hue, pattern],
@@ -62,9 +72,9 @@ async function hologram(
         });
       } else {
         stamp.set({
-          light: [input.x, input.y, mode, index],
+          light: [lighting.x, lighting.y, mode, index],
           tilted: 0,
-          foilStrength: input.strength ?? 1,
+          foilStrength: lighting.strength ?? 1,
         });
       }
       frame(gpu, (f) => f.pass(output, stamp));
@@ -108,6 +118,7 @@ function canvasFinish(
   let tilt: ReturnType<typeof tiltedFoil> | undefined;
   const canvas = ctx.canvas;
   canvas.dataset.engine = "canvas";
+  let normals: ReturnType<typeof canvasContour> | undefined;
   let engrave: ReturnType<typeof canvasEngraving> | undefined;
   const colors = [
     "#ff3587",
@@ -123,10 +134,15 @@ function canvasFinish(
       const { mode } = input;
       ctx.drawImage(image, 0, 0);
       if (mode === MATTE) return;
+      const contour = usesContour(card, mode)
+        ? (normals ??= canvasContour(image, card?.id === "frieza-gold"))
+        : undefined;
       if ("pose" in input) {
         if (!trim || !card) return;
         tilt ??= tiltedFoil(card, image, trim);
-        tilt(ctx, reflection(input.pose), mode);
+        const lighting = reflection(input.pose);
+        tilt(ctx, lighting, mode, !!contour);
+        contour?.(ctx, lighting);
         return;
       }
       const { x, y } = input;
@@ -170,7 +186,8 @@ function canvasFinish(
       }
       ctx.restore();
       rainbow?.(ctx, sx, sy);
-      if (mode === ETCH) {
+      if (contour) contour(ctx, input);
+      else if (mode === ETCH) {
         engrave ??= canvasEngraving(card);
         engrave(ctx, sx, sy);
       }

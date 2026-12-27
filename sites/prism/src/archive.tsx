@@ -38,9 +38,9 @@ export function Archive({
   const coating = finish === 1 ? "shards of light" : "a rainbow reflection";
   const detail = {
     spade: "The gold spade matches the card in Hisoka’s hand.",
-    heart: "Fine threads form a hidden heart. Try Etch to bring it into view.",
+    heart: "Etch follows the raised strands of Hisoka’s hair.",
     star: "A gold star echoes the exploding planet behind Frieza.",
-    vortex: "A silver vortex mirrors the energy swirling above Frieza’s hand.",
+    vortex: "Etch follows the energy sphere and its branching lightning.",
   }[card.symbol];
   const action = oneCard ? "switch editions" : "swap the cards";
   function hint(touch: boolean) {
@@ -53,8 +53,8 @@ export function Archive({
     }
     if (finish === ETCH)
       return oneCard
-        ? `UR selected. ${touch ? "Drag" : "Move"} along the engraved edges.`
-        : "Etch lights the UR edges. The SSR keeps its rainbow foil.";
+        ? `${touch ? "Drag" : "Move"} across the card to shift the light.`
+        : "Etch lights the UR relief. The SSR keeps its rainbow foil.";
     if (finish === MATTE) return "No foil. Choose a finish to add light.";
     return `${touch ? "Drag" : "Move"} across ${oneCard || touch ? "the" : "a"} card for ${coating}.`;
   }

@@ -104,7 +104,7 @@ export function tiltedFoil(
 ) {
   const metal = trim.getContext("2d")!;
   const relief = bevel(trim);
-  const die = engraving(card);
+  let die: HTMLCanvasElement | undefined;
   const silver = !("art" in card) && card.rarity === "UR";
   let rays: HTMLCanvasElement | undefined;
   let shards: HTMLCanvasElement | undefined;
@@ -114,6 +114,7 @@ export function tiltedFoil(
     ctx: CanvasRenderingContext2D,
     reflection: Lighting,
     mode: number,
+    contour: boolean,
   ) => {
     const { key, fill, hue, pattern, edgeX, edgeY } = reflection;
     const etching = Math.max(0, -pattern);
@@ -153,7 +154,7 @@ export function tiltedFoil(
     ctx.globalAlpha = 0.14;
     ctx.fillStyle = satin;
     ctx.fillRect(0, 0, width, height);
-    if (pattern > 0) {
+    if (!contour && pattern > 0) {
       rays ??= sunburst();
       const spectrum = ctx.createLinearGradient(320, height, width, 760);
       for (let i = 0; i <= 6; i++)
@@ -187,7 +188,8 @@ export function tiltedFoil(
     ctx.drawImage(trim, 0, 0);
     relief(ctx, edgeX, edgeY);
 
-    if (!etching && mode !== 3) return;
+    if (contour || (!etching && mode !== 3)) return;
+    die ??= engraving(card);
     ctx.save();
     ctx.globalAlpha = mode === 3 ? etching : etching * 0.83;
     ctx.drawImage(die, 0, 0);
