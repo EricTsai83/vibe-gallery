@@ -1,25 +1,73 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import styles from "./work-frame.module.css";
 
-export default function WorkFrame({
+const LOADER_DELAY_MS = 500;
+const MIN_LOADER_MS = 300;
+const RETRY_DELAY_MS = 12_000;
+
+type Work = { src: string; title: string };
+
+export default function WorkFrame(work: Work) {
+  const [shown, setShown] = useState<Work | null>(null);
+  // Retain only the last ready frame, until its replacement or the loader
+  // takes over. Stable keys keep the browser from reloading either document.
+  const frames = shown && shown.src !== work.src ? [shown, work] : [work];
+
+  return (
+    <div className={styles.stage}>
+      {frames.map(({ src, title }) => (
+        <Frame
+          key={src}
+          src={src}
+          title={title}
+          active={src === work.src}
+          onShow={setShown}
+        />
+      ))}
+    </div>
+  );
+}
+
+function Frame({
   src,
   title,
-}: {
-  src: string;
-  title: string;
-}) {
+  active,
+  onShow,
+}: Work & { active: boolean; onShow: (work: Work | null) => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
-  const [ready, setReady] = useState(false);
-  const [slow, setSlow] = useState(false);
+  const [phase, setPhase] = useState<"pending" | "loading" | "retry" | "ready">(
+    "pending",
+  );
   const [attempt, setAttempt] = useState(0);
+  const showLoader = phase === "loading" || phase === "retry";
+  const visibleUntil = useRef(0);
+
+  // Count from when React mounts the loader, even if the delay timer ran late.
+  useLayoutEffect(() => {
+    visibleUntil.current = showLoader ? performance.now() + MIN_LOADER_MS : 0;
+  }, [showLoader]);
 
   useEffect(() => {
     const element = frame.current!;
     let paint = 0;
-    const timeout = window.setTimeout(() => setSlow(true), 12000);
+    let revealTimer: number | undefined;
+    const loader = window.setTimeout(() => setPhase("loading"), LOADER_DELAY_MS);
+    const retry = window.setTimeout(() => setPhase("retry"), RETRY_DELAY_MS);
     const observer = new MutationObserver(check);
+
+    function stopWaiting() {
+      observer.disconnect();
+      element.removeEventListener("load", check);
+      window.clearTimeout(loader);
+      window.clearTimeout(retry);
+    }
+
+    function reveal() {
+      setPhase("ready");
+      onShow({ src, title });
+    }
 
     function check() {
       const doc = element.contentDocument;
@@ -33,40 +81,51 @@ export default function WorkFrame({
         observer.observe(root, { childList: true, attributeFilter: ["inert"] });
         return;
       }
-      observer.disconnect();
-      window.clearTimeout(timeout);
-      paint = requestAnimationFrame(() => setReady(true));
+      stopWaiting();
+      paint = requestAnimationFrame(() => {
+        const remaining = visibleUntil.current - performance.now();
+        if (remaining > 0) {
+          revealTimer = window.setTimeout(reveal, Math.ceil(remaining));
+        } else {
+          reveal();
+        }
+      });
     }
 
     // On a static export the frame may already be loaded at hydration.
     element.addEventListener("load", check);
     check();
     return () => {
-      element.removeEventListener("load", check);
-      observer.disconnect();
-      window.clearTimeout(timeout);
+      stopWaiting();
       cancelAnimationFrame(paint);
+      window.clearTimeout(revealTimer);
     };
-  }, [src, attempt]);
+  }, [src, title, attempt, onShow]);
 
   return (
-    <div className={styles.stage}>
+    <>
       <iframe
         key={attempt}
         ref={frame}
         src={src}
         title={title}
-        inert={!ready}
+        inert={!active || phase !== "ready"}
+        className={phase !== "ready" ? styles.pending : undefined}
       />
-      {!ready && (
-        <div className={styles.loader} role="status">
+      {showLoader && (
+        <div
+          className={styles.loader}
+          role="status"
+          // Release the previous work once the loader covers it.
+          onAnimationEnd={() => onShow(null)}
+        >
           <span className={styles.sun} aria-hidden="true" />
           <strong>{title}</strong>
           <span>Loading</span>
-          {slow && (
+          {phase === "retry" && (
             <button
               onClick={() => {
-                setSlow(false);
+                setPhase("pending");
                 setAttempt(attempt + 1);
               }}
             >
@@ -75,6 +134,6 @@ export default function WorkFrame({
           )}
         </div>
       )}
-    </div>
+    </>
   );
 }

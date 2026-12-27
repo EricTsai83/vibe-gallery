@@ -131,6 +131,8 @@ The [staging script](apps/gallery/stage-works.mjs) copies each declared static p
 
 The build discovers both formats and generates a gallery page around the original document. The iframe separates styles and scripts. Only publish reviewed code. Files in `public/` are public and run on the gallery's origin. Keep credentials and untrusted uploads outside this directory.
 
+When switching between framed works, the [viewer](apps/gallery/app/work-frame.tsx) keeps the previous work visible with input disabled while the new one loads. Works ready within 500 ms skip the loading screen. Otherwise, the loading screen stays visible for at least 300 ms, including its fade-in. Once that minimum has elapsed, the work appears as soon as it is ready. If a work needs to decode an essential image after the document loads, keep `#root` inert until the image or its fallback is ready, as Noma does.
+
 For a readable URL, thumbnail or custom category, add an entry to [work-details.json](apps/gallery/app/work-details.json) keyed by the original URL. Encode special characters in that key. A folder uses `/works/<name>/index.html`.
 
 ```json

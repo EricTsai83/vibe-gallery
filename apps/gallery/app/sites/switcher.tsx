@@ -9,27 +9,22 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  ChevronsUpDown,
-  LayoutGrid,
-  X,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpLeft, Check, List, X } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import CraneWordmark from "../crane-wordmark";
+import WorkFrame from "../work-frame";
 import type { LiveSite } from "../catalog";
 
-type Entry = Pick<LiveSite, "name" | "href">;
+type Entry = Pick<LiveSite, "name" | "href" | "source">;
 
 const subscribe = () => () => {};
 const stepClass = cn(
   buttonVariants({ variant: "ghost", size: "icon-lg" }),
-  "size-10 rounded-none focus-visible:ring-inset",
+  "size-10 rounded-none text-(--brass) hover:text-primary focus-visible:ring-inset",
 );
 
-export default function Switcher({ sites }: { sites: Entry[] }) {
+export default function SiteViewer({ sites }: { sites: Entry[] }) {
   const pathname = usePathname();
   const index = sites.findIndex(
     (site) => site.href === pathname.replace(/\/?$/, "/"),
@@ -39,8 +34,18 @@ export default function Switcher({ sites }: { sites: Entry[] }) {
     () => window.self !== window.top,
     () => true,
   );
-  if (embedded || index < 0) return null;
-  return <Navigation sites={sites} index={index} />;
+  const site = sites[index];
+  if (!site) return null;
+  return (
+    <>
+      {!embedded && <Navigation sites={sites} index={index} />}
+      {site.source && (
+        <div style={{ height: "100dvh" }}>
+          <WorkFrame src={site.source} title={site.name} />
+        </div>
+      )}
+    </>
+  );
 }
 
 function Navigation({ sites, index }: { sites: Entry[]; index: number }) {
@@ -52,7 +57,7 @@ function Navigation({ sites, index }: { sites: Entry[]; index: number }) {
   const current = useRef<HTMLAnchorElement>(null);
   const previous = sites[(index + sites.length - 1) % sites.length];
   const next = sites[(index + 1) % sites.length];
-  const label = open ? "Hide gallery controls" : "Show gallery controls";
+  const label = open ? "Close gallery menu" : "Open gallery menu";
 
   function collapse() {
     setOpen(false);
@@ -115,13 +120,13 @@ function Navigation({ sites, index }: { sites: Entry[]; index: number }) {
       ref={nav}
       aria-label="Gallery navigation"
       data-open={open}
-      className="gallery-ui site-switcher fixed z-[100] overflow-clip rounded-lg border border-border bg-popover shadow-lg"
+      className="gallery-ui site-switcher fixed z-[100] overflow-clip rounded-md border"
     >
       <Button
         ref={trigger}
         variant="ghost"
         size="icon-lg"
-        className="absolute top-0 right-0 z-10 size-(--toggle) focus-visible:ring-inset"
+        className="site-toggle absolute top-0 right-0 z-10 size-(--toggle) flex-col focus-visible:ring-inset"
         aria-label={label}
         aria-expanded={open}
         aria-controls={panelId}
@@ -129,7 +134,14 @@ function Navigation({ sites, index }: { sites: Entry[]; index: number }) {
         title={label + " (?)"}
         onClick={() => setOpen(!open)}
       >
-        {open ? <X /> : <ChevronsUpDown />}
+        {open ? (
+          <X className="size-5" />
+        ) : (
+          <>
+            <List className="size-[22px]" strokeWidth={1.8} />
+            <span className="site-menu-label">Menu</span>
+          </>
+        )}
       </Button>
       <div
         id={panelId}
@@ -137,29 +149,31 @@ function Navigation({ sites, index }: { sites: Entry[]; index: number }) {
         className="site-menu absolute top-0 right-0 flex flex-col"
       >
         <Link
-          className="flex h-(--toggle) shrink-0 items-center gap-2 self-start px-3 text-xs font-semibold text-muted-foreground hover:text-primary focus-visible:outline-2 -outline-offset-2 focus-visible:outline-ring"
+          className="flex h-11 shrink-0 items-center gap-2 self-start px-3 text-(--brass) hover:text-primary focus-visible:outline-2 -outline-offset-2 focus-visible:outline-ring"
           href="/"
+          aria-label="Back to gallery"
+          title="Back to gallery"
         >
-          <LayoutGrid size={15} /> Back to gallery
+          <ArrowUpLeft size={16} />
+          <span className="gallery-wordmark text-xl">
+            <CraneWordmark />
+          </span>
         </Link>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-y p-1.5 [scrollbar-width:thin]">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-y border-(--mount) bg-popover p-1.5 [scrollbar-width:thin]">
           {sites.map((site, i) => (
             <Link
               key={site.href}
               ref={i === index ? current : undefined}
-              className="flex h-9 items-center gap-3 rounded-md px-2.5 text-sm font-medium hover:bg-muted focus-visible:outline-2 -outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-accent aria-[current=page]:text-primary pointer-coarse:h-10"
+              className="flex h-9 items-center gap-3 rounded-sm px-2.5 hover:bg-muted focus-visible:outline-2 -outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-secondary aria-[current=page]:text-primary pointer-coarse:h-10.5"
               href={site.href}
               prefetch={false}
               aria-current={i === index ? "page" : undefined}
               onNavigate={collapse}
             >
-              <span
-                aria-hidden="true"
-                className="text-xs tabular-nums opacity-70"
-              >
+              <span aria-hidden="true" className="site-number">
                 {String(i + 1).padStart(2, "0")}
               </span>
-              <span className="truncate">{site.name}</span>
+              <span className="site-name truncate">{site.name}</span>
               {i === index && <Check className="ml-auto shrink-0" size={15} />}
             </Link>
           ))}
@@ -178,7 +192,7 @@ function Navigation({ sites, index }: { sites: Entry[]; index: number }) {
           </Link>
           <span
             aria-live="polite"
-            className="flex-1 truncate border-x px-2 text-center text-sm font-medium"
+            className="site-name flex-1 truncate text-center"
           >
             {sites[index].name}
           </span>
