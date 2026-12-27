@@ -1,4 +1,12 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+
+async function compareFirstTwo(page: Page) {
+  await page.getByLabel("Compare sites").click();
+  const picker = page.getByRole("dialog", { name: "Compare sites" });
+  await picker.getByLabel("Between Worlds", { exact: true }).click();
+  await picker.getByLabel("Phase Shift", { exact: true }).click();
+  await picker.getByRole("link", { name: "Compare" }).click();
+}
 
 test.beforeEach(async ({ page }) => {
   page.on("pageerror", (error) => {
@@ -28,12 +36,12 @@ test("appearance follows the system or a saved override across gallery views", a
   await expect(gallery).toHaveCSS("color-scheme", "light");
   await choose("Dark");
   await expect(gallery).toHaveCSS("color-scheme", "dark");
-  await page.getByRole("button", { name: "Curator’s note for Noma" }).click();
+  await page.getByRole("button", { name: "Details for Noma" }).click();
   await expect(page.getByRole("dialog")).toHaveCSS("color-scheme", "dark");
-  await page.getByLabel("Close preview").click();
+  await page.getByLabel("Close details").click();
   await page.reload();
   await expect(gallery).toHaveCSS("color-scheme", "dark");
-  await page.getByLabel("Compare sites").click();
+  await compareFirstTwo(page);
   await expect(page.getByRole("heading", { name: "Compare" })).toBeVisible();
   await expect(page.getByRole("main")).toHaveCSS("color-scheme", "dark");
   await page.getByLabel("Back to gallery").click();
@@ -53,7 +61,7 @@ test("Golden Crane keeps the collection and wordmark across color modes", async 
   const panel = page.getByRole("dialog", { name: "Appearance" });
   const banner = page.getByRole("banner");
   const title = banner.getByRole("img", { name: "Vibe Gallery" });
-  await expect(banner).not.toContainText(/web collection/i);
+  await expect(banner).not.toContainText(/web collection|take a tour/i);
   const card = page.getByRole("article").first();
   const search = page.getByRole("searchbox");
   await page.emulateMedia({ colorScheme: "light" });
@@ -138,9 +146,9 @@ test("a previous Landscape preference keeps saved works and layout on Golden Cra
 });
 
 test("filter live work, save, and open template notes", async ({ page }) => {
-  await page.getByRole("button", { name: "Curator’s note for Noma" }).click();
+  await page.getByRole("button", { name: "Details for Noma" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  await page.getByLabel("Close preview").click();
+  await page.getByLabel("Close details").click();
   await expect(page.getByRole("link", { name: /Noma/ })).toHaveAttribute(
     "href",
     "/sites/noma/",
@@ -170,8 +178,8 @@ test("category menu follows search results and resets from Saved", async ({
   await experimental.click();
   await expect(category).toHaveText(/Experimental\s*1/);
   await page.getByLabel("Clear search").click();
-  await expect(page.getByRole("article")).toHaveCount(4);
-  await expect(category).toHaveText(/Experimental\s*4/);
+  await expect(page.getByRole("article")).toHaveCount(2);
+  await expect(category).toHaveText(/Experimental\s*2/);
   await category.press("Enter");
   await expect(experimental).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("ArrowDown");
@@ -188,7 +196,7 @@ test("category menu follows search results and resets from Saved", async ({
   );
 });
 
-test("remember the layout and return focus after closing a preview", async ({
+test("remember the layout and return focus after closing site details", async ({
   page,
 }) => {
   const list = page.getByRole("button", { name: "List view" });
@@ -199,11 +207,13 @@ test("remember the layout and return focus after closing a preview", async ({
   await page.keyboard.press("Control+k");
   await expect(search).toBeFocused();
   await search.fill("Noma");
-  const preview = page.getByRole("button", { name: "Curator’s note for Noma" });
-  await preview.press("Enter");
+  const details = page.getByRole("button", { name: "Details for Noma" });
+  await expect(details).toHaveText("Details");
+  await details.press("Enter");
   await expect(page.getByRole("dialog", { name: "Noma" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toContainText("Site details");
   await page.keyboard.press("Escape");
-  await expect(preview).toBeFocused();
+  await expect(details).toBeFocused();
   await page.getByLabel("Clear search").click();
   await expect(search).toHaveValue("");
   const grid = page.getByRole("button", { name: "Grid view" });
@@ -251,7 +261,7 @@ test("the full-screen work keeps its controls and the gallery has a compact keyb
 }) => {
   await page.goto("/sites/forma/");
   const nav = page.getByRole("navigation", { name: "Gallery navigation" });
-  const toggle = nav.getByRole("button");
+  const toggle = nav.getByRole("button", { name: /gallery menu/ });
   await expect(toggle).toHaveAccessibleName("Open gallery menu");
   await expect(toggle.getByText("Menu", { exact: true })).toBeVisible();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -289,7 +299,7 @@ test("the full-screen work keeps its controls and the gallery has a compact keyb
 test("compare two interactive pages with reloadable selections", async ({
   page,
 }) => {
-  await page.getByLabel("Compare sites").click();
+  await compareFirstTwo(page);
   await page.getByLabel("First site").selectOption({ label: "Forma" });
   await expect(page.locator("iframe[title=Forma]")).toBeVisible();
   await page.getByLabel("Swap sides").click();
@@ -353,9 +363,7 @@ test("catalogue numbers stay searchable and the reading links to the work", asyn
   await search.fill("vg-002");
   await expect(page.getByRole("article")).toHaveCount(1);
   await expect(page.getByRole("article")).toContainText("Phase Shift");
-  await page
-    .getByRole("button", { name: "Curator’s note for Phase Shift" })
-    .click();
+  await page.getByRole("button", { name: "Details for Phase Shift" }).click();
   const dialog = page.getByRole("dialog", { name: "Phase Shift" });
   await expect(dialog).toContainText("Depth");
   expect(await dialog.innerText()).not.toMatch(/\p{Script=Han}/u);
@@ -364,13 +372,12 @@ test("catalogue numbers stay searchable and the reading links to the work", asyn
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("preview pages follow the filtered collection and reopen at the selected work", async ({
+test("site details follow the filtered collection and reopen at the selected work", async ({
   page,
 }) => {
-  await page.getByRole("combobox", { name: "Category" }).click();
-  await page.getByRole("option", { name: /Experimental/ }).click();
+  await page.getByRole("searchbox").fill("Experimental");
   const trigger = page.getByRole("button", {
-    name: "Curator’s note for Little Planet",
+    name: "Details for Little Planet",
   });
   await trigger.click();
   const dialog = page.getByRole("dialog");
@@ -426,16 +433,37 @@ test("stack discovery works in the grid, list, notes and comparison", async ({
   await expect(cards).toHaveCount(1);
   await page.getByLabel("List view").click();
   await expect(cards).toContainText("Canvas 2D");
-  await page.getByLabel("Curator’s note for Phase Shift").click();
+  await page.getByLabel("Details for Phase Shift").click();
+  await page.getByText("Technology & tests").click();
   await expect(page.getByRole("dialog")).toContainText("Vitest · Playwright");
-  await page.getByLabel("Close preview").click();
+  await page.getByLabel("Close details").click();
   await page.getByLabel("Compare sites").click();
-  await expect(page.getByText(/Next\.js \(Gallery\)/)).toBeVisible();
-  await expect(page.getByText(/Vitest · Playwright/)).toBeVisible();
+  const picker = page.getByRole("dialog", { name: "Compare sites" });
+  await expect(
+    picker.getByLabel("Phase Shift", { exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await picker.getByLabel("Between Worlds", { exact: true }).click();
+  await picker.getByRole("link", { name: "Compare" }).click();
+  await expect(
+    page.getByText("Drag Depth to stretch the waves."),
+  ).toBeVisible();
+  await page.getByLabel("Details about design, technology and tests").click();
+  const comparison = page.locator(".pair-details");
+  await expect(comparison).not.toContainText("Next.js (Gallery)");
+  await expect(
+    comparison.getByRole("region", { name: "B details for Between Worlds" }),
+  ).toContainText("Node.js test runner · Playwright");
+  await expect(
+    comparison.getByRole("region", { name: "A details for Phase Shift" }),
+  ).toContainText("Vitest · Playwright");
   await page.getByLabel("First site").selectOption({ label: "Forma" });
   await expect(
-    page.getByText(/Tailwind CSS · WebGL 2 · Canvas 2D/),
-  ).toBeVisible();
+    comparison.getByRole("region", { name: "A details for Forma" }),
+  ).toContainText("Tailwind CSS · WebGL 2 · Canvas 2D");
+  await page
+    .getByRole("button", { name: "Details about design, technology and tests" })
+    .click();
+  await expect(page.locator('iframe[title="Forma"]')).toBeVisible();
 });
 
 test("pin a scene, reload, then resume touring", async ({ page }) => {
@@ -537,5 +565,141 @@ test("Between Worlds tells a three-scene story without personal links", async ({
       timeout: browserName === "webkit" ? 30_000 : 5_000,
     });
     await expect(story).toContainText(caption);
+  }
+});
+
+test("try a work from site details, save it and undo removal in Saved", async ({
+  page,
+}) => {
+  const details = page.getByRole("button", {
+    name: "Details for Between Worlds",
+  });
+  await details.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toHaveAccessibleName("Between Worlds");
+  await expect(dialog).toContainText(
+    "Click or tap the water, street or trail as the story plays.",
+  );
+  await dialog.getByLabel("Next work").click();
+  await dialog.getByRole("button", { name: "Try it here" }).click();
+  await expect(dialog).toContainText("Drag Depth to stretch the waves.");
+  await page
+    .frameLocator('iframe[title="Phase Shift"]')
+    .getByRole("button", { name: "Orbit" })
+    .click();
+  await dialog.getByRole("button", { name: "Details", exact: true }).click();
+  await expect(dialog.locator("iframe")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await dialog.getByLabel("Close details").click();
+  await expect(details).toBeFocused();
+  await page.getByRole("button", { name: "Saved", exact: true }).click();
+  await expect(page.getByRole("article")).toContainText("Phase Shift");
+  await page.getByLabel("Save Phase Shift").click();
+  await expect(
+    page.getByRole("heading", { name: "No saved sites yet" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("article")).toContainText("Phase Shift");
+});
+
+test("comparison lets visitors change their picks and preserves a live setting on swap", async ({
+  page,
+  isMobile,
+}) => {
+  await page.getByRole("button", { name: "Compare sites" }).click();
+  const picker = page.getByRole("dialog");
+  await picker.getByLabel("Phase Shift", { exact: true }).click();
+  await picker.getByLabel("Noma", { exact: true }).click();
+  await expect(picker).toContainText("Next pick replaces A (Phase Shift)");
+  await picker.getByLabel("Forma", { exact: true }).click();
+  await expect(picker.getByLabel("Forma", { exact: true })).toContainText("A");
+  await expect(picker.getByLabel("Noma", { exact: true })).toContainText("B");
+  await expect(
+    picker.getByLabel("Phase Shift", { exact: true }),
+  ).toHaveAttribute("aria-pressed", "false");
+  await picker.getByLabel("Remove Forma").click();
+  await picker.getByLabel("Phase Shift", { exact: true }).click();
+  await picker.getByLabel("Remove Noma").click();
+  await picker.getByLabel("Forma", { exact: true }).click();
+  await picker.getByRole("link", { name: "Compare" }).click();
+  const waves = page.frameLocator('iframe[title="Phase Shift"]');
+  await waves.getByRole("button", { name: "Orbit" }).click();
+  if (isMobile) {
+    await page.getByLabel("Details about design, technology and tests").click();
+    await expect(page.locator('iframe[title="Phase Shift"]')).toBeHidden();
+    await page.getByRole("button", { name: "Back to live preview" }).click();
+    await expect(waves.getByLabel("rate", { exact: true })).toHaveValue("76");
+    await page.getByLabel("Preview Forma").click();
+    await expect(page.locator('iframe[title="Phase Shift"]')).toBeHidden();
+  }
+  await page.getByLabel("Swap sides").click();
+  await expect(page.getByLabel("First site")).toHaveValue("/sites/forma/");
+  await expect(waves.getByLabel("rate", { exact: true })).toHaveValue("76");
+  if (isMobile) await page.getByLabel("Preview Forma").click();
+  await page.getByRole("button", { name: "Save Forma" }).click();
+  await page.getByLabel("Back to gallery").click();
+  await expect(page.getByLabel("Save Forma")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
+test("returning from a site keeps search, layout and reading position", async ({
+  page,
+}) => {
+  await page.getByLabel("List view").click();
+  await page.getByRole("searchbox").fill("React");
+  const kado = page.getByRole("link", { name: /Kado/ });
+  await kado.scrollIntoViewIfNeeded();
+  const top = await kado.evaluate((el) => el.getBoundingClientRect().top);
+  await kado.click();
+  await page.getByLabel("Open gallery menu").click();
+  await page.getByLabel("Save Kado").click();
+  await page.getByLabel("Back to gallery").click();
+  await expect(page.getByRole("searchbox")).toHaveValue("React");
+  await expect(page.getByLabel("Save Kado")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByLabel("List view")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect
+    .poll(async () =>
+      Math.abs(
+        (await kado.evaluate((el) => el.getBoundingClientRect().top)) - top,
+      ),
+    )
+    .toBeLessThan(3);
+});
+
+test("start a comparison from site details", async ({ page }) => {
+  await page
+    .getByRole("button", { name: "Details for Between Worlds" })
+    .click();
+  const details = page.getByRole("dialog", { name: "Between Worlds" });
+  await details
+    .getByRole("button", { name: "Compare Between Worlds with another site" })
+    .click();
+  const picker = page.getByRole("dialog", { name: "Compare sites" });
+  await expect(
+    picker.getByLabel("Between Worlds", { exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await picker.getByLabel("Kado", { exact: true }).click();
+  await picker.getByRole("link", { name: "Compare" }).click();
+  await expect(page.getByLabel("Second site")).toHaveValue("/sites/kado/");
+  await expect(page.getByLabel("First site")).toHaveValue("/sites/in-motion/");
+});
+
+test("games and creative tools have dedicated categories", async ({ page }) => {
+  for (const [category, name] of [
+    ["Games", "Little Planet"],
+    ["Tools", "badass"],
+  ]) {
+    await page.getByRole("combobox", { name: "Category" }).click();
+    await page.getByRole("option", { name: new RegExp(category) }).click();
+    await expect(page.getByRole("article")).toHaveCount(1);
+    await expect(page.getByRole("article")).toContainText(name);
   }
 });

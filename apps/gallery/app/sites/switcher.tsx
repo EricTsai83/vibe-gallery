@@ -9,10 +9,11 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpLeft, Check, List, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpLeft, Bookmark, Check, List, X } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import CraneWordmark from "../crane-wordmark";
+import { usePreferences } from "../gallery-preferences";
 import WorkFrame from "../work-frame";
 import type { LiveSite } from "../catalog";
 
@@ -51,6 +52,9 @@ export default function SiteViewer({ sites }: { sites: Entry[] }) {
 function Navigation({ sites, index }: { sites: Entry[]; index: number }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const { saved, bookmark } = usePreferences();
+  const site = sites[index];
+  const marked = saved.includes(site.href);
   const panelId = useId();
   const nav = useRef<HTMLElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -151,6 +155,7 @@ function Navigation({ sites, index }: { sites: Entry[]; index: number }) {
         <Link
           className="flex h-11 shrink-0 items-center gap-2 self-start px-3 text-(--brass) hover:text-primary focus-visible:outline-2 -outline-offset-2 focus-visible:outline-ring"
           href="/"
+          scroll={false}
           aria-label="Back to gallery"
           title="Back to gallery"
         >
@@ -159,6 +164,17 @@ function Navigation({ sites, index }: { sites: Entry[]; index: number }) {
             <CraneWordmark />
           </span>
         </Link>
+        <Button
+          className="absolute top-0 right-11 size-11 text-(--brass) hover:text-primary focus-visible:ring-inset"
+          variant="ghost"
+          size="icon-lg"
+          aria-pressed={marked}
+          aria-label={`Save ${site.name}`}
+          title={marked ? "Remove from saved" : "Save site"}
+          onClick={() => bookmark(site.href, !marked)}
+        >
+          <Bookmark fill={marked ? "currentColor" : "none"} />
+        </Button>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-y border-(--mount) bg-popover p-1.5 [scrollbar-width:thin]">
           {sites.map((site, i) => (
             <Link
@@ -194,7 +210,7 @@ function Navigation({ sites, index }: { sites: Entry[]; index: number }) {
             aria-live="polite"
             className="site-name flex-1 truncate text-center"
           >
-            {sites[index].name}
+            {site.name}
           </span>
           <Link
             className={stepClass}

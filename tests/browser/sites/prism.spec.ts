@@ -56,7 +56,10 @@ test("move the reflection, inspect a single print and save its finish", async ({
   await expect(heart).toBeVisible();
   const download = page.waitForEvent("download");
   await button("Save Hisoka UR PNG").click();
-  expect((await download).suggestedFilename()).toBe("badass-hisoka-ur.png");
+  const saved = await download;
+  expect(saved.suggestedFilename()).toBe("badass-hisoka-ur.png");
+  const png = await readFile(await saved.path());
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1060, 1484]);
   if (!isMobile) {
     await button("Back to collection").click();
     await expect(button("Inspect Hisoka UR")).toBeVisible();
@@ -382,7 +385,10 @@ test("a single upload has live Demo finishes, two metals and exportable reflecti
   }
   const metal = () =>
     page.locator("article:visible canvas").evaluate((c: HTMLCanvasElement) => {
-      const [r, , b] = c.getContext("2d")!.getImageData(250, 8, 1, 1).data;
+      const scale = c.width / 1060;
+      const [r, , b] = c
+        .getContext("2d")!
+        .getImageData(250 * scale, 8 * scale, 1, 1).data;
       return r - b;
     });
   expect(await metal()).toBeLessThan(0);
@@ -741,6 +747,45 @@ test("a sample link plays once and can stop mid-reveal", async ({ page }) => {
   await expect(page.locator("article.hisoka canvas")).toBeVisible();
 });
 
+test("small previews average fine lines while zoom retains the print", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "gpu", { value: undefined }),
+  );
+  const stripes = await page.evaluate(() => {
+    const image = document.createElement("canvas");
+    image.width = 1060;
+    image.height = 1484;
+    const ctx = image.getContext("2d")!;
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, image.width, image.height);
+    ctx.fillStyle = "black";
+    for (let x = 0; x < image.width; x += 2) ctx.fillRect(x, 0, 1, image.height);
+    return image.toDataURL().split(",")[1];
+  });
+  await page.route("**/prism/hisoka.webp", (route) =>
+    route.fulfill({
+      contentType: "image/png",
+      body: Buffer.from(stripes, "base64"),
+    }),
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/works/prism/index.html?card=hisoka");
+  await page.getByRole("button", { name: "None", exact: true }).click();
+  const sample = (selector: string) =>
+    page.locator(selector).evaluate((c: HTMLCanvasElement) => {
+      const row = c
+        .getContext("2d")!
+        .getImageData(c.width / 2, c.height / 2, 2, 1).data;
+      return [row[0], row[4]];
+    });
+  const preview = await sample(".face canvas");
+  for (const value of preview) expect(Math.abs(value - 128)).toBeLessThan(2);
+  await page.getByRole("button", { name: "Zoom Hisoka SSR" }).click();
+  expect(await sample(".detail-area canvas")).toEqual([0, 255]);
+});
+
 test("SSR stays gold and UR reflects a rainbow over silver ink", async ({
   page,
 }) => {
@@ -759,9 +804,10 @@ test("SSR stays gold and UR reflects a rainbow over silver ink", async ({
     await expect(face).toHaveAttribute("data-engine", "canvas");
     const sample = () =>
       face.evaluate((canvas: HTMLCanvasElement) => {
+        const scale = canvas.width / 1060;
         const row = canvas
           .getContext("2d")!
-          .getImageData(100, 8, canvas.width - 200, 1).data;
+          .getImageData(100 * scale, 8 * scale, 860 * scale, 1).data;
         const warmth = [];
         for (let i = 0; i < row.length; i += 4)
           warmth.push(row[i] - row[i + 2]);
@@ -934,9 +980,10 @@ test("a fixed reflection crosses the print as the right edge tilts away", async 
   // Sample in print coordinates so the CSS transform alone cannot pass.
   const scan = () =>
     face.evaluate((el: HTMLCanvasElement) => {
+      const inset = 100 * (el.width / 1060);
       const row = el
         .getContext("2d")!
-        .getImageData(100, el.height / 2, el.width - 200, 1);
+        .getImageData(inset, el.height / 2, el.width - 2 * inset, 1);
       return Array.from(row.data);
     });
   const flat = await scan();

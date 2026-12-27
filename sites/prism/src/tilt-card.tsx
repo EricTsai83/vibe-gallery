@@ -13,7 +13,7 @@ type Props = {
   label: string;
   playing: boolean;
   reveal: () => void;
-  finish?: Finish;
+  finish?: Pick<Finish, "draw">;
   mode: number;
   pose: React.RefObject<Pose>;
 };
