@@ -252,6 +252,33 @@ test("Poppiq keeps the shop usable when the splash cannot load", async ({
   await expect(site.getByRole("searchbox")).toBeVisible();
 });
 
+test("Poppiq animates flavor cards on hover and focus unless motion is reduced", async ({
+  page,
+  isMobile,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const site = await open(page, "poppiq");
+  const lime = site.getByRole("button", { name: /Lime/ });
+  if (isMobile) {
+    await lime.tap();
+  } else {
+    const orange = site.getByRole("button", { name: /Blood Orange/ });
+    const photo = orange.locator("img").first();
+    await orange.hover();
+    await expect(photo).not.toHaveCSS("transform", "none");
+    await lime.hover();
+    await expect(photo).toHaveCSS("transform", "none");
+    await site.getByText("Pick your pop!").hover();
+    await lime.press("Shift+Tab");
+    await expect(orange).toBeFocused();
+    await expect(photo).not.toHaveCSS("transform", "none");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(photo).toHaveCSS("transform", "none");
+    await lime.click();
+  }
+  await expect(site.getByRole("dialog", { name: "Lime" })).toBeVisible();
+});
+
 test("Poppiq persists favorites and valid bag entries through demo checkout", async ({
   page,
 }) => {
