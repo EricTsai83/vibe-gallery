@@ -135,10 +135,13 @@ When switching between framed works, the [viewer](apps/gallery/app/work-frame.ts
 
 For a readable URL, thumbnail or custom category, add an entry to [work-details.json](apps/gallery/app/work-details.json) keyed by the original URL. Encode special characters in that key. A folder uses `/works/<name>/index.html`.
 
+Set `themeColor` to the work’s opening background color. Mobile browsers can extend the outer page’s color behind their controls. The iframe stays inside the safe area. Works without a color use the gallery’s light or dark background.
+
 ```json
 {
   "/works/Star%20Map.html": {
     "slug": "star-map",
+    "themeColor": "#070f1c",
     "name": "Star Map",
     "category": "Experimental",
     "cover": "/gallery/star-map.webp",

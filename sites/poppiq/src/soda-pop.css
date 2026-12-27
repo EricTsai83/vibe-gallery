@@ -2,7 +2,9 @@
   --duration: 1600ms;
   /* Both rims touch a quarter of the way through the shot. */
   --hit: calc(var(--duration) * 0.25);
-  background: radial-gradient(ellipse at 72% 62%, #fff3e8aa, transparent 48%),
+  /* Blend both edges into the paper behind the mobile browser controls. */
+  background: linear-gradient(var(--paper), transparent 6% 94%, var(--paper)),
+    radial-gradient(ellipse at 72% 62%, #fff3e8aa, transparent 48%),
     linear-gradient(155deg, #ffe4eb, #ffd2df 75%, var(--paper));
 }
 .soda h1 span {

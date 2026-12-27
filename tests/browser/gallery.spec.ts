@@ -249,6 +249,37 @@ test("switch between the story, particle waves and sculpture and back", async ({
   await expect(page.getByRole("searchbox")).toBeVisible();
 });
 
+test("the outer page matches each work and restores the gallery background", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  const root = page.locator("html");
+  const theme = page.locator('head meta[name="theme-color"]');
+  await expect(root).toHaveCSS("background-color", "rgb(20, 19, 16)");
+  await page.goto("/sites/poppiq/");
+  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+    "content",
+    /viewport-fit=cover/,
+  );
+  const paper = await page
+    .frameLocator("iframe")
+    .locator("body")
+    .evaluate((body) => getComputedStyle(body).backgroundColor);
+  await expect(root).toHaveCSS("background-color", paper);
+  await expect(theme).toHaveAttribute("content", "#ffdae7");
+
+  const menu = page.getByLabel("Open gallery menu");
+  await menu.click();
+  await page.getByLabel("Previous site: Phase Shift").click();
+  await expect(root).toHaveCSS("background-color", "rgb(4, 5, 9)");
+  await expect(theme).toHaveAttribute("content", "#040509");
+  await menu.click();
+  await page.getByLabel("Back to gallery").click();
+  await expect(page.getByRole("searchbox")).toBeVisible();
+  await expect(root).toHaveCSS("background-color", "rgb(20, 19, 16)");
+  await expect(theme).toHaveCount(0);
+});
+
 test("the full-screen work keeps its controls and the gallery has a compact keyboard menu", async ({
   page,
 }) => {
