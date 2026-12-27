@@ -1,5 +1,5 @@
 import { loadGpu, openGpu } from "./gpu";
-import { height, sheet, width } from "./print";
+import { halfPrint, height, sheet, width } from "./print";
 
 export type Pair = [HTMLCanvasElement, HTMLCanvasElement];
 
@@ -120,14 +120,15 @@ export function sample(gold: boolean, second: boolean) {
 }
 
 function fallback(pair: Pair, gold: boolean) {
-  const ctx = sheet();
+  const scale = pair[0].width / width;
+  const ctx = sheet(scale);
   const canvas = ctx.canvas;
   canvas.dataset.engine = "canvas";
   return {
     canvas,
     dispose() {},
     draw(t: number) {
-      ctx.drawImage(pair[t === 1 ? 1 : 0], 0, 0);
+      ctx.drawImage(pair[t === 1 ? 1 : 0], 0, 0, width, height);
       if (t === 0 || t === 1) return;
       ctx.save();
       const y = height + 490 - t * (height + 770);
@@ -143,11 +144,11 @@ function fallback(pair: Pair, gold: boolean) {
       }
       ctx.save();
       ctx.clip();
-      ctx.drawImage(pair[1], 0, 0);
+      ctx.drawImage(pair[1], 0, 0, width, height);
       ctx.restore();
       ctx.globalAlpha = Math.min(1, t * 10, (1 - t) * 10);
       ctx.shadowColor = gold ? "#ffac19" : "#ff0088";
-      ctx.shadowBlur = 60;
+      ctx.shadowBlur = 60 * scale;
       ctx.lineWidth = 22;
       ctx.strokeStyle = ctx.shadowColor;
       ctx.stroke();
@@ -161,12 +162,19 @@ function fallback(pair: Pair, gold: boolean) {
 
 export async function createReveal(pair: Pair, gold: boolean) {
   const gpu = await openGpu();
-  if (!gpu) return fallback(pair, gold);
+  function canvasPlayer() {
+    return {
+      ...fallback(pair, gold),
+      reduced: () => fallback([halfPrint(pair[0]), halfPrint(pair[1])], gold),
+    };
+  }
+  if (!gpu) return canvasPlayer();
   try {
-    return await (await loadGpu()).gpuReveal(gpu, pair, gold);
+    const { gpuReveal } = await loadGpu();
+    return await gpuReveal(gpu, pair, gold);
   } catch (error) {
     gpu.dispose();
     console.info("Using canvas reveal", error);
-    return fallback(pair, gold);
+    return canvasPlayer();
   }
 }
