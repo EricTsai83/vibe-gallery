@@ -819,18 +819,54 @@ test.describe("high-density phones", () => {
     hasTouch: true,
   });
 
-  test.beforeEach(async ({ page }) => {
+  async function openCard(page: Page) {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.clock.install({ time: new Date(0) });
     await page.clock.pauseAt(new Date(1000));
     await page.goto("/works/prism/index.html?card=hisoka");
     await expect(page.locator(".face canvas")).toHaveJSProperty("width", 1060);
     await page.clock.runFor(64);
+  }
+
+  test("the blended preview is opaque before the first touch", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 666 });
+    // Emulate WebKit consuming the GPU frame on its first copy, even on
+    // test runners with only a 2D canvas available.
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "gpu", { value: undefined });
+      const proto = CanvasRenderingContext2D.prototype;
+      const draw = proto.drawImage;
+      proto.drawImage = function (image: CanvasImageSource, ...args: number[]) {
+        Reflect.apply(draw, this, [image, ...args]);
+        if (
+          image instanceof HTMLCanvasElement &&
+          !image.isConnected &&
+          image.dataset.engine === "canvas"
+        ) {
+          image.getContext("2d")!.clearRect(0, 0, image.width, image.height);
+        }
+      };
+    });
+    await openCard(page);
+    const face = page.locator(".face canvas");
+    const alpha = () =>
+      face.evaluate((c: HTMLCanvasElement) =>
+        c.getContext("2d")!.getImageData(c.width / 2, c.height / 2, 1, 1).data[3],
+      );
+    expect(await alpha()).toBe(255);
+    await face.dispatchEvent("pointerdown", {
+      pointerType: "touch",
+      clientX: 180,
+      clientY: 300,
+    });
+    await page.clock.runFor(32);
+    expect(await alpha()).toBe(255);
   });
 
   test("only sustained slow frames lower the foil resolution, then idle restores it", async ({
     page,
   }) => {
+    await openCard(page);
     const face = page.locator(".face canvas");
     async function drag(intervals: number[]) {
       for (const ms of intervals) {
@@ -859,6 +895,7 @@ test.describe("high-density phones", () => {
   test("3D and Reveal adapt independently and zoom always uses the original", async ({
     page,
   }) => {
+    await openCard(page);
     const button = (name: string) =>
       page.getByRole("button", { name, exact: true });
     await button("3D").dispatchEvent("click");
@@ -1793,3 +1830,111 @@ for (const { id, motif, region, pointerX } of [
     }
   });
 }
+
+test("Studio builds, paints and erases local relief and exports the same print", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/works/prism/index.html?studio");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const slider = (name: string) => page.getByRole("slider", { name });
+  const auto = page.getByRole("switch", { name: "Auto" });
+  const canvas = page.locator(".proof canvas");
+  const sample = () => canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  const mark = async () => {
+    const overlay = page.locator(".stroke-overlay");
+    if (isMobile) await overlay.tap();
+    else {
+      const box = (await overlay.boundingBox())!;
+      const y = box.y + box.height / 2;
+      await page.mouse.move(box.x + box.width * 0.25, y);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * 0.75, y, { steps: 8 });
+      await page.mouse.up();
+    }
+  };
+
+  await page.getByLabel("Upload image").setInputFiles(await localImage(page));
+  await expect(page.getByText("art.png")).toBeVisible();
+  await button("Etch").click();
+  await expect(button("Relief")).toHaveAttribute("aria-pressed", "true");
+  await expect(auto).toBeChecked();
+  const contours = await sample();
+  // Switching foils must keep the editable relief and its settings.
+  await button("Prism").click();
+  await expect(button("Etch")).toHaveAttribute("aria-pressed", "true");
+  await expect(auto).toBeChecked();
+  expect((await sample()) === contours).toBe(false);
+  await button("Shatter").click();
+  await button("Layout").click();
+  await button("Relief").click();
+  await expect(button("Shatter")).toHaveAttribute("aria-pressed", "true");
+  await button("Shatter").click();
+  expect((await sample()) === contours).toBe(true);
+  await auto.click();
+  const flat = await sample();
+  expect(contours === flat).toBe(false);
+  await button("Brush").click();
+  await mark();
+  const raised = await sample();
+  expect(raised === flat).toBe(false);
+  await button("Erase").click();
+  await slider("Brush size").press("End");
+  await mark();
+  expect((await sample()) === flat).toBe(true);
+  await button("Undo").click();
+  expect((await sample()) === raised).toBe(true);
+  await slider("Depth").press("Home");
+  expect((await sample()) === flat).toBe(true);
+  await slider("Depth").press("End");
+  const deep = await sample();
+  expect(deep === raised).toBe(false);
+  await slider("Reflection").press("Home");
+  const final = await sample();
+  expect(final === deep).toBe(false);
+
+  const exportPng = async (name: string) => {
+    const download = page.waitForEvent("download");
+    await button(name).click();
+    return readFile(await (await download).path());
+  };
+  const file = await exportPng("Export PNG");
+  expect(file.equals(Buffer.from(final.split(",")[1], "base64"))).toBe(true);
+  await button("Preview").click();
+  await button("Reveal").click();
+  const front = await exportPng("Save Front PNG");
+  expect(front.equals(file)).toBe(true);
+  await page.getByRole("link", { name: "Studio" }).click();
+  await expect(auto).not.toBeChecked();
+  await expect(slider("Depth")).toHaveValue("100");
+  await expect(slider("Reflection")).toHaveValue("0");
+  await button("Clear strokes").click();
+  await expect(button("Undo")).toBeDisabled();
+  expect((await sample()) === final).toBe(false);
+});
+
+test("Studio keeps relief edits separate on the two sides", async ({ page }) => {
+  await page.goto("/works/prism/index.html?studio");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const depth = page.getByRole("slider", { name: "Depth" });
+  await button("Relief").click();
+  await expect(button("Etch")).toHaveAttribute("aria-pressed", "true");
+  await depth.press("End");
+  await button("Preview").click();
+  await page.getByLabel("Upload card back").setInputFiles(await localImage(page));
+  await button("Back").click();
+  await button("Relief").click();
+  await expect(depth).toHaveValue("55");
+  await depth.press("Home");
+  await button("Front").click();
+  await button("Relief").click();
+  await expect(depth).toHaveValue("100");
+  await button("Back").click();
+  await button("Relief").click();
+  await expect(depth).toHaveValue("0");
+  await button("Reset").click();
+  await button("Relief").click();
+  await expect(depth).toHaveValue("55");
+});

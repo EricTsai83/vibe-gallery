@@ -37,10 +37,16 @@ export const cards = [
   },
 ] as const;
 export type CardSymbol = (typeof cards)[number]["symbol"];
+export type ReliefSurface = {
+  normals: () => ImageData;
+  depth: number;
+  shine: number;
+};
 export type Print = {
   image: HTMLCanvasElement;
   silver: HTMLCanvasElement | null;
   trim?: HTMLCanvasElement;
+  relief?: ReliefSurface;
 };
 export type Card =
   | (typeof cards)[number]
@@ -58,11 +64,11 @@ export const width = 1060,
   height = 1484;
 
 // Keep drawing coordinates in print pixels, including on a smaller preview.
-export function sheet(scale = 1) {
+export function sheet(scale = 1, options?: CanvasRenderingContext2DSettings) {
   const c = document.createElement("canvas");
   c.width = width * scale;
   c.height = height * scale;
-  const ctx = c.getContext("2d")!;
+  const ctx = c.getContext("2d", options)!;
   ctx.scale(scale, scale);
   return ctx;
 }

@@ -1,14 +1,16 @@
-import { sheet, width, height, type CardSymbol } from "./print";
+import { sheet, width, height, type CardSymbol, type ReliefSurface } from "./print";
 import type { reflection } from "./reflection";
 import { contourNormals } from "./surface";
 import { core } from "./orb";
 
-const materials = { heart: 0, vortex: 1, spade: 2, star: 3 } as const;
+const materials = { heart: 0, vortex: 1, spade: 2, star: 3, studio: 4 } as const;
 
+type SurfaceSource = CardSymbol | ReliefSurface;
 type Light = { x: number; y: number } | ReturnType<typeof reflection>;
 
 // The energy surfaces catch a wider arc of light than paper or hair.
-export function contourLight(light: Light, symbol: CardSymbol, opacity = 1) {
+export function contourLight(light: Light, source: SurfaceSource, opacity = 1) {
+  const symbol = typeof source === "string" ? source : "studio";
   const energy = symbol === "star" || symbol === "vortex";
   if ("turn" in light) {
     const azimuth = -0.46 + light.turn * (energy ? 1.35 : 1);
@@ -26,13 +28,17 @@ export function contourLight(light: Light, symbol: CardSymbol, opacity = 1) {
     ? (light.y - core.y / height) * 2.3 - 1
     : (light.y - 0.5) * 1.6 - 0.5;
   // Let the Flat light approach the surface normal without passing through it.
-  const vertical = y < -0.4 ? y : -0.2 - 0.2 * Math.exp(-(y + 0.4) / 0.2);
+  const vertical = symbol === "studio" || y < -0.4
+    ? y
+    : -0.2 - 0.2 * Math.exp(-(y + 0.4) / 0.2);
   const scale = (energy ? 1.3 : 1) / Math.hypot(x, vertical, 0.38);
   return [x * scale, vertical * scale, 1, materials[symbol]] as const;
 }
 
-function surface(image: HTMLCanvasElement, symbol: CardSymbol) {
-  const pixels = contourNormals(image, symbol);
+function surface(image: HTMLCanvasElement, source: SurfaceSource) {
+  const pixels = typeof source === "string"
+    ? contourNormals(image, source)
+    : source.normals();
   const tile = document.createElement("canvas");
   tile.width = pixels.width;
   tile.height = pixels.height;
@@ -42,8 +48,8 @@ function surface(image: HTMLCanvasElement, symbol: CardSymbol) {
   return { pixels, layer, draw };
 }
 
-export function contourTexture(image: HTMLCanvasElement, symbol: CardSymbol) {
-  const { pixels, layer, draw } = surface(image, symbol);
+export function contourTexture(image: HTMLCanvasElement, source: SurfaceSource) {
+  const { pixels, layer, draw } = surface(image, source);
   layer.putImageData(pixels, 0, 0);
   const full = sheet();
   draw(full);
@@ -51,12 +57,14 @@ export function contourTexture(image: HTMLCanvasElement, symbol: CardSymbol) {
 }
 
 // Canvas evaluates the same signed slopes and highlights as foil.wgsl.
-export function canvasContour(image: HTMLCanvasElement, symbol: CardSymbol) {
-  const { pixels, layer, draw } = surface(image, symbol);
+export function canvasContour(image: HTMLCanvasElement, source: SurfaceSource) {
+  const { pixels, layer, draw } = surface(image, source);
   const data = pixels.data;
   const overlay = layer.createImageData(pixels.width, pixels.height);
   const out = overlay.data;
+  const symbol = typeof source === "string" ? source : "studio";
   const shadow = {
+    studio: [12, 10, 32],
     star: [0, 80, 76],
     spade: [33, 3, 37],
     heart: [16, 1, 30],
@@ -64,7 +72,7 @@ export function canvasContour(image: HTMLCanvasElement, symbol: CardSymbol) {
   }[symbol];
   const orbShadow = [15, 0, 47];
   return (ctx: CanvasRenderingContext2D, light: Light) => {
-    const [lx, ly] = contourLight(light, symbol);
+    const [lx, ly] = contourLight(light, source);
     const tilted = "turn" in light;
     for (let p = 0; p < data.length; p += 4) {
       if (!data[p + 3]) continue;
@@ -75,7 +83,14 @@ export function canvasContour(image: HTMLCanvasElement, symbol: CardSymbol) {
       let value: number;
       let shade = shadow;
       let r, g, b;
-      if (symbol === "star") {
+      if (typeof source !== "string") {
+        const slope = facing * source.depth;
+        const glint = Math.max(0, slope);
+        value = slope * 1.35 + glint * glint * source.shine * 2;
+        r = 232;
+        g = 251;
+        b = 255;
+      } else if (symbol === "star") {
         // Keep the brightest cores luminous on the shaded side.
         const lit = tilted ? Math.min(1, Math.max(0, 0.5 + facing * 2)) : Number(facing > 0);
         const dark = 1.05 - blue * 0.8;

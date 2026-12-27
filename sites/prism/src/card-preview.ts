@@ -56,15 +56,13 @@ export function cardPreview<T>(
         out.drawImage(active.canvas, 0, 0, width, height);
         return;
       }
-      half.getContext("2d")!.drawImage(print, 0, 0, half.width, half.height);
-      if (width < half.width) {
-        out.drawImage(half, 0, 0, width, height);
-        return;
-      }
-      // Between native and half size, blend both levels to retain detail
-      // on high-density displays and avoid a sharp change at the boundary.
-      out.drawImage(print, 0, 0);
-      out.globalAlpha = Math.log2(print.width / pixels);
+      // WebKit can return a transparent frame on a second WebGPU read.
+      // When blending levels, downsample the full copy we just displayed.
+      const blend = width === print.width;
+      if (blend) out.drawImage(print, 0, 0);
+      const input = blend ? canvas : print;
+      half.getContext("2d")!.drawImage(input, 0, 0, half.width, half.height);
+      if (blend) out.globalAlpha = Math.log2(print.width / pixels);
       out.drawImage(half, 0, 0, width, height);
       out.globalAlpha = 1;
     }

@@ -9,6 +9,7 @@
 // Positive Z controls relief opacity. Studio ink uses -1 and matte uses 0.
 @group(0) @binding(8) var<uniform> contourLight: vec4f;
 @group(0) @binding(9) var linear: sampler;
+@group(0) @binding(10) var<uniform> studio: vec3f;
 
 fn contourRelief(xy: vec2i, color: vec3f) -> vec3f {
   // In Contour, the ornament texture stores signed slopes instead of ink.
@@ -19,7 +20,13 @@ fn contourRelief(xy: vec2i, color: vec3f) -> vec3f {
   var value: f32;
   var tint: vec3f;
   var shade: vec3f;
-  if (contourLight.w == 3.) {
+  if (studio.x > .5) {
+    let depth = facing * studio.y;
+    let glint = max(0., depth);
+    value = depth * 1.35 + glint * glint * studio.z * 2.;
+    shade = vec3f(12., 10., 32.);
+    tint = vec3f(232., 251., 255.);
+  } else if (contourLight.w == 3.) {
     let lit = select(select(0., 1., facing > 0.), saturate(.5 + facing * 2.), tilted > .5);
     value = facing * mix(1.05 - map.b * .8, 1.55, lit);
     shade = vec3f(0., 80., 76.);
@@ -160,6 +167,7 @@ fn flatFoil(uv: vec2f, xy: vec2i, base: vec3f, sweep: f32) -> vec3f {
     }
   }
   if (contourLight.z > 0.) {
+    if (studio.x > .5) { finish = mix(base, finish, studio.z); }
     var raised = finish;
     if (tilted > .5) { raised = bevel(xy, finish); }
     finish = mix(finish, contourRelief(xy, raised), contourLight.z);
