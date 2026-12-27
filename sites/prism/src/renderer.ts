@@ -29,7 +29,9 @@ export function contourFor(card: Card | undefined, mode: number) {
 }
 
 export type FlatLight = { mode: number; x: number; y: number; strength?: number };
-export type Light = FlatLight | { mode: number; pose: Pose };
+export type Light =
+  | FlatLight
+  | { mode: number; pose: Pose; etchStrength?: number };
 export type Finish = {
   canvas: HTMLCanvasElement;
   draw(light: Light): void;
@@ -140,8 +142,11 @@ function canvasFinish(
         }
         if (contour) {
           edges ??= bevel(trim);
+          ctx.save();
+          ctx.globalAlpha = input.etchStrength ?? 1;
           edges(ctx, lighting.edgeX, lighting.edgeY);
           contour(ctx, lighting);
+          ctx.restore();
         }
         return;
       }

@@ -106,7 +106,11 @@ export async function hologram(
         normals ??= upload(gpu, contourTexture(image, symbol));
         stamp.set({
           ornament: normals,
-          contourLight: contourLight(lighting, symbol),
+          contourLight: contourLight(
+            lighting,
+            symbol,
+            "pose" in input ? input.etchStrength : 1,
+          ),
         });
       } else if (hasEtch(mode)) {
         ink ??= upload(gpu, engraving());

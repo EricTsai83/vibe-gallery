@@ -6,7 +6,7 @@
 @group(0) @binding(5) var<uniform> tilted: f32;
 @group(0) @binding(6) var<uniform> strips: vec4f;
 @group(0) @binding(7) var<uniform> foilStrength: f32;
-// contourLight.z selects raised art (1), Studio ink (-1), or neither (0).
+// Positive Z controls relief opacity. Studio ink uses -1 and matte uses 0.
 @group(0) @binding(8) var<uniform> contourLight: vec4f;
 @group(0) @binding(9) var linear: sampler;
 
@@ -18,28 +18,44 @@ fn contourRelief(xy: vec2i, color: vec3f) -> vec3f {
   let facing = dot(slope, contourLight.xy);
   var value: f32;
   var tint: vec3f;
+  var shade: vec3f;
   if (contourLight.w == 3.) {
-    value = facing * select(1.05 - map.b * .8, 1.55, facing > 0.);
-    tint = select(vec3f(0., 80., 76.), vec3f(174., 255., 233.), value > 0.);
+    let lit = select(select(0., 1., facing > 0.), saturate(.5 + facing * 2.), tilted > .5);
+    value = facing * mix(1.05 - map.b * .8, 1.55, lit);
+    shade = vec3f(0., 80., 76.);
+    tint = vec3f(174., 255., 233.);
   } else if (contourLight.w == 2.) {
     let rim = max(0., map.b * 2. - 1.);
-    let sheen = max(0., 1. - abs(facing - .15) * 5.);
+    let offset = (facing - .15) / .23;
+    let sheen = max(0., 1. - select(abs(facing - .15) * 5., offset * offset, tilted > .5));
     value = select(facing * (.6 + rim) + .24 * sheen * sheen, -.42 + .36 * facing, map.b < .25);
     let foil = vec3f(255., 196. + 44. * rim, 222. + 26. * rim);
-    tint = select(vec3f(33., 3., 37.), foil, value > 0.);
+    shade = vec3f(33., 3., 37.);
+    tint = foil;
   } else if (contourLight.w > .5 && map.b > .5) {
     value = .86 * facing - .24 * dot(slope, slope);
-    tint = select(vec3f(15., 0., 47.), vec3f(194., 72., 252.), value > 0.);
+    shade = vec3f(15., 0., 47.);
+    tint = vec3f(194., 72., 252.);
   } else if (contourLight.w > .5) {
     value = facing * 1.16;
-    tint = select(vec3f(47., 5., 106.), vec3f(221., 243., 255.), value > 0.);
+    shade = vec3f(47., 5., 106.);
+    tint = vec3f(221., 243., 255.);
   } else {
     let glint = pow(max(0., facing), 4.);
     value = facing * 1.02 + glint * 1.3;
     let hair = mix(vec3f(255.,128.,180.),vec3f(139.,216.,255.),map.b) + vec3f(0.,290.,120.) * glint;
-    tint = select(vec3f(16.,1.,30.), min(hair, vec3f(255.)), value > 0.);
+    shade = vec3f(16.,1.,30.);
+    tint = min(hair, vec3f(255.));
   }
-  return mix(color, tint / 255., map.a * min(.94, abs(value)));
+  // Average a broad light over the slope as it passes between light and shade.
+  let spread = select(0., .42 * length(slope), tilted > .5);
+  var amount = abs(value);
+  var lit = select(0., 1., value > 0.);
+  if (amount < spread) {
+    amount = (value * value + spread * spread) / (2. * spread);
+    lit = .5 + .5 * value / amount;
+  }
+  return mix(color, mix(shade, tint, lit) / 255., map.a * min(.94, amount));
 }
 
 fn hash(p: vec2f) -> f32 {
@@ -144,8 +160,9 @@ fn flatFoil(uv: vec2f, xy: vec2i, base: vec3f, sweep: f32) -> vec3f {
     }
   }
   if (contourLight.z > 0.) {
-    if (tilted > .5) { finish = bevel(xy, finish); }
-    finish = contourRelief(xy, finish);
+    var raised = finish;
+    if (tilted > .5) { raised = bevel(xy, finish); }
+    finish = mix(finish, contourRelief(xy, raised), contourLight.z);
   } else if (contourLight.z < 0. && abs(sweep) < .42) {
     let inlay = textureLoad(ornament, xy, 0);
     let intensity = 1. - smoothstep(.0, .42, abs(sweep));

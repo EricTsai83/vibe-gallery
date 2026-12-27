@@ -1149,6 +1149,8 @@ for (const [slug, oldPattern, detail] of [
 ] as const) {
   test(`${slug} only shows relief with Etch and never shows decorative lines`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.clock.install({ time: new Date(0) });
+    await page.clock.pauseAt(new Date(1000));
     await page.goto("/works/prism/index.html?mode=3d&card=" + slug);
     const card = page.locator(".tilt-card");
     const canvas = card.locator(".face canvas");
@@ -1164,8 +1166,10 @@ for (const [slug, oldPattern, detail] of [
       a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length;
     // Keep the pointer still when changing finishes. At full tilt the moving
     // beam is clear of the old pattern on the left and the rays on the right.
-    const select = (name: string) =>
-      page.getByRole("button", { name, exact: true }).dispatchEvent("click");
+    const select = async (name: string) => {
+      await page.getByRole("button", { name, exact: true }).dispatchEvent("click");
+      if (name === "Etch") await page.clock.runFor(400);
+    };
     await select("Etch");
     await select("Prism");
     for (const [side, x, y] of [[0, ...oldPattern], [1, 878, 1128]]) {
@@ -1174,6 +1178,7 @@ for (const [slug, oldPattern, detail] of [
         clientX: box.x + box.width * side,
         clientY: box.y + box.height / 2,
       });
+      await page.clock.runFor(650);
       await expect.poll(() => card.locator(".tilt-surface").evaluate(
         el => Number((el as HTMLElement).style.getPropertyValue("--dx")),
       )).toBeCloseTo(side ? -1 : 1, 2);
@@ -1219,11 +1224,8 @@ test("Etch alone moves the light across Frieza’s energy without lighting the p
     }, [detail, portrait]);
     const difference = (a: number[], b: number[]) =>
       a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length;
-    await page.getByRole("button", { name: "Etch", exact: true }).click();
     await page.getByRole("button", { name: "Prism", exact: true }).click();
-    const [, plain] = await sample();
-    await page.getByRole("button", { name: "Etch", exact: true }).click();
-    const [level] = await sample();
+    const [level, plain] = await sample();
     for (const yaw of [-10, 10]) {
       await card.dispatchEvent("pointermove", {
         isPrimary: true,
@@ -1242,6 +1244,8 @@ test("Etch alone moves the light across Frieza’s energy without lighting the p
 
 test("3D relief stays visible through the head-on light angle and eases back", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.clock.install({ time: new Date(0) });
+  await page.clock.pauseAt(new Date(1000));
   await page.goto("/works/prism/index.html?mode=3d&card=frieza-ruin");
   const card = page.locator(".tilt-card");
   const surface = card.locator(".tilt-surface");
@@ -1260,9 +1264,54 @@ test("3D relief stays visible through the head-on light angle and eases back", a
   const yaw = () => surface.evaluate(el =>
     parseFloat((el as HTMLElement).style.getPropertyValue("--ry")),
   );
-  await select("Etch");
   await select("Prism");
+  const raised = await sample();
+  // Leave Etch on throughout a fast turn. A single frame should only
+  // account for a small part of the flare's total change in brightness.
+  await card.dispatchEvent("pointermove", {
+    isPrimary: true,
+    clientX: box.x + box.width,
+    clientY: box.y + box.height / 2,
+  });
+  let previous = raised;
+  let largestStep = 0;
+  for (let i = 0; i < 16; i++) {
+    await page.clock.fastForward(16);
+    const current = await sample();
+    largestStep = Math.max(largestStep, difference(previous, current));
+    previous = current;
+  }
+  const travel = difference(raised, previous);
+  expect(travel).toBeGreaterThan(10);
+  expect(largestStep / travel).toBeLessThan(0.16);
+  await card.dispatchEvent("pointerout", { isPrimary: true });
+  await page.clock.runFor(750);
+
+  // Reverse a second fade halfway without jumping to either endpoint.
+  const depthChange = async () => difference(await sample(), raised);
+  await select("Etch");
+  expect(await depthChange()).toBeLessThan(0.25);
+  await page.clock.runFor(96);
+  const early = await depthChange();
+  await page.clock.runFor(96);
+  const halfway = await depthChange();
+  await page.clock.runFor(240);
   const matte = await sample();
+  const full = difference(matte, raised);
+  expect(full).toBeGreaterThan(2);
+  expect(early / full).toBeGreaterThan(0.06);
+  expect(early / full).toBeLessThan(0.3);
+  expect(halfway / full).toBeGreaterThan(0.4);
+  expect(halfway / full).toBeLessThan(0.7);
+  await select("Etch");
+  await page.clock.runFor(176);
+  const interrupted = await sample();
+  expect(difference(interrupted, matte) / full).toBeGreaterThan(0.3);
+  expect(difference(interrupted, raised) / full).toBeGreaterThan(0.3);
+  await select("Etch");
+  expect(difference(await sample(), interrupted)).toBeLessThan(0.25);
+  await page.clock.runFor(240);
+  expect(difference(await sample(), matte)).toBeLessThan(0.25);
   await select("Prism");
   expect(difference(await sample(), matte)).toBeLessThan(0.25);
   await card.dispatchEvent("pointermove", {
@@ -1270,14 +1319,18 @@ test("3D relief stays visible through the head-on light angle and eases back", a
     clientX: box.x + box.width * 0.3685,
     clientY: box.y + box.height * 0.129,
   });
+  await page.clock.runFor(650);
   await expect.poll(yaw).toBeCloseTo(-5.26, 0);
   const prism = await sample();
   await select("Etch");
+  await page.clock.runFor(400);
   expect(difference(await sample(), prism)).toBeGreaterThan(1);
   await card.dispatchEvent("pointerout", { isPrimary: true });
+  await page.clock.runFor(720);
   await expect.poll(yaw).toBe(0);
   expect(difference(await sample(), matte)).toBeGreaterThan(1);
   await select("Etch");
+  await page.clock.runFor(400);
   expect(difference(await sample(), matte)).toBeLessThan(0.25);
 });
 
