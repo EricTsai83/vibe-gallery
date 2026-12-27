@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, Plus } from "lucide-react";
 import Dialog from "./dialog";
 import Cover from "./cover";
@@ -71,6 +71,34 @@ function Method({ title, text }: { title: string; text: string }) {
   );
 }
 
+// The native lazy-load margin can include every project on the first screen.
+// Reserve the square photo slots and let each approach the viewport first.
+function SectionPhoto({ src, alt = "" }: { src: string; alt?: string }) {
+  const photo = useRef<HTMLImageElement>(null);
+  const [load, setLoad] = useState(() => !("IntersectionObserver" in window));
+  useEffect(() => {
+    if (load) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) setLoad(true);
+      },
+      { rootMargin: "240px 0px" },
+    );
+    observer.observe(photo.current!);
+    return () => observer.disconnect();
+  }, [load]);
+  return (
+    <img
+      ref={photo}
+      className="aspect-square w-full"
+      src={load ? src : undefined}
+      width={615}
+      height={615}
+      alt={load ? alt : ""}
+    />
+  );
+}
+
 export default function App() {
   const [selected, show] = useState<number>();
   const [note, read] = useState(false);
@@ -84,7 +112,7 @@ export default function App() {
         <div className="grid sm:grid-cols-3 gap-x-[2vw] gap-y-12">
           {projects.map(({ name, place, year, image }, i) => (
             <button key={name} onClick={() => show(i)} className="project">
-              <img className="w-full" src={image} loading="lazy" alt="" />
+              <SectionPhoto src={image} />
               <span className="project-name">
                 {name}
                 <ArrowUpRight aria-hidden="true" />
@@ -100,12 +128,7 @@ export default function App() {
         className="page-section grid md:grid-cols-2 gap-[6vw]"
         id="Studio"
       >
-        <img
-          className="w-full"
-          src="./3.webp"
-          loading="lazy"
-          alt="設計図と住宅模型が並ぶ事務所の作業台"
-        />
+        <SectionPhoto src="./3.webp" alt="設計図と住宅模型が並ぶ事務所の作業台" />
         <div>
           <h2>事務所</h2>
           <p className="studio-text">

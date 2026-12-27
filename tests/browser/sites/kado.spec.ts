@@ -50,3 +50,17 @@ for (const edition of ["print", "shade"]) {
     await expect(page.getByRole("dialog", { name: "中庭の家" })).toBeVisible();
   });
 }
+
+test("Kado reserves space for later projects and loads them on approach", async ({
+  page,
+}) => {
+  const site = await open(page, "kado");
+  const photo = site.locator("#Studio img");
+  await expect(photo).not.toHaveAttribute("src");
+  const bounds = await photo.boundingBox();
+  expect(bounds!.height).toBeGreaterThan(0);
+  await photo.scrollIntoViewIfNeeded();
+  await expect(photo).toHaveAttribute("src", "./3.webp");
+  await photo.evaluate((image: HTMLImageElement) => image.decode());
+  expect((await photo.boundingBox())!.height).toBeCloseTo(bounds!.height);
+});

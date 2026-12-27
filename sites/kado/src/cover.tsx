@@ -66,7 +66,7 @@ export default function Cover({
         onClick={open}
       >
         {layout === "print" ? (
-          <img className="house" src="./hero.webp" alt="" />
+          <img className="house" src="./hero.webp" fetchPriority="high" alt="" />
         ) : (
           <picture>
             <source
@@ -78,7 +78,7 @@ export default function Cover({
               srcSet="./engawa-portrait-828.webp 828w, ./engawa-portrait.webp 1122w"
               sizes="100vw"
             />
-            <img className="house" src="./engawa.webp" alt="" />
+            <img className="house" src="./engawa.webp" fetchPriority="high" alt="" />
           </picture>
         )}
         <span className="legend">
