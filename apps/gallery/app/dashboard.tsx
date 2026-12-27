@@ -379,10 +379,7 @@ function SiteCard({
       </span>
       <span className="entry-copy">
         {list && <CatalogueLine site={site} />}
-        <strong className="site-title">
-          {site.name}
-          {site.href && <ArrowRight aria-hidden="true" />}
-        </strong>
+        <strong className="site-title">{site.name}</strong>
         {list && site.caption && (
           <span className="caption">{site.caption}</span>
         )}
