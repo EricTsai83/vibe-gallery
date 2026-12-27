@@ -10,6 +10,7 @@
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\""
   },
   "devDependencies": {
+    "@napi-rs/canvas": "1.2.1",
     "@tailwindcss/vite": "4.3.3",
     "@types/react": "^19",
     "@types/react-dom": "^19",

@@ -1,4 +1,4 @@
-import { shadeOrb } from "./orb";
+import { shadeOrb } from "./orb.ts";
 
 export const rarities = ["SSR", "UR"] as const;
 
@@ -209,10 +209,18 @@ export async function plate(card: Card, retry = 0): Promise<Print> {
   } finally {
     window.clearTimeout(timer);
   }
-  const ctx = sheet();
+  return drawPlate(card, art, sheet(), sheet());
+}
+
+// The build renders the same unlit print for the loading thumbnail.
+export function drawPlate(
+  card: (typeof cards)[number],
+  art: CanvasImageSource,
+  ctx: CanvasRenderingContext2D,
+  trim: CanvasRenderingContext2D,
+): Print {
   const gold = card.rarity === "SSR";
   // Keep the metal mask separate so reflections follow the printed edges.
-  const trim = sheet();
   ctx.drawImage(art, 0, 0, width, height);
   if (card.symbol === "vortex") shadeOrb(ctx);
   const fade = ctx.createLinearGradient(0, 0, 0, height);

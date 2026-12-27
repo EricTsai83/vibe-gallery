@@ -624,6 +624,58 @@ test("single card, adjacent controls and finishes fit the viewport", async ({
   }
 });
 
+test("the preloaded card already has a metallic rim while the artwork is pending", async ({
+  page,
+  isMobile,
+}) => {
+  const id = isMobile ? "hisoka-heart" : "hisoka";
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(`**/prism/${id}.webp`, async (route) => {
+    await pending;
+    await route.continue();
+  });
+  const face = page.locator(`article.${id} .face`);
+  try {
+    await page.goto("/works/prism/index.html" + (isMobile ? `?card=${id}` : ""), {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(face).toHaveAttribute("aria-busy", "true");
+    const preview = await page
+      .locator('link[rel="preload"][as="image"]')
+      .evaluate((link: HTMLLinkElement) => link.href);
+    await expect(face).toHaveCSS("background-image", `url("${preview}")`);
+    await expect(page.locator(".mural div")).toHaveCSS(
+      "background-image",
+      /\/thumbs\/hisoka\.webp/,
+    );
+
+    // The upper rim spans the print, even where the original artwork is dark.
+    const brightness = await page.evaluate(async (url) => {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = 300;
+      canvas.height = 420;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const row = ctx.getImageData(30, 2, 240, 1).data;
+      let total = 0;
+      for (let i = 0; i < row.length; i += 4)
+        total += row[i] + row[i + 1] + row[i + 2];
+      return total / (240 * 3);
+    }, preview);
+    expect(brightness).toBeGreaterThan(160);
+  } finally {
+    release();
+  }
+  await expect(face.locator("canvas")).toBeVisible();
+  await expect(face).toHaveCSS("background-image", "none");
+});
+
 test("a single print loads only its artwork and recovers from slow edition changes", async ({
   page,
 }) => {
@@ -1184,7 +1236,11 @@ for (const [slug, oldPattern, detail] of [
   ["hisoka-heart", [203, 745], [605, 118]],
   ["frieza-gold", [514, 265], [605, 380]],
 ] as const) {
-  test(`${slug} only shows relief with Etch and never shows decorative lines`, async ({ page }) => {
+  test(`${slug} only shows relief with Etch and never shows decorative lines`, async ({ page, browserName }) => {
+    test.slow(
+      browserName === "webkit" && process.platform === "linux",
+      "Linux WebKit renders every frame of both turns and five Etch fades before comparing pixels",
+    );
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.clock.install({ time: new Date(0) });
     await page.clock.pauseAt(new Date(1000));
@@ -1279,7 +1335,11 @@ test("Etch alone moves the light across Frieza’s energy without lighting the p
   }
 });
 
-test("3D relief stays visible through the head-on light angle and eases back", async ({ page }) => {
+test("3D relief stays visible through the head-on light angle and eases back", async ({ page, browserName }) => {
+  test.slow(
+    browserName === "webkit" && process.platform === "linux",
+    "Linux WebKit renders each frame of the turn, fade reversal and return to level",
+  );
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.clock.install({ time: new Date(0) });
   await page.clock.pauseAt(new Date(1000));
