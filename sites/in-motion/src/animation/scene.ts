@@ -554,7 +554,8 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
     );
   }
   const rails = [
-    track("M719 241 L891 196"),
+    // The lower train emerges from behind the illuminated cornice.
+    track("M734 237 L891 196"),
     track("M917 77 Q953 61 1040 49"),
     track("M767 92 Q880 16 959 13"),
   ];
