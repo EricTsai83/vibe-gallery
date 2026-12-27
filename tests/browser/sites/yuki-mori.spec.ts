@@ -25,6 +25,9 @@ test("Yuki Mori lets visitors switch the studio light and explore the collection
   expect(await source(".scene picture:first-child img")).toMatch(
     painting("studio"),
   );
+  const card = site.locator(".collection img").first();
+  await expect(card).toBeAttached();
+  await expect(card).not.toHaveAttribute("src");
   await expect(night).toHaveCount(0);
   await light.focus();
   expect(await source(".evening img")).toMatch(painting("studio-night"));
@@ -47,6 +50,8 @@ test("Yuki Mori lets visitors switch the studio light and explore the collection
   await expect(
     site.getByRole("heading", { name: "Selected work" }),
   ).toBeInViewport();
+  await expect(card).toHaveAttribute("src", /\.webp$/);
+  await card.evaluate((image: HTMLImageElement) => image.decode());
   await site.getByRole("button", { name: /Roller Club/ }).click();
   await site.getByRole("button", { name: "Previous work" }).click();
   await expect(site.getByRole("dialog")).toHaveAccessibleName("Garden Friends");
