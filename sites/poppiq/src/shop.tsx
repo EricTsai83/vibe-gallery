@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { flavors, stockists, type Flavor } from "./catalog";
+import { flavors, stockists, thumbnail, type Flavor } from "./catalog";
 
 type SelectFlavor = (flavor: Flavor) => void;
 
@@ -26,7 +26,7 @@ export function SearchFlavors({ select }: { select: SelectFlavor }) {
           key={flavor.name}
           onClick={() => select(flavor)}
         >
-          <img src={flavor.image} alt="" className="rounded-xl size-16" />
+          <img src={thumbnail(flavor)} alt="" className="rounded-xl size-16" />
           {flavor.name}
         </button>
       ))}

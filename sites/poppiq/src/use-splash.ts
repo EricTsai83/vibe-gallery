@@ -42,6 +42,10 @@ export function useSplash() {
   const reduced = useSyncExternalStore(subscribe, () => motion.matches);
   const [phase, setPhase] = useState<Phase>("loading");
   const [burst, setBurst] = useState(0);
+  // The 1.9 MB atlas waits for the page to finish loading the artwork,
+  // fonts and photos, so it never competes with what visitors see first.
+  const [sprayWanted, setSprayWanted] = useState(false);
+  const sprayDecoded = useRef<(available: boolean) => void>(undefined);
 
   useEffect(() => observeCrop(stage.current!), []);
 
@@ -52,14 +56,29 @@ export function useSplash() {
     );
     // Start both cans together. If the atlas misses the opening, keep the
     // lighter CSS droplets and only bring the full spray back on replay.
-    const artwork = Promise.all(images.map((image) => image.decode()));
-    const spray = reduced ? undefined : atlas(button);
-    const water = spray?.decode().then(
-      () => true,
-      () => false,
+    const artwork = Promise.all(images.map((image) => image.decode())).then(
+      () => {
+        // Mask each can's reflection with the photo it already loaded.
+        for (const image of images)
+          image
+            .closest<HTMLElement>(".can")
+            ?.style.setProperty("--silhouette", `url("${image.currentSrc}")`);
+      },
     );
+    const water = reduced
+      ? undefined
+      : new Promise<boolean>((resolve) => (sprayDecoded.current = resolve));
     let timeout: number;
     let cancelled = false;
+    const loaded = new Promise((resolve) => {
+      if (document.readyState === "complete") resolve(undefined);
+      else window.addEventListener("load", resolve, { once: true });
+    });
+    if (water)
+      Promise.all([artwork, loaded]).then(
+        () => !cancelled && setSprayWanted(true),
+        () => {},
+      );
     const deadline = new Promise<false>((resolve) => {
       timeout = window.setTimeout(() => resolve(false), 2000);
     });
@@ -80,6 +99,16 @@ export function useSplash() {
     };
   }, [reduced]);
 
+  useEffect(() => {
+    if (!sprayWanted) return;
+    atlas(stage.current!)
+      ?.decode()
+      .then(
+        () => sprayDecoded.current?.(true),
+        () => sprayDecoded.current?.(false),
+      );
+  }, [sprayWanted]);
+
   function splash() {
     if (phase !== "still") return;
     setBurst((n) => n + 1);
@@ -97,6 +126,7 @@ export function useSplash() {
     clinking: phase === "playing" || phase === "droplets-only",
     playAtlas: phase === "playing",
     loadSpray: !reduced || burst > 0,
+    fetchAtlas: sprayWanted || burst > 0,
     burst,
     splash,
     finish: () => setPhase("still"),
