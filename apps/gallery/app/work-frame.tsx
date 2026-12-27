@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import styles from "./work-frame.module.css";
 
 const LOADER_DELAY_MS = 500;
@@ -49,7 +49,9 @@ function Frame({
     visibleUntil.current = showLoader ? performance.now() + MIN_LOADER_MS : 0;
   }, [showLoader]);
 
-  useEffect(() => {
+  // Start the delay and listen for readiness in the same commit that mounts
+  // the iframe. A passive effect can run a paint later on a busy main thread.
+  useLayoutEffect(() => {
     const element = frame.current!;
     let paint = 0;
     let revealTimer: number | undefined;

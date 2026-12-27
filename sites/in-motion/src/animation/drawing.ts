@@ -1,10 +1,10 @@
 export const unitX = 1040,
   unitY = 585;
-export function buffer(w: number, h: number) {
+export function buffer(w: number, h: number, options?: CanvasRenderingContext2DSettings) {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
-  const ctx = c.getContext("2d");
+  const ctx = c.getContext("2d", options);
   if (!ctx) throw new Error("Canvas 2D is unavailable");
   return ctx;
 }
@@ -31,18 +31,34 @@ export function createNoise() {
   }
 
   // Layer different scales of smooth noise to produce feathery, uneven edges.
-  const lattice = Float32Array.from({ length: 65536 }, rnd);
+  const lattice = new Float32Array(65536);
+  for (let i = 0; i < lattice.length; i++) lattice[i] = rnd();
   function noise(x: number, y: number) {
     const ix = Math.floor(x),
       iy = Math.floor(y),
       fx = ease(x - ix),
       fy = ease(y - iy);
-    const n = (a: number, b: number) => lattice[(a & 255) + 256 * (b & 255)];
+    const left = ix & 255, right = (ix + 1) & 255;
+    const top = (iy & 255) * 256, bottom = ((iy + 1) & 255) * 256;
     return mix(
-      mix(n(ix, iy), n(ix + 1, iy), fx),
-      mix(n(ix, iy + 1), n(ix + 1, iy + 1), fx),
+      mix(lattice[top + left], lattice[top + right], fx),
+      mix(lattice[bottom + left], lattice[bottom + right], fx),
       fy,
     );
   }
   return { noise, rnd, lattice };
+}
+
+// Yield between batches of scanlines so input and paints can run during setup.
+export async function yieldToBrowser(signal: AbortSignal) {
+  await new Promise<void>(resolve => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => {
+      port1.close();
+      port2.close();
+      resolve();
+    };
+    port2.postMessage(null);
+  });
+  signal.throwIfAborted();
 }

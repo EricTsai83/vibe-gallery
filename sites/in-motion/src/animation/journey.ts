@@ -111,11 +111,26 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
   );
   let stagCoat: HTMLCanvasElement, legFur: HTMLCanvasElement;
 
+  // Keep the joint coordinates in the original artwork's units while
+  // sampling smaller sprite sheets sized for their maximum painted scale.
+  function sheet(image: HTMLImageElement, width: number, height: number) {
+    return (ctx: CanvasRenderingContext2D,
+      x: number, y: number, w: number, h: number,
+      dx: number, dy: number, dw: number, dh: number) => {
+      const sx = image.naturalWidth / width;
+      const sy = image.naturalHeight / height;
+      ctx.drawImage(image, x*sx, y*sy, w*sx, h*sy, dx, dy, dw, dh);
+    };
+  }
+  const fabricTile = sheet(sprites.traveler, 1024, 1536);
+  const stagTile = sheet(sprites.stag, 1254, 1254);
+  const coatTile = sheet(sprites.broadside, 1774, 887);
+
   // Feather the two areas where the painted coat overlaps articulated legs.
   // The belly, saddle, tail and the silhouette of the back stay opaque.
-  function prepareCoat(source: HTMLImageElement) {
+  function prepareCoat() {
     const panel=buffer(900,370);
-    panel.drawImage(source,540,340,900,370,0,0,900,370);
+    coatTile(panel,540,340,900,370,0,0,900,370);
     panel.globalCompositeOperation="destination-out";
     for(const [x,y,w,h] of [[766,657,106,131],[1254,650,82,103]]){
       panel.save();
@@ -130,7 +145,7 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
       panel.restore();
     }
     const fur=buffer(156,108);
-    fur.drawImage(source,742,492,156,108,0,0,156,108);
+    coatTile(fur,742,492,156,108,0,0,156,108);
     fur.globalCompositeOperation="destination-in";
     const ends=fur.createLinearGradient(0,0,156,0);
     ends.addColorStop(0,"#0000");
@@ -144,10 +159,10 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
   }
   function prepareFabric(){
     function patch(x: number,y: number,w: number,h: number,top: number,bottom: number,scale=.25){
-      const ctx=buffer(Math.ceil(w*scale),Math.ceil(h*scale));
+      const ctx=buffer(Math.ceil(w*scale),Math.ceil(h*scale), { willReadFrequently: true });
       ctx.scale(ctx.canvas.width/w,ctx.canvas.height/h);
       ctx.imageSmoothingQuality="high";
-      ctx.drawImage(sprites.traveler,x,y,w,h,0,0,w,h);
+      fabricTile(ctx,x,y,w,h,0,0,w,h);
       ctx.globalCompositeOperation="destination-in";
       const feather=ctx.createLinearGradient(0,0,0,h);
       feather.addColorStop(0,top ? "transparent" : "black");
@@ -865,7 +880,7 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
     // the leading forefoot releases. Positions below are relative to the saddle.
     function stag() {
       const animal = sprites.stag, sideCoat = sprites.broadside;
-      if(!stagCoat)stagCoat=prepareCoat(sideCoat);
+      if(!stagCoat)stagCoat=prepareCoat();
       // IK operates in the longitudinal plane. Project the skeleton only after
       // solving, so shortening toward the horizon cannot change the bone lengths.
       // A slightly wider hind stance separates the two silhouettes at small
@@ -1143,7 +1158,7 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
         c.save();
         c.clip(neckPath);
         c.globalAlpha*=.71;
-        c.drawImage(animal,612,226,294,155,baseX-32,napeY-12,83,74);
+        stagTile(c,612,226,294,155,baseX-32,napeY-12,83,74);
         c.globalAlpha/=.71;
         // A warm contact shadow under the jaw ties the cheek to the throat.
         const shadow=c.createRadialGradient(pollX-3,pollY+4,4,pollX-3,pollY+4,24);
@@ -1190,7 +1205,7 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
               c.clip(new Path2D("M-2 2 Q4 -10 18 -9 Q12 6 -2 2Z"));
               c.translate(18,-10);
               c.scale(-.20,.18);
-              c.drawImage(sideCoat,1351,144,103,76,0,0,103,76);
+              coatTile(c,1351,144,103,76,0,0,103,76);
             });
           }
           // Isolate the jaw paint so only the edge over the neck feathers.
@@ -1219,7 +1234,7 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
           // Ivory fur from the same painted coat as the shoulder. Shade
           // the underside of the jaw in head space as the muzzle turns.
           c.globalAlpha *= .72;
-          c.drawImage(sideCoat,1264,232,177,147,-19,-17,44,40);
+          coatTile(c,1264,232,177,147,-19,-17,44,40);
           c.globalAlpha /= .72;
           const shade=grad(0,-12,2,17,"#fff8ca96","#f1a35827","#76524954","#d9925577");
           c.fillStyle=shade;
@@ -1943,7 +1958,7 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
           c.drawImage(shoulderWeave,530,412,395,400);
           c.restore();
           c.clip(new Path2D("M408 612 Q560 411 700 425 L780 477 L813 546 Q702 466 565 670 L553 687 Q519 658 456 654Z"));
-          c.drawImage(sprites.traveler, 0, 0);
+          c.drawImage(sprites.traveler, 0, 0, 1024, 1536);
         });
       }
       if (side > 0 && running === 0) cap();
@@ -2300,7 +2315,7 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
           "Q658 302 654 340 Q653 373 631 375 L610 378 610 456H405Z"
         ));
         // Upper atlas tile starts at x=256 in the original neck coordinates.
-        c.drawImage(head, 256, 0);
+        c.drawImage(head, 256, 0, 512, 464);
         c.restore();
       }, true);
       jacketBody();
@@ -2326,15 +2341,15 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
           c.transform(1,0,sway/930,1+stretch,-sway*.54,-500*stretch);
           // Feather the shoulder into the moving sleeve. The only hard
           // edge crossing the arm now follows the strap and the pack.
-          fade(1-runWeight,()=>c.drawImage(cloth,0,514,220,520,0,514,220,520));
+          fade(1-runWeight,()=>fabricTile(c,0,514,220,520,0,514,220,520));
           c.drawImage(farShoulder,40,514,190,216);
           c.clip(packEdge);
           const hood = 15*runWeight*sin(stepPhase-.6);
           const hem = 20*runWeight*sin(stepPhase-1.54);
-          c.drawImage(cloth,0,0,cloth.naturalWidth,530,0,hood,cloth.naturalWidth,531-hood);
-          c.drawImage(cloth,0,530,cloth.naturalWidth,820,0,530,cloth.naturalWidth,821);
-          c.drawImage(cloth,0,1350,cloth.naturalWidth,200,0,1350,cloth.naturalWidth,200+hem);
-        } else c.drawImage(cloth, 0, 0);
+          fabricTile(c,0,0,1024,530,0,hood,1024,531-hood);
+          fabricTile(c,0,530,1024,820,0,530,1024,821);
+          fabricTile(c,0,1350,1024,200,0,1350,1024,200+hem);
+        } else c.drawImage(cloth, 0, 0, 1024, 1536);
         c.restore();
       });
     }

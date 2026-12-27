@@ -152,6 +152,8 @@ function writeFrames(path: Float32Array, frames: Float32Array) {
 
 export function chrome(gl: WebGL2RenderingContext) {
   const program = gl.createProgram();
+  // Queue both compilations and the link before asking the driver for
+  // results. Query individual shader diagnostics only on a failed link.
   for (const [type, code] of [
     [gl.VERTEX_SHADER, vertex],
     [gl.FRAGMENT_SHADER, fragment],
@@ -159,15 +161,10 @@ export function chrome(gl: WebGL2RenderingContext) {
     const shader = gl.createShader(type)!;
     gl.shaderSource(shader, code);
     gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
-      throw Error(gl.getShaderInfoLog(shader) ?? "Shader compilation failed");
     gl.attachShader(program, shader);
     gl.deleteShader(shader);
   }
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-    throw Error(gl.getProgramInfoLog(program) ?? "WebGL linking failed");
-  gl.useProgram(program);
   // A strip per ring, separated by WebGL 2's primitive restart index.
   const stride = 2 * (sides + 1) + 1;
   const indices = new Uint16Array(rings * stride);
@@ -187,6 +184,15 @@ export function chrome(gl: WebGL2RenderingContext) {
   const uniforms = gl.createBuffer();
   gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, uniforms);
   gl.bufferData(gl.UNIFORM_BUFFER, frames.byteLength, gl.DYNAMIC_DRAW);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    const logs = gl.getAttachedShaders(program)?.map(shader => gl.getShaderInfoLog(shader));
+    const message = [gl.getProgramInfoLog(program), ...(logs ?? [])].filter(Boolean).join("\n");
+    gl.deleteBuffer(elements);
+    gl.deleteBuffer(uniforms);
+    gl.deleteProgram(program);
+    throw Error(message || "WebGL linking failed");
+  }
+  gl.useProgram(program);
   const paper = gl.getUniformLocation(program, "paper");
   const twist = gl.getUniformLocation(program, "twist");
   const extent = gl.getUniformLocation(program, "extent");

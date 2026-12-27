@@ -77,6 +77,7 @@ export default function Journey({
         data-copy={copyVisible ? "visible" : "hidden"}
         style={{ "--ground": world.ground } as CSSProperties}
         aria-labelledby="story-title"
+        aria-busy={playback.loading}
       >
         {children}
         <div
@@ -107,6 +108,8 @@ export default function Journey({
             <img
               key={name}
               data-sprite={name}
+              loading={!artwork && (name === "stag" || name === "broadside") ? "lazy" : "eager"}
+              fetchPriority="low"
               hidden
               src={image(src)}
               alt=""
@@ -116,10 +119,21 @@ export default function Journey({
             ref={paper}
             className="paper pointer-events-none absolute top-0 h-full aspect-[1670/941]"
           >
+            {!artwork && (
+              <img
+                fetchPriority="high"
+                src={image("moon-preview.webp")}
+                alt=""
+                draggable={false}
+              />
+            )}
             {worlds.map(({ id, src }, index) => (
               <img
                 key={id}
-                hidden={index !== 0}
+                data-plate={id}
+                loading={!artwork && index !== 0 ? "lazy" : "eager"}
+                fetchPriority="low"
+                hidden={!artwork || index !== 0}
                 src={image(src)}
                 alt=""
                 draggable={false}
@@ -171,7 +185,7 @@ export default function Journey({
             >
               <img
                 className="absolute inset-0 -z-20 size-full object-cover"
-                src={image(src)}
+                src={image(src.replace(".webp", "-preview.webp"))}
                 draggable={false}
                 alt=""
               />

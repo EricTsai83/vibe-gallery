@@ -1,9 +1,10 @@
 import { sceneLink } from "../scene-link";
-import { buffer, clamp, cos, createNoise, ease, mix, sin, TAU, unitX, unitY } from "./drawing";
+import { buffer, clamp, cos, createNoise, ease, mix, sin, TAU, unitX, unitY, yieldToBrowser } from "./drawing";
 import { createJourney, feedingStart, paddleMotion } from "./journey";
 import { createStreet, cityZoom } from "./street";
 
 type Playback = {
+  loading: boolean;
   chosen: number;
   running: boolean;
   touring: boolean;
@@ -56,7 +57,7 @@ export const worlds = [
 
 // Each mount owns its buffers, random sequence and animation clock.
 export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) => void) {
-  const images = [...paper.querySelectorAll("img")];
+  const images = [...paper.querySelectorAll<HTMLImageElement>("[data-plate]")];
   const sprites = Object.fromEntries(
     [...paper.parentElement!.querySelectorAll<HTMLImageElement>("[data-sprite]")].map(im => [im.dataset.sprite!, im]),
   );
@@ -93,19 +94,17 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
           ? Math.min(tapDistance, Math.hypot(x - .64*w, y - .75*h) / (.8*w))
           : tapDistance;
         // The city resolves in narrow scan lines. Fantasy opens in star-like waves.
-        const angle = Math.atan2(y - py * h, x - px * w);
-        const phase =
-          chosen === 1
-            ? Math.round(d * 35) * 0.018 + noise(Math.floor(y / 2), 7) * 0.07
-            : chosen === 2
-              ? d * 0.65 + 0.035 * sin(angle * 6 + d * 12) * Math.min(1, d * 5)
-              : null;
-        const grainEdge =
-          (grain(x * 0.045, y * 0.06) - 0.5) * 0.24 * Math.min(1, d * 5);
-        arrival[k] = Math.min(
-          0.68,
-          phase ?? clamp(d * 0.66 + grainEdge),
-        );
+        let phase;
+        if (chosen === 1) {
+          phase = Math.round(d * 35) * 0.018 + noise(Math.floor(y / 2), 7) * 0.07;
+        } else if (chosen === 2) {
+          const angle = Math.atan2(y - py * h, x - px * w);
+          phase = d * 0.65 + 0.035 * sin(angle * 6 + d * 12) * Math.min(1, d * 5);
+        } else {
+          const edge = (grain(x * 0.045, y * 0.06) - 0.5) * 0.24 * Math.min(1, d * 5);
+          phase = clamp(d * 0.66 + edge);
+        }
+        arrival[k] = Math.min(0.68, phase);
       }
   }
   function paintWash(progress: number, simple: boolean) {
@@ -145,13 +144,23 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
   let count = 0;
   // Rows in the backing ImageData retain their original width.
   let waterStride = 1;
+  // Both textures often update in the same display frame. Budget 5 ms
+  // each to leave time for the moving characters and composition at 60 Hz.
+  const textureBudget = 5;
   let slowWater = 0;
   let waterAt = -Infinity;
+
+  // A wrapped sine table keeps the three waves per lit pixel inexpensive.
+  // One step is less than a thousandth of a radian.
+  const cycle = 8192;
+  const wave = new Float32Array(cycle);
+  for (let i = 0; i < cycle; i++) wave[i] = sin(TAU * i / cycle);
+  const sampleWave = (angle: number) => wave[Math.round(angle * (cycle / TAU)) & (cycle - 1)];
 
   function sampleRiver() {
     count = 0;
     lighting.data.fill(0);
-    const guide = buffer(lake.width, lake.height);
+    const guide = buffer(lake.width, lake.height, { willReadFrequently: true });
     guide.drawImage(images[chosen], -lake.left, -lake.top, unitX, unitY);
     const paint = guide.getImageData(0, 0, lake.width, lake.height).data;
     for (let row = 0, k = 0; row < lake.height; row++) {
@@ -191,9 +200,9 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
           4*(Math.floor(k/lake.width)*lake.width + (k%lake.width)/waterStride);
       // Long swells carry the shorter ripples. No per-pixel clocks or
       // translating highlights, and no independent lantern flicker on the lake.
-      const swell = sin(slopes[j] - 0.58 * t);
-      const wind = sin(slopes[j + 1] - 0.81 * t + 0.42 * swell);
-      const ripple = cos(slopes[j + 2] - 1.08 * t + 0.56 * wind);
+      const swell = sampleWave(slopes[j] - 0.58 * t);
+      const wind = sampleWave(slopes[j + 1] - 0.81 * t + 0.42 * swell);
+      const ripple = sampleWave(TAU / 4 + slopes[j + 2] - 1.08 * t + 0.56 * wind);
       const tilt = 0.48 * swell + 0.34 * wind + 0.18 * ripple;
       const gleam = tilt > 0;
       const hue = warm[k];
@@ -212,7 +221,7 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
       updateReflections(t);
       waterAt = t;
       const cost = performance.now() - start;
-      slowWater = cost > 9 ? slowWater + 1 : 0;
+      slowWater = cost > textureBudget ? slowWater + 1 : 0;
       if (waterStride === 1 && (slowWater >= 5 || cost > 32)) {
         waterStride = 4;
         count = 0;
@@ -366,32 +375,24 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
   // so the wind can keep its direction without reversing or jumping at an edge.
   const vapor = new Float32Array(512 * 256);
   function bakeVapor() {
-    for (let y = 0, k = 0; y < 256; y++) {
-      for (let x = 0; x < 512; x++, k++) {
-        let value = 0;
-        for (let octave = 0; octave < 5; octave++) {
-          const n = 8 << octave;
-          const u = (x * n) / 512,
-            v = (y * n) / 512,
-            i = Math.floor(u),
-            j = Math.floor(v);
-          const fx = ease(u - i),
-            fy = ease(v - j);
-          const sample = (a: number, b: number) =>
-            lattice[
-              (((a & (n - 1)) + 31 * octave) & 255) +
-                256 * (((b & ((n >> 1) - 1)) + 29 * octave) & 255)
-            ];
-          value +=
-            (mix(
-              mix(sample(i, j), sample(i + 1, j), fx),
-              mix(sample(i, j + 1), sample(i + 1, j + 1), fx),
-              fy,
-            ) -
-              0.5) *
-            0.54 ** octave;
+    // One octave at a time keeps the wrap masks and amplitude out of
+    // the pixel loop. Interpolate each lattice column once per scanline.
+    for (let octave = 0; octave < 5; octave++) {
+      const n = 8 << octave, step = 512 / n;
+      const amplitude = 0.54 ** octave;
+      const row = (v: number) => (((v & ((n >> 1) - 1)) + 29 * octave) & 255) * 256;
+      for (let y = 0, k = 0; y < 256; y++) {
+        const j = Math.floor(y / step);
+        const fy = ease(y / step - j);
+        const top = row(j), bottom = row(j + 1);
+        for (let i = 0; i < n; i++) {
+          const left = (i + 31 * octave) & 255;
+          const right = (((i + 1) & (n - 1)) + 31 * octave) & 255;
+          const a = mix(lattice[top + left], lattice[bottom + left], fy);
+          const b = mix(lattice[top + right], lattice[bottom + right], fy);
+          for (let x = 0; x < step; x++, k++)
+            vapor[k] += (mix(a, b, ease(x / step)) - 0.5) * amplitude;
         }
-        vapor[k] = value;
       }
     }
   }
@@ -412,7 +413,8 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
   type MistLayer = ReturnType<typeof makeMist>[number];
   let mistPaths: MistLayer[] = [];
   let slowMist = 0;
-  let mistScale = .82;
+  // Match the fog texture to the displayed painting on small screens.
+  let mistScale = Math.min(.82, Math.max(.35, paper.clientWidth / unitX * .58));
   function makeMist(scale: number) {
     return mistContours.map(layer => {
       const { nodes } = layer;
@@ -671,9 +673,9 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
       air.drawImage(layer.ctx.canvas,layer.left,layer.top,layer.width,layer.height);
     }
     const cost = performance.now() - start;
-    if (updated) slowMist = cost > 11 ? slowMist + 1 : 0;
+    if (updated) slowMist = cost > textureBudget + 1 ? slowMist + 1 : 0;
     if (mistScale > .28 && (slowMist >= 5 || cost > 45)) {
-      mistScale = Math.max(.28,mistScale*Math.sqrt(7/cost));
+      mistScale = Math.max(.28,mistScale*Math.sqrt(textureBudget/cost));
       mistPaths = makeMist(mistScale);
       slowMist = 0;
     }
@@ -822,7 +824,8 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
   const drawJourney = createJourney({
     air, sprites, mask, noise, halo, riderCenter, panFromTrail, exitOffset, shotOffset,
   });
-  let streetShot: ReturnType<typeof createStreet>;
+  let streetShot: Awaited<ReturnType<typeof createStreet>>;
+  const loaded = [false, false, false];
   const outgoingAir = buffer(air.canvas.width, air.canvas.height);
   function scenery(t: number, atmosphere: number[], now: number) {
     air.globalAlpha = 1;
@@ -975,6 +978,7 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
     atmosphere = worlds[0].dust.slice();
   function publish() {
     onChange({
+      loading: !loaded[queued?.index ?? chosen],
       chosen: queued?.index ?? chosen,
       presented, running, touring,
       copyVisible: copyVisible || !running,
@@ -982,14 +986,15 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
     });
   }
   function choose(index: number, x = 0.66, y = 0.66, automatic = false) {
-    if (!ready) {
-      pendingChoice = index;
-      return;
-    }
     if (!automatic) {
       syncAddress(worlds[index].id);
       touring = false;
       legTime = 0;
+    }
+    if (!loaded[index]) {
+      queued = { index, x, y };
+      publish();
+      return;
     }
     // An airborne traveller must reach the current landing before taking
     // off again. Keep only the last destination, even for key repeats.
@@ -1132,7 +1137,7 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
     }
     if (running) {
       elapsed += dt / 1000;
-      if (touring) {
+      if (touring && !queued && loaded[(chosen + 1) % worlds.length]) {
         legTime += dt;
         if (legTime >= 7200) {
           legTime -= 7200;
@@ -1180,7 +1185,7 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
     schedule();
   }
   function finishCut() {
-    if (queued) {
+    if (queued && loaded[queued.index]) {
       const {index,x,y} = queued;
       choose(index, x, y, touring);
       return;
@@ -1218,20 +1223,52 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
   publish();
 
   const requested = new URLSearchParams(location.search).get("scene");
-  let pendingChoice = worlds.findIndex((world) => world.id === requested);
+  const initial = worlds.findIndex((world) => world.id === requested);
+  if (initial >= 0) choose(initial);
   async function start() {
-    await Promise.all([...images, ...Object.values(sprites)].map(im => im.decode()));
-    if (signal.aborted) return;
+    // Start the lake independently of the road and forest. A selection
+    // made while their artwork loads is applied as soon as it is ready.
+    await load([images[0], sprites.canoe, sprites.crew, sprites.traveler]);
     pigment.drawImage(images[0], 0, 0, W, H);
-    streetShot = createStreet(images[1], W, H, noise);
     sampleRiver();
+    await yieldToBrowser(signal);
     bakeVapor();
+    await yieldToBrowser(signal);
     mistPaths = makeMist(mistScale);
+    await yieldToBrowser(signal);
+    updateReflections(0);
+    waterAt = 0;
+    // Warm the fog layers separately. The first paint reuses these textures.
+    for (const layer of mistPaths) {
+      await yieldToBrowser(signal);
+      drift(layer, 0, [0, 0, 0], []);
+    }
+    await yieldToBrowser(signal);
     animate(0, atmosphere);
     pigment.canvas.hidden = false;
     ready = true;
-    if (pendingChoice >= 0) choose(pendingChoice);
+    markLoaded(0);
     schedule();
+
+    await Promise.all([
+      load([images[1]]).then(async () => {
+        streetShot = await createStreet(images[1], W, H, noise, signal);
+        markLoaded(1);
+      }),
+      load([images[2], sprites.stag, sprites.broadside]).then(() => markLoaded(2)),
+    ]);
+  }
+  async function load(assets: HTMLImageElement[]) {
+    await Promise.all(assets.map(im => {
+      im.loading = "eager";
+      return im.decode();
+    }));
+    signal.throwIfAborted();
+  }
+  function markLoaded(index: number) {
+    loaded[index] = true;
+    if (queued?.index === index) choose(index, queued.x, queued.y, touring);
+    else if (!queued && chosen === index) publish();
   }
   start().catch(error => {
     if (!signal.aborted) console.error("Could not start the painting", error);
