@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Search, UserRound, ArrowRight } from "lucide-react";
 import Dialog from "./dialog";
 import SodaPop from "./soda-pop";
@@ -26,11 +26,35 @@ const flavorBubbles = [
   />
 ));
 
-function FlavorArt({ flavor }: { flavor: Flavor }) {
+// Native lazy loading starts all five shop images from the top of the hero.
+// Reserve their space and start requests as the first row approaches instead.
+function useShopPhotos() {
+  const grid = useRef<HTMLDivElement>(null);
+  const story = useRef<HTMLElement>(null);
+  const [load, setLoad] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setLoad(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "160px" },
+    );
+    observer.observe(grid.current!);
+    // Visitors can jump straight to Our Story from the header.
+    observer.observe(story.current!);
+    return () => observer.disconnect();
+  }, []);
+  return { grid, story, load };
+}
+
+function FlavorArt({ flavor, load }: { flavor: Flavor; load: boolean }) {
   const photo = (
     <img
-      src={flavor.image}
-      srcSet={photoSet(flavor)}
+      src={load ? flavor.image : undefined}
+      srcSet={load ? photoSet(flavor) : undefined}
       sizes="(min-width: 768px) 21vw, 44vw"
       width={615}
       height={615}
@@ -51,6 +75,7 @@ function FlavorArt({ flavor }: { flavor: Flavor }) {
 export default function App() {
   const [panel, show] = useState<Panel | null>(null);
   const bag = useBag();
+  const { grid, story, load } = useShopPhotos();
   const { favorite, toggleFavorite } = useFavorite();
   const close = () => show(null);
   const openBag = () => show("Shopping bag");
@@ -100,14 +125,17 @@ export default function App() {
       </section>
       <section className="p-[5vw] py-20 text-center" id="flavors">
         <h2>Pick your pop!</h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-[2vw] gap-y-[5vw] mt-[max(3rem,4.5vw)]">
+        <div
+          ref={grid}
+          className="grid grid-cols-2 md:grid-cols-4 gap-x-[2vw] gap-y-[5vw] mt-[max(3rem,4.5vw)]"
+        >
           {flavors.map((flavor) => (
             <button
               key={flavor.name}
               className="flavor-card"
               onClick={() => show(flavor)}
             >
-              <FlavorArt flavor={flavor} />
+              <FlavorArt flavor={flavor} load={load} />
               <h3 className="mt-5">{flavor.name}</h3>
               <small>12 cans · ${flavor.price}</small>
             </button>
@@ -115,11 +143,12 @@ export default function App() {
         </div>
       </section>
       <section
+        ref={story}
         id="story"
         className="grid md:grid-cols-2 items-center bg-[#ef3020] text-white"
       >
         <img
-          src={bloodOrange.image}
+          src={load ? bloodOrange.image : undefined}
           width={615}
           height={615}
           loading="lazy"
