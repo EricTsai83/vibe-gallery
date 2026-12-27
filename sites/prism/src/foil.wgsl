@@ -1,8 +1,10 @@
 @group(0) @binding(0) var printLayer: texture_2d<f32>;
 @group(0) @binding(1) var<uniform> light: vec4f;
 @group(0) @binding(2) var ornament: texture_2d<f32>;
-@group(0) @binding(3) var silverInk: texture_2d<f32>;
+@group(0) @binding(3) var metalInk: texture_2d<f32>;
 @group(0) @binding(4) var<uniform> iridescent: f32;
+@group(0) @binding(5) var<uniform> tilted: f32;
+@group(0) @binding(6) var<uniform> strips: vec4f;
 
 fn hash(p: vec2f) -> f32 {
   var q = fract(p.xyx * vec3f(.1031,.1030,.0973));
@@ -14,9 +16,59 @@ fn spectrum(t:f32) -> vec3f {
   return 0.54 + 0.46*cos(6.28318*(vec3f(t)+vec3f(0,.667,.333)));
 }
 
+// Coordinates stay attached to the print. Only the reflected environment
+// moves. Keep the fine facets and the metal mask in material space.
+fn tiltedFoil(uv: vec2f, xy: vec2i, base: vec3f) -> vec3f {
+  let p = (uv - .5) * vec2f(1., 1.4);
+  let key = dot(p, vec2f(.94, .342)) - strips.x;
+  let fill = dot(p, vec2f(-.342, .94)) - strips.y;
+  let ink = textureLoad(metalInk, xy, 0).a;
+  let offset = vec2i(round(light.xy * 4.));
+  let shade = ink * (1. - textureLoad(metalInk, xy - offset, 0).a);
+  let glint = ink * (1. - textureLoad(metalInk, xy + offset, 0).a);
+  let etch = light.z == 3.;
+  var facet = 0.;
+  if (light.z == 1.) {
+    let cell = p * 14.;
+    let side = step(fract(cell.x), fract(cell.y));
+    facet = hash(floor(cell) + side * 77.) - .5;
+  }
+  let d = abs(key + facet * .36);
+  let beam = 1. - smoothstep(.01, .31, d);
+  let line = 1. - smoothstep(.0, .045, d);
+  let satin = 1. - smoothstep(.02, .38, abs(fill));
+  let rainbow = spectrum(strips.z + key * 1.55 + p.y * .16 + facet);
+  let metal = mix(vec3f(1.,.74,.32), rainbow, iridescent);
+  let color = mix(rainbow, metal, ink);
+  let body = select(.23, .12, etch);
+  let brightness = mix(body, .67, ink);
+  var result = mix(base, base * (.42 + color * .8), ink * beam * .8);
+  result += (1. - result) * (
+    (color * beam + line * .38) * brightness +
+    vec3f(1., .91, .78) * satin * (.14 + .5 * ink));
+  result = mix(result, vec3f(.086,.043,.17), shade * .67);
+  result = mix(result, vec3f(1.,.99,.93), glint * .87);
+  // The second plate radiates out of the seal on the bottom right.
+  if (strips.w > 0.) {
+    let delta = vec2f(xy) - vec2f(878.,1298.);
+    let radius = length(delta);
+    let angle = atan2(delta.y, delta.x) * (104. / 6.283185);
+    let ray = 1. - smoothstep(.02, .16, abs(fract(angle) - .5));
+    let mask = smoothstep(106., 141., radius) * (1. - smoothstep(158., 610., radius));
+    result += (1. - result) * (1. - ink) * mask * strips.w * ray * (.23 + .54 * rainbow);
+  }
+  let inlay = textureLoad(ornament, xy, 0);
+  let etching = max(0., -strips.w);
+  let exposure = select(etching * .83, min(1., etching + .83 * satin + .45 * beam), etch);
+  return mix(result, inlay.rgb, inlay.a * exposure);
+}
+
 @fragment fn fs_main(@location(0) uv:vec2f,@builtin(position) coord:vec4f) -> @location(0) vec4f {
   let base = textureLoad(printLayer,vec2i(coord.xy),0).rgb;
   if (light.z == 2.0) {return vec4f(base,1.0);}
+  if (tilted > .5) {
+    return vec4f(tiltedFoil(uv,vec2i(coord.xy),base),1.);
+  }
   let p=uv*vec2f(1,1.4);
   let delta=(uv-light.xy)*vec2f(1,1.4);
   let sweep=dot(delta,vec2f(.82,.57));
@@ -46,7 +98,7 @@ fn spectrum(t:f32) -> vec3f {
   let polished=base+(1.0-base)*(.13*beam+.09*flake);
   var finish=mix(color,polished,metal*.72);
   if (iridescent > .5) {
-    let ink=textureLoad(silverInk,vec2i(coord.xy),0).a;
+    let ink=textureLoad(metalInk,vec2i(coord.xy),0).a;
     if (ink>0.) {
       let rainbow=spectrum(1.58*sweep+.58);
       let strength=(.35+.44*beam)*ink;

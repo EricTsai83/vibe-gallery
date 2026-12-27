@@ -1,5 +1,5 @@
 import { ETCH } from "./renderer";
-import { MousePointer2 } from "lucide-react";
+import { Box, MousePointer2, RectangleVertical } from "lucide-react";
 
 export function EffectSwitch({
   name,
@@ -74,21 +74,44 @@ export function FinishControls({
 }
 
 export function Effects({
+  tilt,
+  setTilt,
   playing,
   reveal,
   locked = playing,
   ...controls
 }: Controls & {
+  tilt?: boolean;
+  setTilt?: (tilt: boolean) => void;
   playing: boolean;
   reveal: () => void;
 }) {
   return (
     <footer className="flex items-center justify-center">
+      {setTilt && (
+        <div
+          className="card-mode flex items-center"
+          role="group"
+          aria-label="Card mode"
+          inert={playing}
+        >
+          <button aria-pressed={!tilt} onClick={() => setTilt(false)}>
+            <RectangleVertical /> Flat
+          </button>
+          <button aria-pressed={tilt} onClick={() => setTilt(true)}>
+            <Box /> 3D
+          </button>
+        </div>
+      )}
       <p className="hint flex items-center">
         <MousePointer2 />
-        {controls.enabled
-          ? "Move across a card to shift the light"
-          : "Matte finish · Foil off"}
+        {tilt
+          ? "Move to tilt · Click to switch cards"
+          : controls.enabled
+            ? setTilt
+              ? "Hover to catch the light"
+              : "Move across a card to shift the light"
+            : "Matte finish · Foil off"}
       </p>
       <FinishControls {...controls} locked={locked} />
       <button

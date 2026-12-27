@@ -2,29 +2,33 @@ import { effect, frame, type Gpu } from "vgpu";
 import { cardSurface, openGpu, updateTexture, upload } from "./gpu";
 import { canvasEngraving, engraving } from "./engraving";
 import foil from "./foil.wgsl";
+import { reflection, type Pose } from "./reflection";
+import { tiltedFoil } from "./tilted-foil";
 import { type Card, type Print, height, width, plate, sheet } from "./print";
 
 export const ETCH = 3;
 
-type Light = { x: number; y: number; mode: number };
+type Light = { mode: number } & ({ x: number; y: number } | { pose: Pose });
 export type Finish = { canvas: HTMLCanvasElement; draw(light: Light): void };
 
 async function hologram(
   gpu: Gpu,
-  { image, silver }: Print,
+  { image, trim, silver }: Print,
   index: number,
   card?: Card,
 ) {
   const { canvas, output } = cardSurface(gpu);
   const printLayer = upload(gpu, image);
   // The editor can switch frames without recompiling the shader.
-  const silverInk = silver || !card ? upload(gpu, silver ?? image) : printLayer;
+  const metal = trim ?? silver;
+  const metalInk = metal || !card ? upload(gpu, metal ?? image) : printLayer;
   // Reuse the print binding for any inactive layers.
   const stamp = effect(gpu, foil, {
     set: {
       printLayer,
       ornament: printLayer,
-      silverInk,
+      metalInk,
+      strips: [0, 0, 0, 0],
       iridescent: silver ? 1 : 0,
     },
   });
@@ -35,15 +39,27 @@ async function hologram(
     refresh(print: Print, side: number) {
       index = side;
       updateTexture(gpu, printLayer, print.image);
-      if (print.silver) updateTexture(gpu, silverInk, print.silver);
+      if (print.silver) updateTexture(gpu, metalInk, print.silver);
       stamp.set({ iridescent: print.silver ? 1 : 0 });
     },
-    draw({ x, y, mode }: Light) {
-      if (mode === ETCH && !engraved) {
+    draw(input: Light) {
+      const { mode } = input;
+      if ((mode === ETCH || ("pose" in input && mode !== 2)) && !engraved) {
         stamp.set({ ornament: upload(gpu, engraving(card)) });
         engraved = true;
       }
-      stamp.set({ light: [x, y, mode, index] });
+      if ("pose" in input) {
+        const { key, fill, hue, pattern, edgeX, edgeY } = reflection(
+          input.pose,
+        );
+        stamp.set({
+          light: [edgeX, edgeY, mode, index],
+          strips: [key, fill, hue, pattern],
+          tilted: 1,
+        });
+      } else {
+        stamp.set({ light: [input.x, input.y, mode, index], tilted: 0 });
+      }
       frame(gpu, (f) => f.pass(output, stamp));
     },
   };
@@ -76,12 +92,13 @@ function rainbowSilver(image: HTMLCanvasElement, silver: HTMLCanvasElement) {
 }
 
 function canvasFinish(
-  { image, silver }: Print,
+  { image, trim, silver }: Print,
   index: number,
   card?: Card,
   ctx = sheet(),
 ): Finish {
   const rainbow = silver && rainbowSilver(image, silver);
+  let tilt: ReturnType<typeof tiltedFoil> | undefined;
   const canvas = ctx.canvas;
   canvas.dataset.engine = "canvas";
   let engrave: ReturnType<typeof canvasEngraving> | undefined;
@@ -95,9 +112,17 @@ function canvasFinish(
   ];
   return {
     canvas,
-    draw({ x, y, mode }) {
+    draw(input) {
+      const { mode } = input;
       ctx.drawImage(image, 0, 0);
       if (mode === 2) return;
+      if ("pose" in input) {
+        if (!trim || !card) return;
+        tilt ??= tiltedFoil(card, image, trim);
+        tilt(ctx, reflection(input.pose), mode);
+        return;
+      }
+      const { x, y } = input;
       ctx.save();
       ctx.globalCompositeOperation = "screen";
       const sx = x * width,

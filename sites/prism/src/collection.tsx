@@ -1,4 +1,5 @@
 import {
+  createRef,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -6,6 +7,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { TiltCard } from "./tilt-card";
+import { level, type Pose } from "./reflection";
 import { createPortal } from "react-dom";
 import { Download, Maximize, Minimize } from "lucide-react";
 import { cards, cardTitle, sheet, type Card } from "./print";
@@ -40,6 +43,8 @@ export function otherEdition(i: number, prints: readonly Card[] = cards) {
 type CollectionProps = {
   prints?: readonly Card[];
   scrub?: Scrub;
+  tilt?: boolean;
+  reveal?: () => void;
   current: number;
   playing: boolean;
   single: boolean;
@@ -61,6 +66,8 @@ export function Collection({
   mode,
   lightsRef,
   cycle,
+  tilt = false,
+  reveal = cycle,
   saveSlot,
   inspect,
 }: CollectionProps) {
@@ -68,6 +75,38 @@ export function Collection({
   const deck = useMemo(() => createDeck(prints), [prints]);
   useEffect(() => deck.dispose, [deck]);
 
+  // The pose belongs to the position on the table, even when prints swap.
+  const [slots] = useState(() =>
+    [0, 1].map(() => ({
+      pose: { current: level },
+      overlay: createRef<HTMLSpanElement>(),
+    })),
+  );
+
+  const [loaded, setLoaded] = useState<
+    Record<number, { deck: Deck; finish: Finish | null }>
+  >({});
+  useEffect(() => {
+    let active = true;
+    function load(index: number) {
+      function store(result: Finish | null) {
+        if (active)
+          setLoaded((old) => ({ ...old, [index]: { deck, finish: result } }));
+      }
+      deck.load(index).then(store, () => store(null));
+    }
+    load(current);
+    if (!oneCard || playing) load(otherEdition(current, prints));
+    return () => {
+      active = false;
+    };
+  }, [current, deck, oneCard, playing, prints]);
+
+  const order = prints.map((_, i) => i);
+  if (!scrub) {
+    // Preserve swapped positions when returning to Flat.
+    order.sort((a, b) => Number(b === current) - Number(a === current));
+  }
   return (
     <section
       className="stage flex items-center justify-center"
@@ -78,24 +117,36 @@ export function Collection({
         data-single={oneCard}
         style={{ "--foil": prints[current].accent } as React.CSSProperties}
       >
-        {prints.map((card, i) => (
-          <CardView
-            key={card.id}
-            card={card}
-            index={i}
-            playing={playing && card.name === character}
-            visible={oneCard ? i === current : card.name === character}
-            deck={deck}
-            saveSlot={saveSlot}
-            lightsRef={lightsRef}
-            mode={mode}
-            single={single}
-            inspect={inspect}
-          />
-        ))}
+        {order.map((i) => {
+          const card = prints[i];
+          const visible = oneCard ? i === current : card.name === character;
+          if (tilt && !visible) return null;
+          const position = i === current ? 0 : 1;
+          const slot = slots[position];
+          const print = loaded[i];
+          return (
+            <CardView
+              key={tilt ? "tilt-" + position : card.id}
+              card={card}
+              index={i}
+              playing={playing && visible}
+              visible={visible}
+              finish={print?.deck === deck ? print.finish : undefined}
+              saveSlot={saveSlot}
+              lightsRef={lightsRef}
+              mode={mode}
+              single={single}
+              inspect={inspect}
+              tilt={tilt}
+              reveal={reveal}
+              pose={slot.pose}
+              overlay={slot.overlay}
+            />
+          );
+        })}
         {playing && (
           <Transition
-            key={String(scrub?.gold)}
+            key={`${scrub?.gold}-${oneCard}-${current}`}
             prints={prints}
             current={current}
             deck={deck}
@@ -103,6 +154,9 @@ export function Collection({
             lightsRef={lightsRef}
             cycle={cycle}
             scrub={scrub}
+            slots={slots}
+            tilt={tilt}
+            oneCard={oneCard}
           />
         )}
         {oneCard &&
@@ -136,6 +190,9 @@ type Scrub = {
 };
 
 function Transition({
+  slots,
+  tilt,
+  oneCard,
   prints,
   current,
   deck,
@@ -145,14 +202,17 @@ function Transition({
   scrub,
 }: Pick<
   CollectionProps,
-  "current" | "mode" | "lightsRef" | "cycle" | "scrub"
+  "current" | "mode" | "lightsRef" | "cycle" | "scrub" | "tilt" | "oneCard"
 > & {
   prints: readonly Card[];
   deck: Deck;
+  slots: {
+    pose: React.RefObject<Pose>;
+    overlay: React.RefObject<HTMLSpanElement | null>;
+  }[];
 }) {
   const overlay = useRef<HTMLSpanElement>(null);
-  const [player, setPlayer] =
-    useState<Awaited<ReturnType<typeof createReveal>>>();
+  const [player, setPlayer] = useState<{ draw: (t: number) => void }>();
   const complete = useEffectEvent(cycle);
   const source = prints[current];
   const reverse =
@@ -162,36 +222,71 @@ function Transition({
   const progress = useEffectEvent((value: number) => scrub?.seek(value));
   const pausedAt = scrub && !scrub.running ? scrub.value : undefined;
 
-  // The editor and Demo reveal the actual finished cards, including the last
-  // light position on each. Scrubbing reuses these two textures.
+  // Studio keeps its preview lighting when scrubbing. In 3D each slot
+  // needs both editions rendered at the angle held when playback started.
+  const preview = !!scrub;
   useLayoutEffect(() => {
     let cancelled = false;
-    let active: Awaited<ReturnType<typeof createReveal>> | undefined;
+    const other = otherEdition(current, prints);
+    const first = reverse ? other : current;
+    const second = reverse ? current : other;
+    const active = oneCard ? slots.slice(0, 1) : slots;
+    const players: Awaited<ReturnType<typeof createReveal>>[] = [];
 
-    async function snapshot(index: number) {
-      const print = await deck.load(index);
-      if (cancelled) return;
+    function snapshot(print: Finish, index: number, pose: Pose) {
+      // Copy immediately after drawing, before WebGPU presents the surface.
       const copy = sheet();
-      print.draw(cardLight(prints[index], index, mode, lightsRef.current));
+      const finish = cardLight(prints[index], index, mode, lightsRef.current);
+      print.draw(
+        tilt
+          ? { mode: finish.mode, pose }
+          : preview
+            ? finish
+            : { ...finish, mode: 2 },
+      );
       copy.drawImage(print.canvas, 0, 0);
       return copy.canvas;
     }
 
     async function start() {
-      const other = otherEdition(current, prints);
-      const [first, second] = await Promise.all([
-        snapshot(reverse ? other : current),
-        snapshot(reverse ? current : other),
-      ]);
-      if (cancelled || !first || !second) return;
-      const result = await createReveal([first, second], gold);
-      if (cancelled) {
-        result.dispose();
-        return;
+      const [a, b] = await Promise.all([deck.load(first), deck.load(second)]);
+      if (cancelled) return;
+      // Render the destination first. Each canvas then shows its own angle
+      // while the transition shaders compile.
+      function views(print: Finish, index: number) {
+        const left = active[0].pose.current;
+        if (oneCard) return [snapshot(print, index, left)];
+        const right = active[1].pose.current;
+        if (index === current) {
+          const destination = snapshot(print, index, right);
+          return [snapshot(print, index, left), destination];
+        }
+        return [snapshot(print, index, left), snapshot(print, index, right)];
       }
-      active = result;
-      overlay.current?.replaceChildren(result.canvas);
-      setPlayer(result);
+      const firstViews = views(a, first);
+      const secondViews = views(b, second);
+      await Promise.all(
+        active.map(async (_, slot) => {
+          const player = await createReveal(
+            [firstViews[slot], secondViews[slot]],
+            gold,
+          );
+          if (cancelled) player.dispose();
+          else players[slot] = player;
+        }),
+      );
+      if (cancelled) return;
+      // One clock keeps the two editions moving in opposite directions.
+      function draw(t: number) {
+        players[0].draw(t);
+        players[1]?.draw(1 - t);
+      }
+      players.forEach((player, i) =>
+        (tilt ? active[i].overlay : overlay).current?.replaceChildren(
+          player.canvas,
+        ),
+      );
+      setPlayer({ draw });
     }
     start().catch((error) => {
       if (!cancelled) {
@@ -201,11 +296,24 @@ function Transition({
     });
     return () => {
       cancelled = true;
-      active?.canvas.remove();
-      active?.dispose();
+      players.forEach((player) => {
+        player.canvas.remove();
+        player.dispose();
+      });
     };
-  }, [current, deck, mode, lightsRef, prints, reverse, gold]);
-
+  }, [
+    current,
+    deck,
+    mode,
+    lightsRef,
+    prints,
+    reverse,
+    gold,
+    preview,
+    tilt,
+    oneCard,
+    slots,
+  ]);
   useLayoutEffect(() => {
     if (!player) return;
     const from = position();
@@ -222,17 +330,22 @@ function Transition({
     );
   }, [player, reverse, pausedAt]);
 
-  return <span className="edition-reveal" aria-hidden="true" ref={overlay} />;
+  return tilt ? null : (
+    <span className="edition-reveal" aria-hidden="true" ref={overlay} />
+  );
 }
 
 type CardProps = Pick<
   CollectionProps,
-  "mode" | "single" | "inspect" | "lightsRef" | "saveSlot" | "playing"
+  "tilt" | "mode" | "single" | "inspect" | "lightsRef" | "saveSlot" | "playing"
 > & {
   card: Card;
+  reveal: () => void;
   index: number;
   visible: boolean;
-  deck: Deck;
+  finish?: Finish | null;
+  pose: React.RefObject<Pose>;
+  overlay: React.RefObject<HTMLSpanElement | null>;
 };
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
@@ -242,7 +355,11 @@ function CardView({
   index,
   visible,
   playing,
-  deck,
+  finish,
+  tilt,
+  pose,
+  reveal,
+  overlay,
   saveSlot,
   lightsRef,
   mode,
@@ -251,55 +368,49 @@ function CardView({
 }: CardProps) {
   const title = cardTitle(card);
   const holder = useRef<HTMLSpanElement>(null);
-  const [loaded, setLoaded] = useState<{ deck: Deck; finish?: Finish }>();
-  const finish = loaded?.deck === deck ? loaded.finish : undefined;
-  const failed = loaded?.deck === deck && !loaded.finish;
   const frame = useRef(0);
-
-  useEffect(() => {
-    // Prepare the destination while the source remains visible.
-    if ((!visible && !playing) || finish) return;
-    let active = true;
-    deck.load(index).then(
-      (result) => {
-        if (active) setLoaded({ deck, finish: result });
-      },
-      () => {
-        if (active) setLoaded({ deck });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [deck, index, visible, playing, finish]);
+  const hovering = useRef(false);
 
   useLayoutEffect(() => {
     if (!visible || !finish) return;
     holder.current?.replaceChildren(finish.canvas);
     return () => finish.canvas.remove();
-  }, [visible, finish]);
+  }, [visible, finish, tilt]);
 
   useLayoutEffect(() => {
-    if (!visible || !finish) return;
-    finish.draw(cardLight(card, index, mode, lightsRef.current));
+    if (!visible || !finish || tilt) return;
+    finish.draw(
+      "art" in card || (hovering.current && !playing)
+        ? cardLight(card, index, mode, lightsRef.current)
+        : { ...lightsRef.current[index], mode: 2 },
+    );
     return () => {
       cancelAnimationFrame(frame.current);
       frame.current = 0;
     };
-  }, [visible, finish, lightsRef, index, mode, card]);
+  }, [visible, finish, lightsRef, index, mode, tilt, playing, card]);
 
   function illuminate(e: React.PointerEvent) {
-    if (!finish || mode === 2) return;
+    if (playing || ("art" in card && mode === 2)) return;
+    hovering.current = true;
     const box = e.currentTarget.getBoundingClientRect();
     lightsRef.current[index] = {
       x: clamp((e.clientX - box.left) / box.width),
       y: clamp((e.clientY - box.top) / box.height),
     };
-    if (frame.current) return;
+    if (!finish || mode === 2 || frame.current) return;
     frame.current = requestAnimationFrame(() => {
       frame.current = 0;
       finish.draw(cardLight(card, index, mode, lightsRef.current));
     });
+  }
+
+  function dim() {
+    if ("art" in card) return;
+    hovering.current = false;
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
+    finish?.draw({ ...lightsRef.current[index], mode: 2 });
   }
 
   const save = (
@@ -307,34 +418,64 @@ function CardView({
       aria-label={"Save " + title + " PNG"}
       title="Save PNG"
       disabled={!finish || playing}
-      onClick={() =>
-        finish &&
+      onClick={() => {
+        if (!finish) return;
         download(
           finish,
-          cardLight(card, index, mode, lightsRef.current),
+          tilt
+            ? {
+                pose: pose.current,
+                mode: cardLight(card, index, mode, lightsRef.current).mode,
+              }
+            : cardLight(card, index, mode, lightsRef.current),
           "art" in card ? card.id : title.toLowerCase().replace(" ", "-"),
-        )
-      }
+        );
+        if (!tilt) dim();
+      }}
     >
       <Download /> {!saveSlot && "Save"}
     </button>
   );
 
+  const face = (
+    <span
+      className="face"
+      onPointerEnter={tilt || "art" in card ? undefined : illuminate}
+      onPointerDown={tilt ? undefined : illuminate}
+      onPointerMove={tilt ? undefined : illuminate}
+      onPointerLeave={tilt ? undefined : dim}
+      onPointerCancel={tilt ? undefined : dim}
+      ref={holder}
+      role="img"
+      aria-label={!("art" in card) ? title + " · " + card.series : title}
+      style={
+        visible && !("art" in card)
+          ? { backgroundImage: `url(./${card.id}.webp)` }
+          : undefined
+      }
+    />
+  );
+  const transition = playing && (
+    <span className="edition-reveal" aria-hidden="true" ref={overlay} />
+  );
+
   return (
     <article className={visible ? card.id : "hidden " + card.id}>
-      <span
-        className="face"
-        onPointerDown={illuminate}
-        onPointerMove={illuminate}
-        ref={holder}
-        role="img"
-        aria-label={!("art" in card) ? title + " · " + card.series : title}
-        style={
-          visible && !("art" in card)
-            ? { backgroundImage: `url(./${card.id}.webp)` }
-            : undefined
-        }
-      />
+      {tilt && !("art" in card) ? (
+        <TiltCard
+          label={`Switch to ${cardTitle(cards[otherEdition(index)])}`}
+          playing={playing}
+          reveal={reveal}
+          finish={finish ?? undefined}
+          mode={card.rarity === "SSR" && mode === ETCH ? 0 : mode}
+          pose={pose}
+        >
+          {face}
+          {transition}
+        </TiltCard>
+      ) : (
+        face
+      )}
       {saveSlot ? (
         visible && createPortal(save, saveSlot)
       ) : (
@@ -355,7 +496,9 @@ function CardView({
           {save}
         </div>
       )}
-      {failed && <p role="alert">Card finish unavailable. Reload to retry.</p>}
+      {finish === null && (
+        <p role="alert">Card finish unavailable. Reload to retry.</p>
+      )}
     </article>
   );
 }

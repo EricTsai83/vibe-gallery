@@ -41,14 +41,12 @@ function App() {
   const [current, setCurrent] = useState(
     start >= 0 ? start : Math.max(0, initialScene),
   );
-  const [layout, setLayout] = useState<"pair" | "inspect" | "reveal">(
-    start >= 0 ? "inspect" : "pair",
-  );
-  const single = layout !== "pair";
+  const [single, setInspecting] = useState(start >= 0);
+  const [tilt, setTilt] = useState(params.get("mode") === "3d");
+  const [playing, setPlaying] = useState(false);
   const [compact, setCompact] = useState(narrow.matches);
   const oneCard = single || compact;
   const character = cards[current].name;
-  const playing = layout === "reveal";
   const hasUR = playing || !oneCard || cards[current].rarity === "UR";
   const activeFinish = !hasUR && finish === ETCH ? 0 : finish;
   const [view, setView] = useState<View>(
@@ -80,24 +78,31 @@ function App() {
     setSetup((old) => ({ ...old, ...patch }));
   }
 
+  function backToCollection() {
+    setPlaying(false);
+    setInspecting(false);
+  }
+
   function cycleEdition() {
     setCurrent(otherEdition);
-    setLayout("inspect");
+    setPlaying(false);
+    if (oneCard) setInspecting(true);
   }
 
   function revealEdition() {
-    // A pair always plays forward, regardless of the last inspected print.
+    if (playing) return;
+    // Flat Reveal opens one print. In a 3D pair both slots change in place.
     const from =
-      !oneCard && cards[current].rarity === "UR"
+      !tilt && !oneCard && cards[current].rarity === "UR"
         ? otherEdition(current)
         : current;
+    if (!tilt || oneCard) setInspecting(true);
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setCurrent(otherEdition(from));
-      setLayout("inspect");
       return;
     }
     setCurrent(from);
-    setLayout("reveal");
+    setPlaying(true);
   }
 
   const link = single ? "card" : "scene";
@@ -106,14 +111,17 @@ function App() {
     const url = new URL(location.href);
     for (const key of ["lab", "studio", "reveal", "card", "scene"])
       url.searchParams.delete(key);
+    if (tilt && !inStudioOrReveal) url.searchParams.set("mode", "3d");
+    else if (url.searchParams.get("mode") === "3d")
+      url.searchParams.delete("mode");
     if (inStudioOrReveal) url.searchParams.set(view, "");
     else url.searchParams.set(link, slug);
     if (url.href !== location.href)
       history.replaceState(history.state, "", url);
-  }, [link, slug, view, inStudioOrReveal]);
+  }, [link, slug, view, inStudioOrReveal, tilt]);
 
   function selectCharacter(name: (typeof cards)[number]["name"]) {
-    if (layout === "reveal") setLayout("inspect");
+    setPlaying(false);
     setCurrent((index) =>
       cards[index].name === name
         ? index
@@ -126,7 +134,7 @@ function App() {
     if (e.key === "Escape") {
       if (view === "reveal" && setup.result) setView("studio");
       else if (inStudioOrReveal) setView("demo");
-      else setLayout("pair");
+      else backToCollection();
     }
     if (inStudioOrReveal || e.target instanceof HTMLInputElement) return;
     if (
@@ -214,12 +222,14 @@ function App() {
         )}
         <div className="actions flex items-center">
           <a
-            href={editing ? `?${link}=${slug}` : "?studio"}
+            href={
+              editing ? `?${tilt ? "mode=3d&" : ""}${link}=${slug}` : "?studio"
+            }
             className="view-link"
             onClick={(e) => {
               if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
               e.preventDefault();
-              if (layout === "reveal") setLayout("inspect");
+              setPlaying(false);
               setView(editing ? "demo" : "studio");
             }}
           >
@@ -229,10 +239,7 @@ function App() {
           {compact ? (
             <span className="mobile-save" ref={setSaveSlot} />
           ) : single && !inStudioOrReveal ? (
-            <button
-              aria-label="Back to collection"
-              onClick={() => setLayout("pair")}
-            >
+            <button aria-label="Back to collection" onClick={backToCollection}>
               <X />
             </button>
           ) : (
@@ -275,6 +282,8 @@ function App() {
         <>
           <Collection
             current={current}
+            tilt={tilt}
+            reveal={revealEdition}
             playing={playing}
             single={single}
             oneCard={oneCard}
@@ -284,10 +293,13 @@ function App() {
             saveSlot={compact ? saveSlot : null}
             inspect={(index) => {
               setCurrent(index);
-              setLayout(single ? "pair" : "inspect");
+              if (single) backToCollection();
+              else setInspecting(true);
             }}
           />
           <Effects
+            tilt={tilt}
+            setTilt={setTilt}
             playing={playing}
             finish={activeFinish}
             etch={hasUR}
