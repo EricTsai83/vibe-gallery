@@ -56,8 +56,9 @@ const photos = [
   },
 ] as const;
 
-function photoUrl(index: number) {
-  return "./Mae-Lee-Air-Kiss-0" + (index + 1) + ".webp";
+function photoUrl(index: number, card = false) {
+  // Cards use a lighter copy. The viewer and Save photo use the original.
+  return "./Mae-Lee-Air-Kiss-0" + (index + 1) + (card ? "-card" : "") + ".webp";
 }
 
 function move(by: number, index: number) {
@@ -86,15 +87,23 @@ export default function App() {
   return (
     <main>
       <section className="hero" id="Top">
-        <img
-          className="cover"
-          src="./hero.webp"
-          fetchPriority="high"
-          alt={t(
-            "A windblown portrait with silver hoops against the blue sky.",
-            "푸른 하늘 아래 바람을 맞는 실버 링 귀걸이의 모델.",
-          )}
-        />
+        <picture>
+          {/* Tall screens only show this slice of the photo. It keeps the
+              74% object position, so the framing matches the full image. */}
+          <source
+            media="(max-aspect-ratio: 3/4)"
+            srcSet="./hero-portrait.webp"
+          />
+          <img
+            className="cover"
+            src="./hero.webp"
+            fetchPriority="high"
+            alt={t(
+              "A windblown portrait with silver hoops against the blue sky.",
+              "푸른 하늘 아래 바람을 맞는 실버 링 귀걸이의 모델.",
+            )}
+          />
+        </picture>
         <header className="topbar">
           <a className="logo" href="#Top" aria-label="Mae Lee">
             <Monogram />
@@ -163,7 +172,11 @@ export default function App() {
                   onClick={() => select(i)}
                 >
                   <span className="print">
-                    <img src={photoUrl(i)} alt={t(photo.alt, photo.ko)} />
+                    <img
+                      src={photoUrl(i, true)}
+                      loading="lazy"
+                      alt={t(photo.alt, photo.ko)}
+                    />
                   </span>
                   <span className="caption">
                     <span className="label">0{i + 1}</span>
@@ -192,6 +205,8 @@ export default function App() {
           <img
             loading="lazy"
             src="./profile.webp"
+            srcSet="./profile-560.webp 560w, ./profile-1000.webp 1000w, ./profile.webp 1254w"
+            sizes="(max-width: 700px) 65vw, 34vw"
             alt={t(
               "Mae Lee smiles and makes a finger heart beside her cheek backstage.",
               "대기실에서 환하게 웃으며 볼 옆에 손가락 하트를 만드는 메이 리.",
