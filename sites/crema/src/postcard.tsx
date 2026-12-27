@@ -34,6 +34,9 @@ export default function Postcard({ scene, select, openMenu }: Props) {
                 key={item.name}
                 className="street"
                 src={item.image}
+                srcSet={`${item.image.replace(".webp", "-1280.webp")} 1280w, ${item.image} 1672w`}
+                // Portrait screens crop the scene to a band about 1.7 times as wide.
+                sizes="(max-aspect-ratio: 1/1) 171vw, 100vw"
                 alt={item.alt}
                 fetchPriority={item === scenes[0] ? "high" : "auto"}
                 aria-hidden={item !== scene}

@@ -3,7 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="preload" as="image" href="./morning.webp" fetchpriority="high" />
+    <!-- Match the srcset and sizes of the scene in postcard.tsx. -->
+    <link
+      rel="preload"
+      as="image"
+      imagesrcset="./morning-1280.webp 1280w, ./morning.webp 1672w"
+      imagesizes="(max-aspect-ratio: 1/1) 171vw, 100vw"
+      fetchpriority="high"
+    />
     <title>Trattoria Tavola — Trastevere, Rome</title>
   </head>
   <body>
