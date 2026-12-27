@@ -150,7 +150,7 @@ function SiteImage({ site }: { site: Site }) {
       unoptimized
       width={768}
       height={512}
-      className="h-auto w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.035]"
+      className="h-auto w-full object-cover"
     />
   ) : (
     <span className="grid h-full place-content-center justify-items-center gap-2.5 bg-muted text-lg font-semibold wrap-anywhere text-primary">
@@ -391,12 +391,12 @@ function SiteCard({
   return (
     <article className={list ? "entry-row" : "entry-card"}>
       {site.href ? (
-        <Link className="entry-link group" href={site.href} prefetch={false}>
+        <Link className="entry-link" href={site.href} prefetch={false}>
           {content}
         </Link>
       ) : (
         <DialogTrigger
-          className="entry-link group"
+          className="entry-link"
           onClick={onDetails}
           aria-label={`Preview ${site.name} sample`}
         >

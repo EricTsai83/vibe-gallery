@@ -224,7 +224,7 @@ test("switch between the story, particle waves and sculpture and back", async ({
   await expect(page.locator("#moon")).toHaveAttribute("data-world", "fantasy");
   const nav = page.getByRole("navigation", { name: "Gallery navigation" });
   await nav.getByLabel("Open gallery menu").click();
-  await expect(nav.getByLabel("Next site: badass")).toBeVisible();
+  await expect(nav.getByLabel("Next site: Badass")).toBeVisible();
   await nav.getByRole("link", { name: "Phase Shift", exact: true }).click();
   await expect(nav.getByLabel("Open gallery menu")).toBeVisible();
   const waves = page.frameLocator("iframe[title='Phase Shift']");
@@ -314,7 +314,7 @@ test("the home grid features three picks once and lists the rest alphabetically"
 }) => {
   const featured = page.getByRole("region", { name: "Featured" });
   const titles = page.locator(".site-title");
-  const picks = ["Between Worlds", "badass", "Mae Lee"];
+  const picks = ["Between Worlds", "Badass", "Mae Lee"];
   const more = [
     "Forma",
     "Kado",
@@ -352,6 +352,29 @@ test("the home grid features three picks once and lists the rest alphabetically"
   await expect(cards.nth(1)).toContainText(
     "Follow a trail of light from a moonlit lake to a forest.",
   );
+});
+
+test("hover keeps the thumbnail and arrow in place in both layouts", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "Requires a hovering pointer");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.evaluate(() => document.fonts.ready);
+  const link = page.getByRole("article").first().getByRole("link");
+  const cover = link.locator("img");
+  const arrow = link.locator(".site-title svg");
+  for (const layout of ["Grid view", "List view"]) {
+    await page.getByRole("button", { name: layout }).click();
+    const coverBefore = await cover.boundingBox();
+    const arrowBefore = await arrow.boundingBox();
+    await cover.hover();
+    await link.evaluate((el) =>
+      Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
+    );
+    expect(await cover.boundingBox()).toEqual(coverBefore);
+    expect(await arrow.boundingBox()).toEqual(arrowBefore);
+  }
 });
 
 test("gallery displays English and accepts Chinese search terms", async ({
@@ -406,14 +429,14 @@ test("site details follow the filtered collection and reopen at the selected wor
   await dialog.getByRole("button", { name: "Next work" }).click();
   await expect(dialog).toHaveAccessibleName("Phase Shift");
   await page.keyboard.press("ArrowRight");
-  await expect(dialog).toHaveAccessibleName("badass");
+  await expect(dialog).toHaveAccessibleName("Badass");
   await page.keyboard.press("ArrowRight");
   await expect(dialog).toHaveAccessibleName("Forma");
   await expect(
     dialog.getByRole("link", { name: "Visit site" }),
   ).toHaveAttribute("href", "/sites/forma/");
   await page.keyboard.press("ArrowLeft");
-  await expect(dialog).toHaveAccessibleName("badass");
+  await expect(dialog).toHaveAccessibleName("Badass");
   await expect(dialog.getByRole("link")).toHaveAttribute(
     "href",
     "/sites/prism/",
@@ -601,7 +624,7 @@ test("try a work from site details, save it and undo removal in Saved", async ({
     "Click or tap the water, street or trail as the story plays.",
   );
   await dialog.getByLabel("Next work").click();
-  await expect(dialog).toHaveAccessibleName("badass");
+  await expect(dialog).toHaveAccessibleName("Badass");
   await dialog.getByLabel("Next work").click();
   await expect(dialog).toHaveAccessibleName("Mae Lee");
   await dialog.getByLabel("Next work").click();
@@ -722,7 +745,7 @@ test("start a comparison from site details", async ({ page }) => {
 test("games and creative tools have dedicated categories", async ({ page }) => {
   for (const [category, name] of [
     ["Games", "Little Planet"],
-    ["Tools", "badass"],
+    ["Tools", "Badass"],
   ]) {
     await page.getByRole("combobox", { name: "Category" }).click();
     await page.getByRole("option", { name: new RegExp(category) }).click();
