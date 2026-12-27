@@ -18,3 +18,4 @@ apps/gallery/public/in-motion/
 apps/gallery/.staged-files.json
 apps/gallery/.stage-*/
 /sites/prism/public/thumbs/
+apps/gallery/public/previews/

@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node stage-works.mjs && next dev",
-    "build": "node stage-works.mjs && next build && node standalone.mjs",
+    "dev": "node stage-works.mjs && node previews.mjs && next dev",
+    "build": "node stage-works.mjs && node previews.mjs && next build && node standalone.mjs",
     "preview": "serve out --no-clipboard --config ../serve.json",
     "typecheck": "next typegen && tsc --noEmit",
     "clean": "node ../../scripts/clean-outputs.mjs"
@@ -15,6 +15,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "sharp": "0.35.6",
     "serve": "^14.2.4",
     "tailwindcss": "4.3.3"
   },

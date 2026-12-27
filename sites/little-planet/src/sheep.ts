@@ -22,7 +22,10 @@ export function sheep(
 ) {
   const wool = new Image();
   wool.onload = loaded;
-  wool.src = "./flock.webp";
+  // The island artwork comes first. The sprite holds the neck and head
+  // textures side by side and appears once it loads.
+  wool.fetchPriority = "low";
+  wool.src = "./sheep-heads.webp";
   const pair = [0.76, 0].map((lift, i) => ({
     lift,
     tilt: lift,
@@ -44,7 +47,7 @@ export function sheep(
   function part(clip: Path2D, column = 0) {
     c.save();
     c.clip(clip);
-    c.drawImage(wool, column * 256, 256, 256, 256, 0, 0, 256, 256);
+    c.drawImage(wool, column * 256, 0, 256, 256, 0, 0, 256, 256);
     c.restore();
   }
 

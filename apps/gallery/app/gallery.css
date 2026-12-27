@@ -175,11 +175,12 @@
   right: var(--right);
   width: calc(var(--toggle) + 2px);
   height: calc(var(--toggle) + 2px);
-  background: url("/gallery/crane-paper.svg"), var(--mat);
+  background: var(--mat);
   border-color: var(--fillet);
   box-shadow: 0 2px 5px #2417061f, 0 6px 18px #24170618;
 }
 .site-switcher[data-open="true"] {
+  background-image: url("/gallery/crane-paper.svg");
   width: var(--menu-width);
   height: var(--menu-height);
   box-shadow: 0 8px 32px #16130826, 0 2px 6px #16130812;
@@ -1205,7 +1206,11 @@
   .ink-gallery {
     --edge: 4vw;
   }
+  .dark .scroll-header {
+    --crane: url("/previews/golden-crane-night.webp");
+  }
   .scroll-header {
+    --crane: url("/previews/golden-crane-day.webp");
     height: clamp(84px, 20vw, 144px);
   }
   .scroll-header::before {
@@ -1217,6 +1222,7 @@
     --cloud-fade: 77%, transparent 85%;
   }
   .dark .scroll-header::after {
+    background-image: url("/previews/crane-pine.webp");
     top: 36%;
     width: clamp(16vw, 32vw - 60px, 21vw);
   }

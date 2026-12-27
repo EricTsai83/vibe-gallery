@@ -1,6 +1,7 @@
 @group(0) @binding(0) var first: texture_2d<f32>;
 @group(0) @binding(1) var second: texture_2d<f32>;
 @group(0) @binding(2) var<uniform> phase: vec2f;
+@group(0) @binding(3) var linear: sampler;
 
 fn hash(p: vec2f) -> f32 {
   var q = fract(p.xyx * vec3f(.1031,.1030,.0973));
@@ -9,8 +10,8 @@ fn hash(p: vec2f) -> f32 {
 }
 
 @fragment fn fs_main(@location(0) uv:vec2f, @builtin(position) pos:vec4f) -> @location(0) vec4f {
-  let a = textureLoad(first,vec2i(pos.xy),0).rgb;
-  let b = textureLoad(second,vec2i(pos.xy),0).rgb;
+  let a = textureSampleLevel(first,linear,uv,0.).rgb;
+  let b = textureSampleLevel(second,linear,uv,0.).rgb;
   let t = phase.x;
   if (t <= 0.) { return vec4f(a,1.); }
   if (t >= 1.) { return vec4f(b,1.); }

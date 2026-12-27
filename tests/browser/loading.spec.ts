@@ -34,6 +34,17 @@ test("the dashboard only loads works when opened", async ({ page }) => {
     page.getByRole("link", { name: /Between Worlds/ }),
   ).toBeVisible();
   await expect(page.locator("iframe")).toHaveCount(0);
+  const lead = page.locator(".featured-grid img").first();
+  await expect(lead).toHaveAttribute("loading", "eager");
+  await expect(lead).toHaveAttribute("fetchpriority", "high");
+  await expect(lead).toHaveJSProperty("complete", true);
+  expect(
+    await lead.evaluate((img: HTMLImageElement) => img.naturalWidth),
+  ).toBeGreaterThan(0);
+  expect(requested).toContainEqual(
+    expect.stringMatching(/^\/previews\/\d+\/gallery\/in-motion\.webp$/),
+  );
+  expect(requested).not.toContain("/gallery/in-motion.webp");
   const resources = () =>
     requested.filter((path) => /^\/(sites|works|in-motion)\//.test(path));
   expect(resources()).toEqual([]);

@@ -1,11 +1,19 @@
-import { effect, frame, type Gpu } from "vgpu";
+import { effect, frame, sampler, type Gpu } from "vgpu";
 import { cardSurface, openGpu, updateTexture, upload } from "./gpu";
 import { canvasEngraving, engraving } from "./engraving";
 import { canvasContour, contourTexture, contourLight } from "./contour";
 import foil from "./foil.wgsl";
 import { reflection, type Pose } from "./reflection";
 import { tiltedFoil } from "./tilted-foil";
-import { type Card, type Print, height, width, plate, sheet } from "./print";
+import {
+  type Card,
+  type Print,
+  height,
+  width,
+  halfPrint,
+  plate,
+  sheet,
+} from "./print";
 
 export const MATTE = 2;
 export const ETCH = 3;
@@ -16,7 +24,11 @@ export function usesContour(card: Card | undefined, mode: number) {
 
 export type FlatLight = { mode: number; x: number; y: number; strength?: number };
 type Light = FlatLight | { mode: number; pose: Pose };
-export type Finish = { canvas: HTMLCanvasElement; draw(light: Light): void };
+export type Finish = {
+  canvas: HTMLCanvasElement;
+  draw(light: Light): void;
+  reduced?: () => Finish;
+};
 
 async function hologram(
   gpu: Gpu,
@@ -33,6 +45,7 @@ async function hologram(
   const stamp = effect(gpu, foil, {
     set: {
       printLayer,
+      linear: sampler(gpu, { minFilter: "linear", magFilter: "linear" }),
       ornament: printLayer,
       contourLight: [0, 0, 0, 0],
       metalInk,
@@ -44,16 +57,26 @@ async function hologram(
   const vortex = card?.id === "frieza-gold";
   let ink: ReturnType<typeof upload> | undefined;
   let normals: ReturnType<typeof upload> | undefined;
+  let small: Finish | undefined;
   await stamp.compile(output);
   return {
     canvas,
+    reduced(): Finish {
+      if (small) return small;
+      const preview = cardSurface(gpu, 0.5);
+      small = {
+        canvas: preview.canvas,
+        draw: (light) => this.draw(light, preview.output),
+      };
+      return small;
+    },
     refresh(print: Print, side: number) {
       index = side;
       updateTexture(gpu, printLayer, print.image);
       if (print.silver) updateTexture(gpu, metalInk, print.silver);
       stamp.set({ iridescent: print.silver ? 1 : 0 });
     },
-    draw(input: Light) {
+    draw(input: Light, target = output) {
       const { mode } = input;
       const lighting = "pose" in input ? reflection(input.pose) : input;
       if (usesContour(card, mode)) {
@@ -77,7 +100,7 @@ async function hologram(
           foilStrength: lighting.strength ?? 1,
         });
       }
-      frame(gpu, (f) => f.pass(output, stamp));
+      frame(gpu, (f) => f.pass(target, stamp));
     },
   };
 }
@@ -99,12 +122,12 @@ function rainbowSilver(image: HTMLCanvasElement, silver: HTMLCanvasElement) {
   layer.globalCompositeOperation = "source-atop";
   layer.fillStyle = spectrum;
   return (ctx: CanvasRenderingContext2D, x: number, y: number) => {
-    layer.drawImage(image, 0, 0);
+    layer.drawImage(image, 0, 0, width, height);
     layer.save();
     layer.translate(x, y);
     layer.fillRect(-x, -y, width, height);
     layer.restore();
-    ctx.drawImage(silver, 0, 0);
+    ctx.drawImage(silver, 0, 0, width, height);
   };
 }
 
@@ -113,12 +136,12 @@ function canvasFinish(
   index: number,
   card?: Card,
   ctx = sheet(),
+  relief?: () => ReturnType<typeof canvasContour>,
 ): Finish {
   const rainbow = silver && rainbowSilver(image, silver);
   let tilt: ReturnType<typeof tiltedFoil> | undefined;
   const canvas = ctx.canvas;
   canvas.dataset.engine = "canvas";
-  let normals: ReturnType<typeof canvasContour> | undefined;
   let engrave: ReturnType<typeof canvasEngraving> | undefined;
   const colors = [
     "#ff3587",
@@ -132,11 +155,9 @@ function canvasFinish(
     canvas,
     draw(input) {
       const { mode } = input;
-      ctx.drawImage(image, 0, 0);
+      ctx.drawImage(image, 0, 0, width, height);
       if (mode === MATTE) return;
-      const contour = usesContour(card, mode)
-        ? (normals ??= canvasContour(image, card?.id === "frieza-gold"))
-        : undefined;
+      const contour = usesContour(card, mode) ? relief?.() : undefined;
       if ("pose" in input) {
         if (!trim || !card) return;
         tilt ??= tiltedFoil(card, image, trim);
@@ -194,7 +215,7 @@ function canvasFinish(
       // Fade the entire finish, including the silver ink and engraving.
       if (input.strength !== undefined && input.strength < 1) {
         ctx.globalAlpha = 1 - input.strength;
-        ctx.drawImage(image, 0, 0);
+        ctx.drawImage(image, 0, 0, width, height);
         ctx.globalAlpha = 1;
       }
     },
@@ -232,6 +253,35 @@ export function liveFinish() {
   };
 }
 
+// Keep the original plate for zoom and export. Only pay for the smaller
+// artwork and foil mask if the live card actually misses frames.
+function deckCanvas(print: Print, index: number, card: Card): Finish {
+  // The relief uses print coordinates at both resolutions. Build it once.
+  let normals: ReturnType<typeof canvasContour> | undefined;
+  const relief = () =>
+    (normals ??= canvasContour(print.image, card.id === "frieza-gold"));
+  const original = canvasFinish(print, index, card, sheet(), relief);
+  let small: Finish | undefined;
+  original.reduced = () => {
+    if (small) return small;
+    const metal = print.trim ?? print.silver;
+    const trim = metal && halfPrint(metal);
+    small = canvasFinish(
+      {
+        image: halfPrint(print.image),
+        trim: trim ?? undefined,
+        silver: print.silver ? trim : null,
+      },
+      index,
+      card,
+      sheet(0.5),
+      relief,
+    );
+    return small;
+  };
+  return original;
+}
+
 // Cache each requested print, including in-flight work, until leaving the collection.
 export function createDeck(cards: readonly Card[]) {
   const cache = new Map<number, Promise<Finish>>();
@@ -252,7 +302,7 @@ export function createDeck(cards: readonly Card[]) {
         console.info("Using the canvas foil finish", error);
       }
     }
-    return canvasFinish(print, index, cards[index]);
+    return deckCanvas(print, index, cards[index]);
   }
 
   return {
