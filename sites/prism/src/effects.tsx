@@ -24,62 +24,73 @@ export function EffectSwitch({
   );
 }
 
-export function Effects({
-  finish,
-  playing,
-  hasUR,
-  enabled,
-  toggle,
-  change,
-  reveal,
-  locked = playing,
-}: {
+type Controls = {
   finish: number;
-  playing: boolean;
-  hasUR: boolean;
   enabled: boolean;
   toggle: () => void;
   change: (mode: number) => void;
-  reveal: () => void;
+  etch: boolean;
   locked?: boolean;
+};
+
+export function FinishControls({
+  finish,
+  enabled,
+  toggle,
+  change,
+  etch,
+  locked,
+}: Controls) {
+  return (
+    <div
+      role="group"
+      aria-label="Card finish"
+      inert={locked}
+      className="modes flex items-center"
+    >
+      <EffectSwitch name="Foil" enabled={enabled} toggle={toggle} />
+      {["Prism", "Shatter"].map((name, i) => (
+        <button
+          key={name}
+          className="finish"
+          aria-pressed={enabled && finish === i}
+          onClick={() => change(i)}
+        >
+          <span className={name.toLowerCase()} />
+          {name}
+        </button>
+      ))}
+      {etch && (
+        <button
+          className="finish"
+          aria-pressed={enabled && finish === ETCH}
+          onClick={() => change(ETCH)}
+        >
+          <span className="etch" /> Etch
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function Effects({
+  playing,
+  reveal,
+  locked = playing,
+  ...controls
+}: Controls & {
+  playing: boolean;
+  reveal: () => void;
 }) {
   return (
     <footer className="flex items-center justify-center">
       <p className="hint flex items-center">
         <MousePointer2 />
-        {enabled
+        {controls.enabled
           ? "Move across a card to shift the light"
           : "Matte finish · Foil off"}
       </p>
-      <div
-        role="group"
-        aria-label="Card finish"
-        inert={locked}
-        className="modes flex items-center"
-      >
-        <EffectSwitch name="Foil" enabled={enabled} toggle={toggle} />
-        {["Prism", "Shatter"].map((name, i) => (
-          <button
-            key={name}
-            className="finish"
-            aria-pressed={enabled && finish === i}
-            onClick={() => change(i)}
-          >
-            <span className={name.toLowerCase()} />
-            {name}
-          </button>
-        ))}
-        {hasUR && (
-          <button
-            className="finish"
-            aria-pressed={enabled && finish === ETCH}
-            onClick={() => change(ETCH)}
-            title="UR only"
-          >
-            <span className="etch" /> Etch
-          </button>
-        )}
-      </div>
+      <FinishControls {...controls} locked={locked} />
       <button
         className="try-reveal"
         onClick={reveal}

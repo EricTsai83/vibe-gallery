@@ -59,19 +59,22 @@ function App() {
         : "demo",
   );
   const editing = view === "studio";
-  const showPair = view !== "demo";
+  const inStudioOrReveal = view !== "demo";
   const [setup, setSetup] = useState<Setup>({
     gold: true,
-    files: [null, null],
-    name: "",
-    foil: true,
-    finish: 0,
     animate: true,
+    foil: false,
+    finish: 0,
   });
-  const gold = showPair ? setup.gold : character === "Frieza";
+  const gold = inStudioOrReveal ? setup.gold : character === "Frieza";
   const [saveSlot, setSaveSlot] = useState<HTMLSpanElement | null>(null);
   const [full, setFull] = useState(false);
   const lightsRef = useRef(initialLights.slice());
+
+  const studioLights = useRef([
+    { x: 0.25, y: 0.52 },
+    { x: 0.72, y: 0.65 },
+  ]);
 
   function updateSetup(patch: Partial<Setup>) {
     setSetup((old) => ({ ...old, ...patch }));
@@ -103,11 +106,11 @@ function App() {
     const url = new URL(location.href);
     for (const key of ["lab", "studio", "reveal", "card", "scene"])
       url.searchParams.delete(key);
-    if (showPair) url.searchParams.set(view, "");
+    if (inStudioOrReveal) url.searchParams.set(view, "");
     else url.searchParams.set(link, slug);
     if (url.href !== location.href)
       history.replaceState(history.state, "", url);
-  }, [link, slug, view, showPair]);
+  }, [link, slug, view, inStudioOrReveal]);
 
   function selectCharacter(name: (typeof cards)[number]["name"]) {
     if (layout === "reveal") setLayout("inspect");
@@ -119,11 +122,13 @@ function App() {
   }
 
   const keys = useEffectEvent((e: KeyboardEvent) => {
+    if (e.isComposing) return;
     if (e.key === "Escape") {
-      if (showPair) setView("demo");
+      if (view === "reveal" && setup.result) setView("studio");
+      else if (inStudioOrReveal) setView("demo");
       else setLayout("pair");
     }
-    if (showPair || e.target instanceof HTMLInputElement) return;
+    if (inStudioOrReveal || e.target instanceof HTMLInputElement) return;
     if (
       e.altKey ||
       e.ctrlKey ||
@@ -174,7 +179,11 @@ function App() {
     <main
       className={
         (window.top !== window.self ? "embedded " : "") +
-        (showPair ? "transition-view" : "demo")
+        (editing
+          ? "editor-view"
+          : inStudioOrReveal
+            ? "transition-view"
+            : "demo")
       }
       data-tone={gold ? "gold" : "rose"}
     >
@@ -182,10 +191,10 @@ function App() {
         <h1 className="flex items-center">
           <img src="./badass.svg" alt="Badass" width="136" height="31" />
           <span className="view-name" aria-hidden="true">
-            {editing ? "Studio" : "Demo"}
+            {view === "reveal" ? "Preview" : editing ? "Studio" : "Demo"}
           </span>
         </h1>
-        {!showPair && (
+        {!inStudioOrReveal && (
           <div className="characters" role="group" aria-label="Character">
             {characters.map(({ name, portrait }) => (
               <button
@@ -219,7 +228,7 @@ function App() {
           </a>
           {compact ? (
             <span className="mobile-save" ref={setSaveSlot} />
-          ) : single && !showPair ? (
+          ) : single && !inStudioOrReveal ? (
             <button
               aria-label="Back to collection"
               onClick={() => setLayout("pair")}
@@ -243,7 +252,7 @@ function App() {
           )}
         </div>
       </header>
-      {showPair ? (
+      {inStudioOrReveal ? (
         <Suspense
           fallback={
             <p className="loading" role="status">
@@ -253,13 +262,13 @@ function App() {
         >
           <Studio
             key={view}
-            compact={compact}
-            saveSlot={compact ? saveSlot : null}
             setup={setup}
             update={updateSetup}
             editing={editing}
+            saveSlot={compact ? saveSlot : null}
             preview={() => setView("reveal")}
-            close={() => setView("demo")}
+            compact={compact}
+            lightsRef={studioLights}
           />
         </Suspense>
       ) : (
@@ -281,7 +290,7 @@ function App() {
           <Effects
             playing={playing}
             finish={activeFinish}
-            hasUR={hasUR}
+            etch={hasUR}
             enabled={foil}
             toggle={() => setFoil(!foil)}
             change={(next) => {

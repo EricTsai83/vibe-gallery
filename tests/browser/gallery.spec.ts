@@ -336,7 +336,7 @@ test("preview pages follow the filtered collection and reopen at the selected wo
   await expect(dialog).toContainText("3 / 4");
   await dialog.getByRole("button", { name: "Next work" }).click();
   await expect(dialog).toHaveAccessibleName("badass");
-  await dialog.getByRole("button", { name: "Next work" }).click();
+  await page.keyboard.press("ArrowRight");
   await expect(dialog).toHaveAccessibleName("Phase Shift");
   await page.keyboard.press("ArrowRight");
   await expect(dialog).toHaveAccessibleName("Forma");
@@ -349,7 +349,7 @@ test("preview pages follow the filtered collection and reopen at the selected wo
     "href",
     "/sites/phase-shift/",
   );
-  await dialog.getByRole("button", { name: "Previous work" }).click();
+  await page.keyboard.press("ArrowLeft");
   await expect(dialog).toHaveAccessibleName("badass");
   await dialog.getByRole("button", { name: "Previous work" }).click();
   await expect(dialog).toHaveAccessibleName("Little Planet");

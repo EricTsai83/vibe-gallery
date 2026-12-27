@@ -2,8 +2,29 @@ import { type Card, height, sheet, width } from "./print";
 
 // Coordinates are in the original 1060 × 1484 print. Each ribbon tapers to
 // a point inside the background, clear of the figure and printed type.
-export function engraving(card: Card) {
+export function engraving(card?: Card) {
   const ctx = sheet();
+  // Keep the centre of an unknown composition clear. Light picks up a pair
+  // of tapered lines and small four-point glints along each edge.
+  if (!card || "art" in card) {
+    for (let i = 0; i < 4; i++) {
+      ctx.save();
+      ctx.translate(i % 2 ? width : 0, i > 1 ? height : 0);
+      ctx.scale(i % 2 ? -1 : 1, i > 1 ? -1 : 1);
+      const ink = ctx.createLinearGradient(0, 0, 140, 590);
+      ink.addColorStop(0, "#fff6ba");
+      ink.addColorStop(0.5, "#c7fbff");
+      ink.addColorStop(1, "#d3abff");
+      ctx.fillStyle = ink;
+      ctx.fill(
+        new Path2D(
+          "M47 660 Q54 59 356 49 Q45 48 47 660 M55 473 Q79 139 256 71 Q72 134 55 473 M82 267 Q86 307 106 310 Q86 312 82 353 Q78 312 58 310 Q78 307 82 267",
+        ),
+      );
+      ctx.restore();
+    }
+    return ctx.canvas;
+  }
   const thread = card.symbol === "heart";
   const ink = thread
     ? ["#ef6daf", "#ffe2ef", "#fff5c7", "#ff91bc", "#fee4c0", "#adf6ff"]
@@ -54,7 +75,7 @@ export function engraving(card: Card) {
   return ctx.canvas;
 }
 
-export function canvasEngraving(card: Card) {
+export function canvasEngraving(card?: Card) {
   const die = engraving(card);
   const layer = sheet();
   return (ctx: CanvasRenderingContext2D, x: number, y: number) => {

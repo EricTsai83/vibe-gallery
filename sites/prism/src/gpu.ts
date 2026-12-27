@@ -20,10 +20,18 @@ export function upload(gpu: Gpu, source: HTMLCanvasElement) {
     format: "rgba8unorm",
     usage: ["texture_binding", "copy_dst", "render_attachment"],
   });
+  updateTexture(gpu, layer, source);
+  return layer;
+}
+
+export function updateTexture(
+  gpu: Gpu,
+  layer: ReturnType<typeof upload>,
+  source: HTMLCanvasElement,
+) {
   gpu.gpu.queue.copyExternalImageToTexture(
     { source },
     { texture: layer.gpu },
     size,
   );
-  return layer;
 }

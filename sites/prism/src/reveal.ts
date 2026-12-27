@@ -64,6 +64,18 @@ export function sample(gold: boolean, second: boolean) {
   ctx.fillRect(0, 0, width, height);
   ctx.strokeStyle = metal;
   ctx.fillStyle = metal;
+  for (const inset of [12, 32, 46]) {
+    ctx.lineWidth = inset === 12 ? 24 : 3;
+    ctx.beginPath();
+    ctx.roundRect(
+      inset,
+      inset,
+      width - inset * 2,
+      height - inset * 2,
+      Math.max(58 - inset, 8),
+    );
+    ctx.stroke();
+  }
   ctx.translate(width / 2, height / 2);
   const tau = Math.PI * 2;
   ctx.save();
@@ -99,23 +111,14 @@ export function sample(gold: boolean, second: boolean) {
   ctx.beginPath();
   ctx.arc(0, 0, 38, 0, tau);
   ctx.fill();
+  ctx.fillStyle = metal;
+  ctx.textAlign = "center";
+  ctx.font = "bold 44px monospace";
+  ctx.letterSpacing = "9px";
+  ctx.fillText("badass", 0, -547);
+  ctx.font = "bold 30px monospace";
+  ctx.fillText(second ? "02" : "01", 0, 582);
   return ctx.canvas;
-}
-
-export async function localPrint(file: File) {
-  const source = await createImageBitmap(file);
-  try {
-    const ctx = sheet();
-    const k = Math.max(width / source.width, height / source.height);
-    const w = source.width * k,
-      h = source.height * k;
-    ctx.fillStyle = "#09090c";
-    ctx.fillRect(0, 0, width, height);
-    ctx.drawImage(source, (width - w) / 2, (height - h) / 2, w, h);
-    return ctx.canvas;
-  } finally {
-    source.close();
-  }
 }
 
 function fallback(pair: Pair, gold: boolean) {

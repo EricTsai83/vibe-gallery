@@ -196,10 +196,10 @@
     "category": "Experimental",
     "compact": true,
     "cover": "/gallery/prism.webp",
-    "keywords": "Hisoka Frieza foil trading cards holographic manga anime 全息 閃卡 收藏卡 西索 佛利沙",
+    "keywords": "Hisoka Frieza foil trading cards holographic manga anime 全息 閃卡 收藏卡 西索 佛利沙 Studio card maker 卡片設計 排版",
     "accession": "VG-013",
     "caption": "A band of rainbow foil catches the edge of a black spade.",
-    "reading": "Move a finger or pointer across Hisoka’s playing card or Frieza’s armor to shift the light. Compare Prism and Shatter, or switch Foil off to see the ink underneath. Choose Reveal to see the selected character’s UR card, or open Studio to use your own images.",
+    "reading": "Move across a card to shift the light or try a different foil finish. In Studio, drop in a picture, position your own lettering and save the card as a PNG.",
     "stack": [
       "React",
       "Vite",

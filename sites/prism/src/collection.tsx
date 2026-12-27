@@ -25,7 +25,7 @@ function cardLight(
   lights: typeof initialLights,
 ) {
   const light = lights[index];
-  if (mode !== ETCH) return { ...light, mode };
+  if (mode !== ETCH || "art" in card) return { ...light, mode };
   if (card.rarity !== "UR") return { ...light, mode: 0 };
   if (light !== initialLights[index]) return { ...light, mode };
   return card.symbol === "heart"
@@ -95,6 +95,7 @@ export function Collection({
         ))}
         {playing && (
           <Transition
+            key={String(scrub?.gold)}
             prints={prints}
             current={current}
             deck={deck}
@@ -153,7 +154,9 @@ function Transition({
   const [player, setPlayer] =
     useState<Awaited<ReturnType<typeof createReveal>>>();
   const complete = useEffectEvent(cycle);
-  const reverse = prints[current].rarity === "UR";
+  const source = prints[current];
+  const reverse =
+    "art" in source ? source.label === "Front" : source.rarity === "UR";
   const gold = scrub?.gold ?? prints[current].name === "Frieza";
   const position = useEffectEvent(() => scrub?.value ?? (reverse ? 1 : 0));
   const progress = useEffectEvent((value: number) => scrub?.seek(value));
@@ -176,12 +179,12 @@ function Transition({
 
     async function start() {
       const other = otherEdition(current, prints);
-      const [ssr, ur] = await Promise.all([
+      const [first, second] = await Promise.all([
         snapshot(reverse ? other : current),
         snapshot(reverse ? current : other),
       ]);
-      if (cancelled || !ssr || !ur) return;
-      const result = await createReveal([ssr, ur], gold);
+      if (cancelled || !first || !second) return;
+      const result = await createReveal([first, second], gold);
       if (cancelled) {
         result.dispose();
         return;
@@ -325,7 +328,7 @@ function CardView({
         onPointerMove={illuminate}
         ref={holder}
         role="img"
-        aria-label={card.series ? title + " · " + card.series : title}
+        aria-label={!("art" in card) ? title + " · " + card.series : title}
         style={
           visible && !("art" in card)
             ? { backgroundImage: `url(./${card.id}.webp)` }
@@ -340,7 +343,7 @@ function CardView({
             aria-label={
               single
                 ? "art" in card
-                  ? "Compare"
+                  ? "Compare cards"
                   : "Back to collection view"
                 : "Inspect " + title
             }

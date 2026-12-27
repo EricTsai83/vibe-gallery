@@ -1,29 +1,30 @@
 import { effect, frame, type Gpu } from "vgpu";
-import { cardSurface, openGpu, upload } from "./gpu";
+import { cardSurface, openGpu, updateTexture, upload } from "./gpu";
 import { canvasEngraving, engraving } from "./engraving";
 import foil from "./foil.wgsl";
-import { type Card, height, width, plate, sheet } from "./print";
+import { type Card, type Print, height, width, plate, sheet } from "./print";
 
 export const ETCH = 3;
 
-type Print = Awaited<ReturnType<typeof plate>>;
 type Light = { x: number; y: number; mode: number };
 export type Finish = { canvas: HTMLCanvasElement; draw(light: Light): void };
 
 async function hologram(
   gpu: Gpu,
   { image, silver }: Print,
-  card: Card,
   index: number,
-): Promise<Finish> {
+  card?: Card,
+) {
   const { canvas, output } = cardSurface(gpu);
   const printLayer = upload(gpu, image);
+  // The editor can switch frames without recompiling the shader.
+  const silverInk = silver || !card ? upload(gpu, silver ?? image) : printLayer;
   // Reuse the print binding for any inactive layers.
   const stamp = effect(gpu, foil, {
     set: {
       printLayer,
       ornament: printLayer,
-      silverInk: silver ? upload(gpu, silver) : printLayer,
+      silverInk,
       iridescent: silver ? 1 : 0,
     },
   });
@@ -31,7 +32,13 @@ async function hologram(
   await stamp.compile(output);
   return {
     canvas,
-    draw({ x, y, mode }) {
+    refresh(print: Print, side: number) {
+      index = side;
+      updateTexture(gpu, printLayer, print.image);
+      if (print.silver) updateTexture(gpu, silverInk, print.silver);
+      stamp.set({ iridescent: print.silver ? 1 : 0 });
+    },
+    draw({ x, y, mode }: Light) {
       if (mode === ETCH && !engraved) {
         stamp.set({ ornament: upload(gpu, engraving(card)) });
         engraved = true;
@@ -68,9 +75,13 @@ function rainbowSilver(image: HTMLCanvasElement, silver: HTMLCanvasElement) {
   };
 }
 
-function fallback({ image, silver }: Print, card: Card, index: number): Finish {
+function canvasFinish(
+  { image, silver }: Print,
+  index: number,
+  card?: Card,
+  ctx = sheet(),
+): Finish {
   const rainbow = silver && rainbowSilver(image, silver);
-  const ctx = sheet();
   const canvas = ctx.canvas;
   canvas.dataset.engine = "canvas";
   let engrave: ReturnType<typeof canvasEngraving> | undefined;
@@ -135,24 +146,54 @@ function fallback({ image, silver }: Print, card: Card, index: number): Finish {
   };
 }
 
+// A live editor reuses the GPU pipeline. Pointer motion only changes uniforms.
+export function liveFinish() {
+  let gpu: Gpu | null = null;
+  let shader: Awaited<ReturnType<typeof hologram>> | undefined;
+  const buffer = sheet();
+  let disposed = false;
+  return {
+    async prepare(print: Print, index: number) {
+      const device = await openGpu();
+      if (!device) return;
+      if (disposed) return device.dispose();
+      gpu = device;
+      try {
+        shader = await hologram(device, print, index);
+      } catch {
+        if (!disposed) device.dispose();
+        gpu = null;
+      }
+    },
+    refresh(print: Print, index: number) {
+      if (!shader) return canvasFinish(print, index, undefined, buffer);
+      shader.refresh(print, index);
+      return shader;
+    },
+    dispose() {
+      disposed = true;
+      gpu?.dispose();
+    },
+  };
+}
+
 // Cache each requested print, including in-flight work, until leaving the collection.
-export function createDeck(prints: readonly Card[]) {
+export function createDeck(cards: readonly Card[]) {
   const cache = new Map<number, Promise<Finish>>();
   let device: ReturnType<typeof openGpu> | undefined;
 
   async function render(index: number) {
-    const card = prints[index];
     device ??= openGpu();
-    const [gpu, print] = await Promise.all([device, plate(card)]);
+    const [gpu, print] = await Promise.all([device, plate(cards[index])]);
     if (gpu) {
       try {
-        return await hologram(gpu, print, card, index);
+        return await hologram(gpu, print, index, cards[index]);
       } catch (error) {
         if (gpu.disposed) throw error;
         console.info("Using the canvas foil finish", error);
       }
     }
-    return fallback(print, card, index);
+    return canvasFinish(print, index, cards[index]);
   }
 
   return {
@@ -179,7 +220,11 @@ export function download(finish: Finish, light: Light, id: string) {
   ctx.roundRect(0, 0, width, height, 58);
   ctx.clip();
   ctx.drawImage(finish.canvas, 0, 0);
-  ctx.canvas.toBlob((blob) => {
+  savePng(ctx.canvas, id);
+}
+
+export function savePng(canvas: HTMLCanvasElement, id: string) {
+  canvas.toBlob((blob) => {
     if (!blob) return;
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);

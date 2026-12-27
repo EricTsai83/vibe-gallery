@@ -34,20 +34,21 @@ export const cards = [
     symbol: "vortex",
   },
 ] as const;
-type DemoCard = (typeof cards)[number];
+export type Print = {
+  image: HTMLCanvasElement;
+  silver: HTMLCanvasElement | null;
+};
 export type Card =
-  | DemoCard
+  | (typeof cards)[number]
   | {
-      id: "custom-ssr" | "custom-ur";
-      name: string;
-      series: string;
-      rarity: DemoCard["rarity"];
+      id: "custom-front" | "custom-back";
+      name: "Custom";
+      label: "Back" | "Front";
       accent: string;
-      symbol: DemoCard["symbol"];
-      art: HTMLCanvasElement;
+      art: Print;
     };
 export function cardTitle(card: Card) {
-  return `${card.name || "Custom"} ${card.rarity}`;
+  return "art" in card ? card.label : `${card.name} ${card.rarity}`;
 }
 export const width = 1060,
   height = 1484;
@@ -70,18 +71,11 @@ function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
   ctx.fill();
 }
 
-export async function plate(card: Card) {
-  const art = "art" in card ? card.art : new Image();
-  if (art instanceof HTMLImageElement) art.src = `./${card.id}.webp`;
-  await Promise.all([
-    art instanceof HTMLImageElement && art.decode(),
-    document.fonts.load("160px Anton"),
-    document.fonts.load('800 34px "DM Sans Variable"'),
-  ]);
-  const ctx = sheet();
-  const gold = card.rarity === "SSR";
-  // Keep silver ink separate so the rainbow follows exact printed edges.
-  const trim = gold ? ctx : sheet();
+export function drawFrame(
+  ctx: CanvasRenderingContext2D,
+  trim: CanvasRenderingContext2D,
+  gold: boolean,
+) {
   const metal = ctx.createLinearGradient(0, 0, width, height * 0.4);
   const finish = gold
     ? [
@@ -126,18 +120,6 @@ export async function plate(card: Card) {
     target.strokeStyle = color;
     target.stroke();
   }
-  ctx.drawImage(art, 0, 0, width, height);
-  const fade = ctx.createLinearGradient(0, 0, 0, height);
-  fade.addColorStop(0, "#05030990");
-  fade.addColorStop(0.14, "#0000");
-  fade.addColorStop(0.62, "#0000");
-  if (card.name || card.series) {
-    fade.addColorStop(0.79, "#03020799");
-    fade.addColorStop(0.94, "#06030cfa");
-    fade.addColorStop(1, "#080611");
-  }
-  ctx.fillStyle = fade;
-  ctx.fillRect(0, 0, width, height);
   rim(ctx, 19, 7, "#17111d");
   rim(trim, 8, 16, metal);
   rim(trim, 24, 3, inset);
@@ -154,6 +136,33 @@ export async function plate(card: Card) {
       );
       trim.restore();
     }
+  return metal;
+}
+
+export async function plate(card: Card): Promise<Print> {
+  if ("art" in card) return card.art;
+  const art = new Image();
+  art.src = `./${card.id}.webp`;
+  await Promise.all([
+    art.decode(),
+    document.fonts.load("160px Anton"),
+    document.fonts.load('800 34px "DM Sans Variable"'),
+  ]);
+  const ctx = sheet();
+  const gold = card.rarity === "SSR";
+  // Keep silver ink separate so the rainbow follows exact printed edges.
+  const trim = gold ? ctx : sheet();
+  ctx.drawImage(art, 0, 0, width, height);
+  const fade = ctx.createLinearGradient(0, 0, 0, height);
+  fade.addColorStop(0, "#05030990");
+  fade.addColorStop(0.14, "#0000");
+  fade.addColorStop(0.62, "#0000");
+  fade.addColorStop(0.79, "#03020799");
+  fade.addColorStop(0.94, "#06030cfa");
+  fade.addColorStop(1, "#080611");
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, 0, width, height);
+  const metal = drawFrame(ctx, trim, gold);
   function badgePosition(target: CanvasRenderingContext2D) {
     target.translate(70, 72);
     target.transform(1, 0, -0.18, 1, 14, 0);
@@ -178,11 +187,11 @@ export async function plate(card: Card) {
   // Anchor the series, name and emblem to the same baseline.
   const baseline = height - 90;
   ctx.fillStyle = card.accent;
-  if (card.series) ctx.fillRect(76, baseline - 240, 51, 6);
+  ctx.fillRect(76, baseline - 240, 51, 6);
   ctx.fillStyle = "#fff";
   ctx.font = '800 34px "DM Sans Variable"';
   ctx.letterSpacing = "5px";
-  ctx.fillText(card.series, 147, baseline - 225, 820);
+  ctx.fillText(card.series, 147, baseline - 225);
   ctx.save();
   ctx.translate(69, baseline);
   ctx.transform(1, 0, -0.175, 1, 0, 0);

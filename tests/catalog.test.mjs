@@ -80,8 +80,8 @@ test("catalogue captions, notes and IDs can be found independently of display or
     curated.length,
   );
   assert.ok(matches(curated[3], "S-001 Noma"));
-  assert.ok(matches(curated.at(-2), "VG-011 Tavola"));
-  assert.ok(matches(curated.at(-1), "VG-013 badass"));
+  assert.ok(matches(curated[9], "VG-011 Tavola"));
+  assert.ok(matches(curated[10], "VG-013 badass"));
   assert.ok(
     curated.every((item) => item.accession.startsWith("VG-") && item.reading),
   );
@@ -99,6 +99,7 @@ test("search includes runtime, test tools and the original work name", () => {
   assert.deepEqual(find("vite canvas vitest 粒子"), ["/sites/phase-shift/"]);
   assert.deepEqual(find("webgl 雕塑"), ["/sites/forma/"]);
   assert.deepEqual(find("react vite typescript tailwind"), live().map(siteId));
+  assert.deepEqual(find("vgpu 卡片設計"), ["/sites/prism/"]);
   assert.deepEqual(find("vgpu 佛利沙"), ["/sites/prism/"]);
   assert.deepEqual(find("vanilla"), []);
   assert.equal(find("playwright").length, live().length);
