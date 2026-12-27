@@ -5,46 +5,80 @@ import { buffer, clamp, cos, ease, mix, runCycles, sin, strideLength, TAU, unitX
 const roadOrigin = { x: 854, y: 344 };
 const roadNear = -145, roadPeriod = 400;
 const west = -4.14, east = 1.07;
-const blockLength = 1640;
+const blockLength = 840;
 const approach = strideLength * runCycles(1.05);
 
 export function cityZoom(age: number) {
-  const s = Math.max(0, age - 1.05);
-  return 1 + 0.067 * (s <= 6.6 ? s : 6.6 + 1.25 * (1 - Math.exp(-(s - 6.6) / 1.25)));
+  // Rail lights and the skyline follow the same distance as the street.
+  // Compress long visits so the towers keep advancing without filling the shot.
+  const distance = Math.max(0, strideLength * runCycles(age) - approach);
+  return 1 + .86 * distance / (6600 + distance);
 }
 
-// Extract the two rows of shops along the painted eaves. Each successive
-// block meets the previous one on the same rays from the vanishing point.
-function shopfronts(image: HTMLImageElement) {
+// Unroll one block of the painting onto each side of the street. A square
+// root falloff keeps the trees and signs from stretching like flat walls.
+function shopfronts(image: HTMLImageElement, side: -1 | 1, W: number, H: number) {
   const { x, y } = roadOrigin;
-  const layer = buffer(image.naturalWidth, image.naturalHeight);
-  layer.scale(layer.canvas.width / unitX, layer.canvas.height / unitY);
-  layer.drawImage(image, 0, 0, unitX, unitY);
+  // Horizontal distances from the vanishing point to the block ends,
+  // and the slopes of the roof and pavement edges in the painting.
+  const near = side < 0 ? 464 : 185;
+  const far = side < 0 ? 185 : 82;
+  const roof = side < 0 ? .95 : 1.63;
+  const ground = side < 0 ? .26 : .96;
+  const origin = 1 / Math.sqrt(near);
+  const span = 1 / Math.sqrt(far) - origin;
+  const width = side < 0 ? 1024 : 512;
+  const height = 880;
+  const layer = buffer(width, height);
+  const k = image.naturalWidth / unitX;
+  const overlap = .10;
+  for (let col = 0; col < width; col++) {
+    const phase = (col + .5) / width;
+    // Blend the end of the previous block under the first shop.
+    for (let i = phase < overlap ? 1 : 0; i >= 0; i--) {
+      const r = 1 / (origin + (phase + i) * span) ** 2;
+      const w = 2 * span * r * Math.sqrt(r) * k / width;
+      const h = height / ((roof + ground) * r);
+      layer.globalAlpha = i ? 1 : ease(clamp(phase / overlap));
+      layer.drawImage(image, (x + side * r) * k - w / 2, 0, w, image.naturalHeight,
+        col, (roof * r - y) * h, 1, unitY * h);
+    }
+  }
+  // A common roofline keeps the join with the towers on the same rays
+  // from the vanishing point as each successive block comes into view.
+  if (side < 0) {
+    // Keep tower lights above the left awning out of the repeating strip.
+    const eaves = layer.createLinearGradient(0, 0, 0, height * .24);
+    eaves.addColorStop(.58, "#071a27");
+    eaves.addColorStop(1, "rgba(7,26,39,0)");
+    layer.fillStyle = eaves;
+    layer.fillRect(0, 0, width, height);
+  }
+  const fade = layer.createLinearGradient(0, 0, 0, height * .11);
+  fade.addColorStop(0, "transparent");
+  fade.addColorStop(1, "black");
+  layer.globalAlpha = 1;
   layer.globalCompositeOperation = "destination-in";
-  const edges = layer.createLinearGradient(0, 0, unitX, 0);
-  for (const [at, alpha] of [
-    [427, 0], [446, 1], [697, 1], [715, 0],
-    [912, 0], [926, 1], [1032, 1], [1040, 0],
-  ]) {
-    edges.addColorStop(at / unitX, "rgba(0,0,0," + alpha + ")");
+  layer.fillStyle = fade;
+  layer.fillRect(0, 0, width, height);
+
+  // Only the distance travelled changes between frames. Cache the
+  // depth, height and atmospheric falloff of each projected column.
+  const kx = W / unitX, ky = H / unitY;
+  const start = Math.round((x + side * far * .34) * kx);
+  const end = side < 0 ? Math.floor(240 * kx) : W;
+  const columns = [];
+  for (let col = start; col !== end; col += side) {
+    const r = side * ((col + .5) / kx - x);
+    columns.push({
+      col,
+      depth: (1 / Math.sqrt(r) - origin) / span,
+      top: (y - roof * r) * ky,
+      height: (roof + ground) * r * ky,
+      opacity: ease(clamp((r / far - .34) / .45)),
+    });
   }
-  layer.fillStyle = edges;
-  layer.fillRect(0, 0, unitX, unitY);
-  // Feather the roofline into the more slowly moving towers and sky.
-  for (const side of [-1, 1]) {
-    const slope = side < 0 ? -.78 : 1.84;
-    const roof = layer.createLinearGradient(x, y - 22, x + slope * 20, y - 2);
-    roof.addColorStop(0, "transparent");
-    roof.addColorStop(1, "black");
-    layer.save();
-    layer.fillStyle = roof;
-    layer.beginPath();
-    layer.rect(x, 0, side * unitX, unitY);
-    layer.clip();
-    layer.fillRect(0, 0, unitX, unitY);
-    layer.restore();
-  }
-  return layer.canvas;
+  return { columns, shops: layer.canvas };
 }
 
 export function createStreet(image: HTMLImageElement, W: number, H: number, noise: (x: number, y: number) => number) {
@@ -105,7 +139,7 @@ export function createStreet(image: HTMLImageElement, W: number, H: number, nois
     pavement.putImageData(pixels, 0, 0);
   }
   buildRoad();
-  const shops = shopfronts(image);
+  const walls = [shopfronts(image, -1, W, H), shopfronts(image, 1, W, H)];
   return function streetShot(ctx: CanvasRenderingContext2D, age: number, scale: number) {
     const {x, y} = roadOrigin;
     const zoom = cityZoom(age);
@@ -113,24 +147,25 @@ export function createStreet(image: HTMLImageElement, W: number, H: number, nois
     ctx.save();
     ctx.setTransform(W / unitX, 0, 0, H / unitY, 0, 0);
     ctx.drawImage(image, x * (1 - zoom), y * (1 - zoom), unitX * zoom, unitY * zoom);
-    // Slide the near façades outwards continuously even when a manual
-    // visit outlasts the skyline push. Wrap only outside the visible area.
-    const blocks = (travel - approach) / blockLength;
-    const phase = blocks - Math.floor(blocks);
-    ctx.translate(x, y);
-    // Draw from near to far to cover the join with the next tree.
-    // The entering and exiting blocks have zero opacity at the wrap.
-    for (let i = 1; i >= -2; i--) {
-      const size = 2.3 ** (phase + i);
-      if (size >= 4 || size <= .24) continue;
-      ctx.globalAlpha = ease(clamp((size - .24) / .21)) * ease(clamp((4 - size) / 1.25));
-      ctx.drawImage(shops, -x * size, -y * size, unitX * size, unitY * size);
+    ctx.restore();
+
+    // The same distance moves every block. Distant shop windows drift
+    // slowly against the skyline while the nearest ones pass the camera.
+    const kx = W / unitX, ky = H / unitY;
+    const offset = (travel - approach) / blockLength;
+    ctx.save();
+    for (const { columns, shops } of walls) {
+      for (const { col, depth, top, height, opacity } of columns) {
+        const u = depth + offset;
+        const sx = (u - Math.floor(u)) * (shops.width - 1);
+        ctx.globalAlpha = opacity;
+        ctx.drawImage(shops, sx, 0, 1, shops.height, col, top, 1, height);
+      }
     }
     ctx.restore();
 
     // Inverse perspective, one scan line per output pixel. The moving stone
     // is opaque from curb to curb. At the skyline use atmospheric haze.
-    const kx = W / unitX, ky = H / unitY;
     ctx.save();
     for (let row = Math.floor((y + 13) * ky); row < H; row++) {
       const d = (row + 0.5) / ky - y;
