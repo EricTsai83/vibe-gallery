@@ -831,11 +831,20 @@
 .entry-link:is(:hover, :focus-visible) .site-title {
   color: var(--primary);
 }
-.entry-link:is(:hover, :focus-visible) .ink-frame {
-  box-shadow: 0 6px 18px #321e0b24;
+@media (hover: hover) {
+  .entry-link .ink-frame {
+    outline: 1px solid transparent;
+    outline-offset: 3px;
+  }
+  .entry-link:hover:not(:focus-visible) .ink-frame {
+    outline-color: var(--fillet);
+    box-shadow: 0 5px 14px #321e0b1a;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ink-frame,
+  .entry-link .ink-frame {
+    transition: outline-color 180ms ease-out, box-shadow 220ms ease-out;
+  }
   .site-title,
   .compare-link {
     transition:

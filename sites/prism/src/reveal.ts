@@ -115,7 +115,7 @@ export function sample(gold: boolean, second: boolean) {
   ctx.textAlign = "center";
   ctx.font = "bold 44px monospace";
   ctx.letterSpacing = "9px";
-  ctx.fillText("badass", 0, -547);
+  ctx.fillText("Badass", 0, -547);
   ctx.font = "bold 30px monospace";
   ctx.fillText(second ? "02" : "01", 0, 582);
   return ctx.canvas;

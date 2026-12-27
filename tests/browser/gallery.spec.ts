@@ -334,6 +334,29 @@ test("compact grid shows multiple rows of the collection on arrival", async ({
   );
 });
 
+test("hover keeps the thumbnail and arrow in place in both layouts", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "Requires a hovering pointer");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.evaluate(() => document.fonts.ready);
+  const link = page.getByRole("article").first().getByRole("link");
+  const cover = link.locator("img");
+  const arrow = link.locator(".site-title svg");
+  for (const layout of ["Grid view", "List view"]) {
+    await page.getByRole("button", { name: layout }).click();
+    const coverBefore = await cover.boundingBox();
+    const arrowBefore = await arrow.boundingBox();
+    await cover.hover();
+    await link.evaluate((el) =>
+      Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
+    );
+    expect(await cover.boundingBox()).toEqual(coverBefore);
+    expect(await arrow.boundingBox()).toEqual(arrowBefore);
+  }
+});
+
 test("gallery displays English and accepts Chinese search terms", async ({
   page,
 }) => {
@@ -384,7 +407,7 @@ test("site details follow the filtered collection and reopen at the selected wor
   await expect(dialog).toHaveAccessibleName("Little Planet");
   await expect(dialog).toContainText("3 / 4");
   await dialog.getByRole("button", { name: "Next work" }).click();
-  await expect(dialog).toHaveAccessibleName("badass");
+  await expect(dialog).toHaveAccessibleName("Badass");
   await page.keyboard.press("ArrowRight");
   await expect(dialog).toHaveAccessibleName("Phase Shift");
   await page.keyboard.press("ArrowRight");
@@ -399,7 +422,7 @@ test("site details follow the filtered collection and reopen at the selected wor
     "/sites/phase-shift/",
   );
   await page.keyboard.press("ArrowLeft");
-  await expect(dialog).toHaveAccessibleName("badass");
+  await expect(dialog).toHaveAccessibleName("Badass");
   await dialog.getByRole("button", { name: "Previous work" }).click();
   await expect(dialog).toHaveAccessibleName("Little Planet");
   await expect(dialog.getByRole("link")).toHaveAttribute(
@@ -695,7 +718,7 @@ test("start a comparison from site details", async ({ page }) => {
 test("games and creative tools have dedicated categories", async ({ page }) => {
   for (const [category, name] of [
     ["Games", "Little Planet"],
-    ["Tools", "badass"],
+    ["Tools", "Badass"],
   ]) {
     await page.getByRole("combobox", { name: "Category" }).click();
     await page.getByRole("option", { name: new RegExp(category) }).click();

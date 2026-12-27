@@ -6,7 +6,7 @@ test("move the reflection, inspect a single print and save its finish", async ({
   isMobile,
 }) => {
   await page.goto("/sites/prism/");
-  const work = page.frameLocator('iframe[title="badass"]');
+  const work = page.frameLocator('iframe[title="Badass"]');
   const button = (name: string) =>
     work.getByRole("button", { name, exact: true });
   const hisoka = work.locator("article.hisoka canvas");
@@ -120,7 +120,7 @@ test("flat finishes sweep in and fade back to the print without a flash", async 
 
 test("a card link opens just the requested print", async ({ page }) => {
   await page.goto("/works/prism/index.html?card=hisoka-heart");
-  await expect(page).toHaveTitle("badass — Holo Archive");
+  await expect(page).toHaveTitle("Badass — Holo Archive");
   await expect(
     page.getByRole("heading", { name: "Badass", exact: true }),
   ).toBeVisible();
@@ -229,7 +229,7 @@ test("embedded Studio keeps the card and export reachable when changing orientat
   isMobile,
 }) => {
   await page.goto("/sites/prism/");
-  const work = page.frameLocator('iframe[title="badass"]');
+  const work = page.frameLocator('iframe[title="Badass"]');
   await work.getByRole("link", { name: "Studio" }).click();
   const save = work.getByRole("button", { name: "Export PNG" });
   await expect(save).toBeEnabled();
@@ -513,7 +513,7 @@ test("character controls switch the embedded collection by name and keyboard", a
   isMobile,
 }) => {
   await page.goto("/sites/prism/");
-  const work = page.frameLocator('iframe[title="badass"]');
+  const work = page.frameLocator('iframe[title="Badass"]');
   const scenes = work.getByRole("group", { name: "Character" });
   const hisoka = scenes.getByRole("button", { name: "HISOKA" });
   const frieza = scenes.getByRole("button", { name: "FRIEZA" });
