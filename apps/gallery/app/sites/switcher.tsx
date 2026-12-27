@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -95,7 +96,9 @@ function Navigation({ sites, index }: { sites: Entry[]; index: number }) {
     };
   }, [open, index]);
 
-  useEffect(() => {
+  // The next key can arrive as soon as aria-current changes. Replace the
+  // previous route's handler before the browser can process that input.
+  useLayoutEffect(() => {
     function navigate(event: KeyboardEvent) {
       if (
         event.defaultPrevented ||
