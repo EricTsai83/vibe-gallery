@@ -89,7 +89,7 @@ npm exec --yes --package=lighthouse@13.9.1 -- node scripts/measure-gallery.mjs h
 RUNS=1 npm exec --yes --package=lighthouse@13.9.1 -- node scripts/measure-gallery.mjs http://127.0.0.1:43921 / /compare/ /sites/forma/
 ```
 
-The default run measures the home page, default comparison and every work in the local export three times each. Each JSON line includes the route, median Performance score and individual measurements. The command exits unsuccessfully if any median falls below 95/100, an audit fails or an expected document fails to load. Use an odd number of runs and keep the computer idle for repeatable comparisons.
+The default run measures the home page, default comparison and every work in the local export three times each. Set `WORKS=1` to also measure each iframe document directly, or pass a path such as `/works/noma/index.html` for a focused run. Each JSON line includes the route, median Performance score and individual measurements. The command exits unsuccessfully if any median falls below 95/100, an audit fails or an expected document fails to load. Use an odd number of runs and keep the computer idle for repeatable comparisons.
 
 Lighthouse simulates a mobile visit. Its largest contentful paint can come from the gallery controls and miss artwork inside an iframe. Check transferred bytes, work-specific browser tests and the actual time to interact with the work as well. Scores vary with the host, browser and available CPU.
 

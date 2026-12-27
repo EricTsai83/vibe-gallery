@@ -17,6 +17,12 @@ const works = fileURLToPath(
 );
 const sites = collection(htmlProjects(works), details);
 const routes = [{ href: "/" }, { href: "/compare/" }, ...sites];
+// Lighthouse may report the outer menu as the largest paint. Audit the
+// iframe documents directly to capture the actual work as a top-level page.
+for (const { source } of sites) {
+  if (source && (process.env.WORKS === "1" || filter.includes(source)))
+    routes.push({ href: source });
+}
 for (const path of filter) {
   if (!routes.some(({ href }) => href === path))
     throw new Error(`Unknown gallery route: ${path}`);
