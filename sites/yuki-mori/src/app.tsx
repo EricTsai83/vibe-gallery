@@ -9,7 +9,19 @@ function Artwork({ work, print = false }: { work: Work; print?: boolean }) {
   return (
     <span className="artwork grid aspect-square w-full place-items-center">
       <span className={`mockup relative isolate ${print ? "poster" : work.format}`}>
-        <img width="600" height="600" alt={work.alt} src={work.image} />
+        <img
+          width="600"
+          height="600"
+          alt={work.alt}
+          src={work.image}
+          // Collection cards also have a 400 px copy. Prints use the full image.
+          srcSet={
+            print
+              ? undefined
+              : `${work.image.replace(".webp", "-400.webp")} 400w, ${work.image} 615w`
+          }
+          sizes={print ? undefined : "(max-width: 1000px) 42vw, 20vw"}
+        />
       </span>
     </span>
   );
@@ -61,6 +73,8 @@ function About() {
             height="520"
             loading="lazy"
             src="./hero.webp"
+            srcSet="./hero-400.webp 400w, ./hero-800.webp 800w, ./hero.webp 1254w"
+            sizes="(max-width: 760px) 36vw, 25vw"
             alt="A rabbit running with a giant pencil"
           />
         </div>
