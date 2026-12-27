@@ -66,11 +66,13 @@ The root test command covers both Node.js tests and the Vitest suite. Playwright
 
 ### CI coverage
 
-Every pull request runs lint, type checks, unit tests and a complete gallery build. Turbo restores unchanged tasks from the Actions cache. Desktop Chromium and mobile WebKit test the same export in parallel. The `verify` check requires the build and both browsers to pass. Pushing another commit cancels the previous run for that PR.
+CI runs on pull requests targeting `main`, pushes to `main` and a daily schedule. Each run includes lint, type checks, unit tests and a complete gallery build. Turbo restores unchanged tasks from the Actions cache.
+
+On pull requests and daily runs, desktop Chromium and mobile WebKit test the same export in parallel. The `verify` check requires the build and both browsers to pass. Pushing another commit cancels the previous run for that PR. Pushes to `main` skip browser tests, so `verify` checks only the build job.
 
 - Put each work’s browser tests in `tests/browser/sites/<slug>.spec.ts`, using the directory name from `sites/`. A PR limited to those sites and their specs runs their tests plus the shared loading and navigation smoke tests. Edits to `README.md` can accompany these changes.
 - Between Worlds, Phase Shift and Forma also run the gallery and font suites. Update [the scope rules](scripts/browser-scope.ts) when adding cross-site tests.
-- Shared changes, missing site specs and pushes to `main` run the full browser suite. Local runs also default to full coverage. To inspect the selection for a committed branch, run `GALLERY_PR_BASE=$(git merge-base origin/main HEAD) pnpm test:e2e --list`.
+- The daily run at 19:17 UTC (03:17 in Taipei) tests the full browser suite on `main`. PRs with shared changes or missing site specs also run the full suite. Local runs default to full coverage. To inspect the selection for a committed branch, run `GALLERY_PR_BASE=$(git merge-base origin/main HEAD) pnpm test:e2e --list`.
 
 ### Measure Noma image delivery
 
