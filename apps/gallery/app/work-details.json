@@ -196,10 +196,10 @@
     "category": "Experimental",
     "compact": true,
     "cover": "/gallery/prism.webp",
-    "keywords": "Hisoka Frieza foil trading cards holographic manga anime 全息 閃卡 收藏卡 西索 佛利沙 Studio card maker 卡片設計 排版",
+    "keywords": "Hisoka Frieza foil trading cards holographic manga anime 全息 閃卡 收藏卡 西索 佛利沙 Studio card maker 卡片設計 排版 3D tilt 浮雕 反光",
     "accession": "VG-013",
     "caption": "A band of rainbow foil catches the edge of a black spade.",
-    "reading": "Move across a card to shift the light or try a different foil finish. In Studio, drop in a picture, position your own lettering and save the card as a PNG.",
+    "reading": "Hover over a print to catch the foil. In 3D, tilt the card and click it to reveal the other edition. Open Studio to design and save your own card.",
     "stack": [
       "React",
       "Vite",

@@ -44,7 +44,11 @@ test("move the reflection, inspect a single print and save its finish", async ({
   await expect(foil).not.toBeChecked();
   const matte = await pixels();
   await button("Shatter").click();
+  expect((await pixels()).equals(matte)).toBe(true);
+  await hisoka.hover();
   await expect.poll(async () => (await pixels()).equals(matte)).toBe(false);
+  await page.mouse.move(0, 0);
+  await expect.poll(async () => (await pixels()).equals(matte)).toBe(true);
   if (!isMobile) await button("Inspect Hisoka SSR").click();
   await expect(heart).toBeHidden();
   await button("Next card").click();
@@ -800,7 +804,9 @@ test("Prism starts clean and UR Etch only changes the surrounding artwork", asyn
     await expect(button("Prism")).toHaveAttribute("aria-pressed", "true");
     await expect(button("Reveal")).toBeInViewport({ ratio: 1 });
     const box = (await card.boundingBox())!;
-    await card.hover({ position: { x: x * box.width, y: y * box.height } });
+    const illuminate = () =>
+      card.hover({ position: { x: x * box.width, y: y * box.height } });
+    await illuminate();
     const face = () =>
       page.screenshot({
         clip: {
@@ -814,11 +820,225 @@ test("Prism starts clean and UR Etch only changes the surrounding artwork", asyn
     const portrait = await face();
     await button("Etch").click();
     await expect(button("Etch")).toHaveAttribute("aria-pressed", "true");
+    await illuminate();
     expect((await card.screenshot()).equals(plain)).toBe(false);
     expect((await face()).equals(portrait)).toBe(true);
     await button("Prism").click();
+    await illuminate();
     expect((await card.screenshot()).equals(plain)).toBe(true);
     await button("Previous card").click();
     await expect(button("Etch")).toHaveCount(0);
   }
+});
+
+test("3D holds its angle through both transitions and returns to level", async ({
+  page,
+  isMobile,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/works/prism/index.html?card=hisoka");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await expect(button("Flat")).toHaveAttribute("aria-pressed", "true");
+  await button("3D").click();
+  await expect(page).toHaveURL(/mode=3d/);
+  const card = page.locator(".tilt-card");
+  const surface = card.locator(".tilt-surface");
+  const face = card.locator(".face canvas");
+  await expect(face).toBeVisible();
+  const pose = () =>
+    surface.evaluate((el) => {
+      const matrix = new DOMMatrix(getComputedStyle(el).transform);
+      return [Math.sign(matrix.m13), Math.sign(matrix.m23)];
+    });
+  const box = (await card.boundingBox())!;
+  const point = (fraction: number) => ({
+    x: box.x + box.width * fraction,
+    y: box.y + box.height * fraction,
+  });
+  const start = point(0.24);
+  const end = point(0.76);
+  await page.mouse.move(start.x, start.y);
+  await expect.poll(pose).toEqual([1, 1]);
+  const reflected = await face.screenshot();
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(pose).toEqual([-1, -1]);
+  expect((await face.screenshot()).equals(reflected)).toBe(false);
+  await expect(card).toHaveAttribute("aria-busy", "false");
+  await expect(card).toHaveAccessibleName("Switch to Hisoka UR");
+  await page.mouse.click(end.x, end.y);
+  const overlay = card.locator(".edition-reveal canvas");
+  await expect(overlay).toBeVisible();
+  expect(await overlay.boundingBox()).toEqual(await face.boundingBox());
+  await page.mouse.click(end.x, end.y);
+  await expect(button("Save Hisoka UR PNG")).toBeEnabled();
+  await expect(card).toHaveAccessibleName("Switch to Hisoka SSR");
+  await expect.poll(pose).toEqual([-1, -1]);
+  await page.mouse.move(0, 0);
+  await expect.poll(pose).toEqual([0, 0]);
+  await button("Etch").click();
+  if (isMobile) await card.tap();
+  else await card.press("Enter");
+  await expect(overlay).toBeVisible();
+  await expect(button("Save Hisoka SSR PNG")).toBeEnabled();
+  await expect(button("3D")).toHaveAttribute("aria-pressed", "true");
+  await button("Flat").click();
+  await expect(card).toHaveCount(0);
+  await expect(page).toHaveURL(/card=hisoka$/);
+  await expect(page.locator("article.hisoka .face canvas")).toBeVisible();
+});
+
+test("3D respects reduced motion and still switches on tap or Space", async ({
+  page,
+  isMobile,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/works/prism/index.html?mode=3d&card=frieza-gold");
+  await expect(page.getByRole("button", { name: "3D" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const card = page.locator(".tilt-card");
+  const face = card.locator(".face canvas");
+  const level = await face.screenshot();
+  await card.hover({ position: { x: 40, y: 40 } });
+  expect((await face.screenshot()).equals(level)).toBe(true);
+  await expect(card.locator(".tilt-surface")).toHaveCSS(
+    "transform",
+    /matrix3d\(1, 0, 0, 0, 0, 1, 0, 0,/,
+  );
+  if (isMobile) await card.tap();
+  else await card.press("Space");
+  await expect(page).toHaveURL(/card=frieza-ruin$/);
+  await expect(page.locator(".edition-reveal")).toHaveCount(0);
+  await expect(card).toHaveAccessibleName("Switch to Frieza UR");
+});
+
+test("a fixed reflection crosses the print as the right edge tilts away", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "gpu", { value: undefined }),
+  );
+  await page.goto("/works/prism/index.html?mode=3d&card=hisoka");
+  const card = page.locator(".tilt-card");
+  const face = card.locator(".face canvas");
+  // Sample in print coordinates so the CSS transform alone cannot pass.
+  const scan = () =>
+    face.evaluate((el: HTMLCanvasElement) => {
+      const row = el
+        .getContext("2d")!
+        .getImageData(100, el.height / 2, el.width - 200, 1);
+      return Array.from(row.data);
+    });
+  const flat = await scan();
+  const centroid = async () => {
+    const row = await scan();
+    let total = 0,
+      moment = 0;
+    for (let i = 0; i < row.length; i += 4) {
+      const change =
+        Math.abs(row[i] - flat[i]) +
+        Math.abs(row[i + 1] - flat[i + 1]) +
+        Math.abs(row[i + 2] - flat[i + 2]);
+      total += change;
+      moment += (change * i) / row.length;
+    }
+    return total ? moment / total : 0.5;
+  };
+  const box = (await card.boundingBox())!;
+  // Stay below the next-card arrow, which overlaps the rim on phones.
+  const move = (fraction: number) =>
+    page.mouse.move(box.x + box.width * fraction, box.y + box.height * 0.58);
+  await move(0.76);
+  await expect.poll(centroid).toBeGreaterThan(0.65);
+  await move(0.94);
+  await expect.poll(centroid).toBeLessThan(0.35);
+  await page.mouse.move(0, 0);
+  await expect.poll(scan).toEqual(flat);
+});
+
+test("Flat and 3D preserve the layout in collection and inspect views", async ({
+  page,
+  isMobile,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const sizes = isMobile
+    ? [
+        [320, 568],
+        [390, 844],
+        [667, 375],
+      ]
+    : [
+        [1440, 900],
+        [1920, 1200],
+        [844, 390],
+      ];
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const geometry = () =>
+    page
+      .locator(
+        ".face:visible, .under:visible, .card-arrow:visible, header button:visible, footer button:visible",
+      )
+      .evaluateAll((elements) =>
+        elements.map((el) => {
+          const { x, y, width, height } = el.getBoundingClientRect();
+          return [x, y, width, height];
+        }),
+      );
+  for (const route of ["scene=hisoka", "card=hisoka-heart"]) {
+    await page.goto("/works/prism/index.html?" + route);
+    await expect(page.locator(".face canvas").first()).toBeVisible();
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height });
+      const count = isMobile || route.startsWith("card") ? 1 : 2;
+      await expect(page.locator(".face:visible")).toHaveCount(count);
+      const flat = await geometry();
+      await button("3D").click();
+      await expect(page.locator(".tilt-card")).toHaveCount(count);
+      expect(await geometry()).toEqual(flat);
+      await page
+        .locator(".tilt-card")
+        .first()
+        .hover({ position: { x: 20, y: 20 } });
+      await button("Flat").click();
+      expect(await geometry()).toEqual(flat);
+    }
+  }
+});
+
+test("both 3D prints tilt independently and swap in place", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/works/prism/index.html?mode=3d&scene=hisoka");
+  const pair = page.locator(".tilt-card");
+  await expect(pair).toHaveCount(2);
+  const left = pair.first();
+  const right = pair.last();
+  const boxes = () => Promise.all([left.boundingBox(), right.boundingBox()]);
+  const initial = await boxes();
+  const surface = right.locator(".tilt-surface");
+  const resting = await surface.boundingBox();
+  const position = { x: 70, y: 60 };
+  await right.hover({ position });
+  await expect.poll(() => surface.boundingBox()).not.toEqual(resting);
+  expect(await left.locator(".tilt-surface").boundingBox()).toEqual(initial[0]);
+  await right.click({ position });
+  await expect(pair.locator(".edition-reveal canvas")).toHaveCount(2);
+  await expect(right).toHaveAccessibleName("Switch to Hisoka UR");
+  await expect(left).toHaveAccessibleName("Switch to Hisoka SSR");
+  await expect(left.locator(".face canvas")).toBeVisible();
+  await expect(right.locator(".face canvas")).toBeVisible();
+  expect(await boxes()).toEqual(initial);
+  await page.getByRole("button", { name: "Flat" }).click();
+  expect(await page.locator(".hisoka-heart .face").boundingBox()).toEqual(
+    initial[0],
+  );
+  expect(await page.locator(".hisoka .face").boundingBox()).toEqual(initial[1]);
 });

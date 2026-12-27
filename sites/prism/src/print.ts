@@ -37,6 +37,7 @@ export const cards = [
 export type Print = {
   image: HTMLCanvasElement;
   silver: HTMLCanvasElement | null;
+  trim?: HTMLCanvasElement;
 };
 export type Card =
   | (typeof cards)[number]
@@ -150,8 +151,8 @@ export async function plate(card: Card): Promise<Print> {
   ]);
   const ctx = sheet();
   const gold = card.rarity === "SSR";
-  // Keep silver ink separate so the rainbow follows exact printed edges.
-  const trim = gold ? ctx : sheet();
+  // Keep the metal mask separate so reflections follow the printed edges.
+  const trim = sheet();
   ctx.drawImage(art, 0, 0, width, height);
   const fade = ctx.createLinearGradient(0, 0, 0, height);
   fade.addColorStop(0, "#05030990");
@@ -288,6 +289,10 @@ export async function plate(card: Card): Promise<Print> {
     trim.stroke();
   }
   trim.restore();
-  if (!gold) ctx.drawImage(trim.canvas, 0, 0);
-  return { image: ctx.canvas, silver: gold ? null : trim.canvas };
+  ctx.drawImage(trim.canvas, 0, 0);
+  return {
+    image: ctx.canvas,
+    silver: gold ? null : trim.canvas,
+    trim: trim.canvas,
+  };
 }

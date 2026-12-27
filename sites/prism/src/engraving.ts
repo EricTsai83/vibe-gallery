@@ -43,7 +43,44 @@ export function engraving(card?: Card) {
     ribbon("M0 -1.5 Q.08 -.1 1 0 Q.08 .1 0 1.5 Q-.08 .1 -1 0 Q-.08 -.1 0 -1.5");
     ctx.restore();
   }
-  if (thread) {
+  if (card.rarity === "SSR") {
+    // Gold foil scrollwork follows the two long edges of the print.
+    ctx.strokeStyle = metal;
+    ctx.lineWidth = 2.4;
+    const spade = card.symbol === "spade";
+    for (const right of [false, true]) {
+      ctx.save();
+      if (right) {
+        ctx.translate(width, 0);
+        ctx.scale(-1, 1);
+      }
+      for (let i = 0; i < 9; i++) {
+        ctx.beginPath();
+        ctx.moveTo(42, 198 + 12 * i);
+        ctx.bezierCurveTo(60 + 13 * i, 388, 232 - i * 21, 430, 86, 632);
+        ctx.bezierCurveTo(12, 751, 63 + 15 * i, 902, 180, 970 + i * 15);
+        ctx.stroke();
+      }
+      for (let i = 0; i < 3; i++) {
+        ctx.save();
+        ctx.translate(100 + i * 32, 368 + 119 * i);
+        ctx.scale(0.44, 0.44);
+        if (spade) {
+          ribbon(
+            "M0 -65 C-18 -32 -57 -21 -57 8 C-57 46 -15 44 -6 24 Q-8 44 -25 58 H25 Q8 44 6 24 C15 44 57 46 57 8 C57 -21 18 -32 0 -65Z",
+          );
+        } else {
+          ribbon(
+            "M0 -70 L14 -18 L62 -32 L25 4 L60 40 L10 21 L0 70 L-10 21 L-60 40 L-25 4 L-62 -32 L-14 -18Z",
+          );
+        }
+        ctx.restore();
+      }
+      glint(86, 632, 22);
+      glint(136, 855, 14);
+      ctx.restore();
+    }
+  } else if (thread) {
     // A pair of fine strands knot into a heart above the playing card.
     ribbon("M47 610 C122 900 381 685 455 798 C366 701 120 922 47 610");
     ribbon("M45 668 C164 889 301 703 428 776 C298 720 163 896 45 668");
