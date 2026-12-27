@@ -1,11 +1,19 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Mail, ShoppingBag } from "lucide-react";
 import { artist, works, type Work } from "./content";
 import Dialog from "./dialog";
 import { HomeLink, Poppy } from "./lettering";
 import Studio from "./studio";
 
-function Artwork({ work, print = false }: { work: Work; print?: boolean }) {
+function Artwork({
+  work,
+  print = false,
+  load = true,
+}: {
+  work: Work;
+  print?: boolean;
+  load?: boolean;
+}) {
   return (
     <span className="artwork grid aspect-square w-full place-items-center">
       <span className={`mockup relative isolate ${print ? "poster" : work.format}`}>
@@ -13,10 +21,10 @@ function Artwork({ work, print = false }: { work: Work; print?: boolean }) {
           width="600"
           height="600"
           alt={work.alt}
-          src={work.image}
+          src={load ? work.image : undefined}
           // Collection cards also have a 400 px copy. Prints use the full image.
           srcSet={
-            print
+            print || !load
               ? undefined
               : `${work.image.replace(".webp", "-400.webp")} 400w, ${work.image} 615w`
           }
@@ -28,19 +36,34 @@ function Artwork({ work, print = false }: { work: Work; print?: boolean }) {
 }
 
 function Collection({ onSelect }: { onSelect: (index: number) => void }) {
+  // The grid starts below the studio. Dialogs still load their art immediately.
+  const grid = useRef<HTMLDivElement>(null);
+  const [load, setLoad] = useState(() => !("IntersectionObserver" in window));
+  useEffect(() => {
+    if (load) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) setLoad(true);
+      },
+      { rootMargin: "96px 0px" },
+    );
+    observer.observe(grid.current!);
+    return () => observer.disconnect();
+  }, [load]);
+
   return (
     <section id="work" className="relative">
       <h2 className="flex items-center justify-center gap-[0.35em]">
         <Poppy /> Selected work <Poppy />
       </h2>
-      <div className="collection mx-auto grid">
+      <div ref={grid} className="collection mx-auto grid">
         {works.map((work, index) => (
           <button
             key={work.image}
             className="piece flex-col gap-[0.15em]"
             onClick={() => onSelect(index)}
           >
-            <Artwork work={work} />
+            <Artwork work={work} load={load} />
             <span className="caption mt-[0.85em] flex items-center gap-[0.3em]">
               {work.name} <ArrowUpRight />
             </span>
