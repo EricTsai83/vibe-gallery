@@ -150,7 +150,7 @@ export function compose(
   if (design.layout === "Framed") {
     const gold = design.metal === "Gold";
     const trim = gold ? ctx : sheet();
-    drawFrame(ctx, trim, gold);
+    drawFrame(ctx, trim, design.metal);
     if (!gold) {
       print.silver = trim.canvas;
       ctx.drawImage(trim.canvas, 0, 0);
