@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { cardPreview } from "./card-preview";
 import { Detail } from "./detail";
 import { TiltCard } from "./tilt-card";
 import { level, type Pose } from "./reflection";
@@ -261,6 +262,7 @@ function Transition({
     const second = reverse ? current : other;
     const active = oneCard ? slots.slice(0, 1) : slots;
     const players: Awaited<ReturnType<typeof createReveal>>[] = [];
+    const unmount: (() => void)[] = [];
 
     function snapshot(print: Finish, index: number, pose: Pose) {
       // Copy immediately after drawing, before WebGPU presents the surface.
@@ -305,16 +307,17 @@ function Transition({
         }),
       );
       if (cancelled) return;
+      const previews = players.map((player, i) => {
+        const preview = cardPreview(player);
+        const host = (tilt ? active[i].overlay : overlay).current!;
+        unmount.push(preview.mount(host));
+        return preview;
+      });
       // One clock keeps the two editions moving in opposite directions.
       function draw(t: number) {
-        players[0].draw(t);
-        players[1]?.draw(1 - t);
+        previews[0].draw(t);
+        previews[1]?.draw(1 - t);
       }
-      players.forEach((player, i) =>
-        (tilt ? active[i].overlay : overlay).current?.replaceChildren(
-          player.canvas,
-        ),
-      );
       setPlayer({ draw });
     }
     start().catch((error) => {
@@ -325,10 +328,8 @@ function Transition({
     });
     return () => {
       cancelled = true;
-      players.forEach((player) => {
-        player.canvas.remove();
-        player.dispose();
-      });
+      unmount.forEach((remove) => remove());
+      players.forEach((player) => player.dispose());
     };
   }, [
     current,
@@ -402,7 +403,7 @@ function CardView({
   index,
   visible,
   playing,
-  finish,
+  finish: print,
   tilt,
   pose,
   reveal,
@@ -425,10 +426,9 @@ function CardView({
   const hovering = useRef(false);
   const lastMode = useRef(mode);
 
+  const finish = useMemo(() => print && cardPreview(print), [print]);
   useLayoutEffect(() => {
-    if (!visible || !finish) return;
-    holder.current?.replaceChildren(finish.canvas);
-    return () => finish.canvas.remove();
+    if (visible && finish) return finish.mount(holder.current!);
   }, [visible, finish, tilt]);
 
   useLayoutEffect(() => {
@@ -504,9 +504,9 @@ function CardView({
       title={title}
       disabled={!finish || playing}
       capture={(canvas) => {
-        if (!finish) return;
-        finish.draw(printLight());
-        canvas.getContext("2d")!.drawImage(finish.canvas, 0, 0);
+        if (!print) return;
+        print.draw(printLight());
+        canvas.getContext("2d")!.drawImage(print.canvas, 0, 0);
         if (!tilt) dim();
       }}
     />
@@ -518,9 +518,9 @@ function CardView({
       title="Save PNG · 1060 × 1484"
       disabled={!finish || playing}
       onClick={() => {
-        if (!finish) return;
+        if (!print) return;
         download(
-          finish,
+          print,
           printLight(),
           "art" in card ? card.id : title.toLowerCase().replace(" ", "-"),
         );
