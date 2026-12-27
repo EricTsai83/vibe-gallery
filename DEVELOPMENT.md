@@ -80,6 +80,22 @@ On pull requests, desktop Chromium and mobile WebKit test the same export in par
 - Between Worlds, Phase Shift and Forma also run the gallery and font suites. Update [the scope rules](scripts/browser-scope.ts) when adding cross-site tests.
 - PRs with shared changes or missing site specs run the full browser suite. Local runs default to full coverage. To inspect the selection for a committed branch, run `GALLERY_PR_BASE=$(git merge-base origin/main HEAD) pnpm test:e2e --list`.
 
+### Automatic gallery covers
+
+On a push to `main`, [Gallery CI](.github/workflows/ci.yml) compares the whole push with the previous revision. For changed works under `sites/`, `apps/gallery/works/` or a native gallery site route, [the capture script](apps/gallery/capture.mjs) opens the built work in Chromium at 1152 × 768 with reduced motion. It waits for the opening view, local images and fonts. A failed or blank capture stops publication and leaves the checked-in covers intact.
+
+A separate job uses the workflow token to push just the changed cover images to `main`. The branch must allow that write. The job skips a cover when its site or image has changed again. A cover-only commit selects no sites. The next deployment builds responsive previews from the new originals. Pull requests never push images.
+
+To refresh a cover without changing a site, run **Gallery CI** on **main** with its slug (for example, `prism`) or `--all`. To inspect the same screenshots locally, run the following from the repo root.
+
+```sh
+pnpm build
+pnpm exec playwright install chromium
+node apps/gallery/capture.mjs prism
+```
+
+Changed files go to the ignored `apps/gallery/.captures/<slug>/gallery/` directory. The local capture command never edits the original or pushes to GitHub.
+
 ### Measure gallery performance
 
 After `pnpm build`, serve the export with `pnpm preview --listen tcp://127.0.0.1:43921`. With Chrome installed, run the [mobile Lighthouse audit](scripts/measure-gallery.mjs) in a separate terminal. The command downloads the pinned CLI into the npm cache.

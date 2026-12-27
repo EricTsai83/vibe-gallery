@@ -1,5 +1,11 @@
 name: Gallery CI
 on:
+  workflow_dispatch:
+    inputs:
+      site:
+        description: Gallery slug to recapture, or --all
+        required: true
+        default: --all
   pull_request:
     branches: [main]
   push:
@@ -15,6 +21,8 @@ concurrency:
 
 jobs:
   build:
+    outputs:
+      covers: ${{ steps.covers.outputs.artifact-id }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -38,6 +46,41 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      # Capture from this exact export. PRs never get a write token.
+      - name: Find updated sites
+        id: targets
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          BEFORE: ${{ github.event.before }}
+          SITE: ${{ inputs.site }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            [[ "$SITE" == --all || "$SITE" =~ ^[a-zA-Z0-9_-]+$ ]]
+            sites="$SITE"
+          else
+            if [[ ! "$BEFORE" =~ ^0+$ ]]; then
+              git fetch --no-tags --depth=1 origin "$BEFORE"
+            fi
+            sites=$(node apps/gallery/capture.mjs --changed "$BEFORE")
+          fi
+          echo "sites=$sites" >> "$GITHUB_OUTPUT"
+      - name: Capture updated covers
+        if: steps.targets.outputs.sites != ''
+        env:
+          SITES: ${{ steps.targets.outputs.sites }}
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          read -ra slugs <<< "$SITES"
+          node apps/gallery/capture.mjs "${slugs[@]}"
+      - uses: actions/upload-artifact@v6
+        id: covers
+        if: steps.targets.outputs.sites != ''
+        with:
+          name: gallery-covers
+          path: apps/gallery/.captures/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 1
       # A prefix restore includes previous gallery exports. Avoid re-uploading
       # their history in every new cache entry as the collection grows.
       - name: Keep only current Turbo tasks in the runner cache
@@ -59,6 +102,22 @@ jobs:
             apps/gallery/dist/index.html
           if-no-files-found: error
           retention-days: 1
+
+  publish-covers:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.build.outputs.covers != ''
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with:
+          name: gallery-covers
+          path: ${{ runner.temp }}/covers
+      - name: Commit only current gallery covers
+        run: bash scripts/publish-covers.sh "$RUNNER_TEMP/covers"
 
   browser:
     if: github.event_name == 'pull_request'
@@ -89,6 +148,12 @@ jobs:
         with:
           name: gallery-export
           path: apps/gallery
+      - name: Exercise the capture pipeline when it changes
+        if: matrix.project == 'desktop'
+        run: |
+          if ! git diff --quiet HEAD^1 HEAD -- apps/gallery/capture.mjs .github/workflows/ci.yml; then
+            node apps/gallery/capture.mjs --all
+          fi
       - name: Test the checked-out merge
         shell: bash
         run: |
@@ -116,4 +181,4 @@ jobs:
     steps:
       - run: |
           test "${{ needs.build.result }}" = success
-          test "${{ needs.browser.result }}" = "${{ github.event_name == 'push' && 'skipped' || 'success' }}"
+          test "${{ needs.browser.result }}" = "${{ github.event_name != 'pull_request' && 'skipped' || 'success' }}"
