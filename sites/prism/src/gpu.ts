@@ -7,10 +7,14 @@ export function openGpu() {
   return init().catch(() => null);
 }
 
-export function cardSurface(gpu: Gpu) {
+export function cardSurface(gpu: Gpu, scale = 1) {
+  const scaled = [width * scale, height * scale] as const;
   const canvas = document.createElement("canvas");
   canvas.dataset.engine = "vgpu";
-  return { canvas, output: surface(gpu, canvas, { size, autoResize: false }) };
+  return {
+    canvas,
+    output: surface(gpu, canvas, { size: scaled, autoResize: false }),
+  };
 }
 
 export function upload(gpu: Gpu, source: HTMLCanvasElement) {

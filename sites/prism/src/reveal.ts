@@ -1,6 +1,6 @@
-import { effect, frame } from "vgpu";
+import { effect, frame, sampler } from "vgpu";
 import { cardSurface, openGpu, upload } from "./gpu";
-import { height, sheet, width } from "./print";
+import { halfPrint, height, sheet, width } from "./print";
 import shader from "./reveal.wgsl";
 
 export type Pair = [HTMLCanvasElement, HTMLCanvasElement];
@@ -122,14 +122,15 @@ export function sample(gold: boolean, second: boolean) {
 }
 
 function fallback(pair: Pair, gold: boolean) {
-  const ctx = sheet();
+  const scale = pair[0].width / width;
+  const ctx = sheet(scale);
   const canvas = ctx.canvas;
   canvas.dataset.engine = "canvas";
   return {
     canvas,
     dispose() {},
     draw(t: number) {
-      ctx.drawImage(pair[t === 1 ? 1 : 0], 0, 0);
+      ctx.drawImage(pair[t === 1 ? 1 : 0], 0, 0, width, height);
       if (t === 0 || t === 1) return;
       ctx.save();
       const y = height + 490 - t * (height + 770);
@@ -145,11 +146,11 @@ function fallback(pair: Pair, gold: boolean) {
       }
       ctx.save();
       ctx.clip();
-      ctx.drawImage(pair[1], 0, 0);
+      ctx.drawImage(pair[1], 0, 0, width, height);
       ctx.restore();
       ctx.globalAlpha = Math.min(1, t * 10, (1 - t) * 10);
       ctx.shadowColor = gold ? "#ffac19" : "#ff0088";
-      ctx.shadowBlur = 60;
+      ctx.shadowBlur = 60 * scale;
       ctx.lineWidth = 22;
       ctx.strokeStyle = ctx.shadowColor;
       ctx.stroke();
@@ -163,23 +164,35 @@ function fallback(pair: Pair, gold: boolean) {
 
 export async function createReveal(pair: Pair, gold: boolean) {
   const gpu = await openGpu();
-  if (!gpu) return fallback(pair, gold);
+  function canvasPlayer() {
+    return {
+      ...fallback(pair, gold),
+      reduced: () => fallback([halfPrint(pair[0]), halfPrint(pair[1])], gold),
+    };
+  }
+  if (!gpu) return canvasPlayer();
   try {
     const { canvas, output } = cardSurface(gpu);
     const [first, second] = pair.map((source) => upload(gpu, source));
-    const reveal = effect(gpu, shader, { set: { first, second } });
+    const linear = sampler(gpu, { minFilter: "linear", magFilter: "linear" });
+    const reveal = effect(gpu, shader, { set: { first, second, linear } });
     await reveal.compile(output);
+    const draw = (t: number, target = output) => {
+      reveal.set({ phase: [t, gold ? 1 : 0] });
+      frame(gpu, (f) => f.pass(target, reveal));
+    };
     return {
       canvas,
+      draw,
       dispose: () => gpu.dispose(),
-      draw(t: number) {
-        reveal.set({ phase: [t, gold ? 1 : 0] });
-        frame(gpu, (f) => f.pass(output, reveal));
+      reduced() {
+        const small = cardSurface(gpu, 0.5);
+        return { canvas: small.canvas, draw: (t: number) => draw(t, small.output) };
       },
     };
   } catch (error) {
     gpu.dispose();
     console.info("Using canvas reveal", error);
-    return fallback(pair, gold);
+    return canvasPlayer();
   }
 }

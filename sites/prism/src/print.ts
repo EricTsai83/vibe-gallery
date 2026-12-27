@@ -56,11 +56,20 @@ export function cardTitle(card: Card) {
 export const width = 1060,
   height = 1484;
 
-export function sheet() {
+// Keep drawing coordinates in print pixels, including on a smaller preview.
+export function sheet(scale = 1) {
   const c = document.createElement("canvas");
-  c.width = width;
-  c.height = height;
-  return c.getContext("2d")!;
+  c.width = width * scale;
+  c.height = height * scale;
+  const ctx = c.getContext("2d")!;
+  ctx.scale(scale, scale);
+  return ctx;
+}
+
+export function halfPrint(image: HTMLCanvasElement) {
+  const ctx = sheet(0.5);
+  ctx.drawImage(image, 0, 0);
+  return ctx.canvas;
 }
 
 function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {

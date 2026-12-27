@@ -3,6 +3,13 @@ import { landscape } from "./landscape";
 import { names, places, type Mode, type Place, type Sky } from "./trails";
 import "./island.css";
 
+// Keep in sync with the preload in index.html and the .island widths in style.css.
+const meadow = {
+  srcSet: "./meadow-800.webp 800w, ./meadow.webp 1254w",
+  sizes:
+    "(max-aspect-ratio: 1/1) min(103vw, max(330px, 60vh)), (max-width: 760px) min(103vw, max(330px, 60vh)), min(67vw, 100vh)",
+};
+
 type IslandProps = Sky & {
   mode: Mode;
   complete: boolean;
@@ -39,6 +46,9 @@ export default function Island({
     <div className="island" data-mode={mode}>
       <img
         src="./meadow.webp"
+        srcSet={meadow.srcSet}
+        sizes={meadow.sizes}
+        fetchPriority="high"
         width={1254}
         height={1254}
         draggable={false}
