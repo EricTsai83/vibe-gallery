@@ -1,4 +1,4 @@
-import { ETCH } from "./renderer";
+import { ETCH, MATTE } from "./renderer";
 import { Box, MousePointer2, RectangleVertical } from "lucide-react";
 
 export function EffectSwitch({
@@ -26,8 +26,6 @@ export function EffectSwitch({
 
 type Controls = {
   finish: number;
-  enabled: boolean;
-  toggle: () => void;
   change: (mode: number) => void;
   etch: boolean;
   locked?: boolean;
@@ -35,12 +33,23 @@ type Controls = {
 
 export function FinishControls({
   finish,
-  enabled,
-  toggle,
   change,
   etch,
   locked,
 }: Controls) {
+  function option(name: string, mode: number) {
+    return (
+      <button
+        className="finish"
+        aria-pressed={finish === mode}
+        onClick={() => change(mode)}
+      >
+        <span className={name.toLowerCase()} />
+        {name}
+      </button>
+    );
+  }
+
   return (
     <div
       role="group"
@@ -48,27 +57,10 @@ export function FinishControls({
       inert={locked}
       className="modes flex items-center"
     >
-      <EffectSwitch name="Foil" enabled={enabled} toggle={toggle} />
-      {["Prism", "Shatter"].map((name, i) => (
-        <button
-          key={name}
-          className="finish"
-          aria-pressed={enabled && finish === i}
-          onClick={() => change(i)}
-        >
-          <span className={name.toLowerCase()} />
-          {name}
-        </button>
-      ))}
-      {etch && (
-        <button
-          className="finish"
-          aria-pressed={enabled && finish === ETCH}
-          onClick={() => change(ETCH)}
-        >
-          <span className="etch" /> Etch
-        </button>
-      )}
+      {option("None", MATTE)}
+      {option("Prism", 0)}
+      {option("Shatter", 1)}
+      {etch && option("Etch", ETCH)}
     </div>
   );
 }
@@ -107,11 +99,11 @@ export function Effects({
         <MousePointer2 />
         {tilt
           ? "Move to tilt · Click to switch cards"
-          : controls.enabled
+          : controls.finish !== MATTE
             ? setTilt
               ? "Hover to catch the light"
               : "Move across a card to shift the light"
-            : "Matte finish · Foil off"}
+            : "Matte finish"}
       </p>
       <FinishControls {...controls} locked={locked} />
       <button

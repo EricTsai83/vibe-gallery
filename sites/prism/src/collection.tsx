@@ -13,7 +13,7 @@ import { createPortal } from "react-dom";
 import { Download, Maximize, Minimize } from "lucide-react";
 import { cards, cardTitle, sheet, type Card } from "./print";
 import { createReveal, playReveal } from "./reveal";
-import { createDeck, download, ETCH, type Finish } from "./renderer";
+import { createDeck, download, ETCH, MATTE, type Finish } from "./renderer";
 
 export const initialLights = cards.map((card, i) => {
   // Keep the initial reflection below the raised hand and energy sphere.
@@ -242,7 +242,7 @@ function Transition({
           ? { mode: finish.mode, pose }
           : preview
             ? finish
-            : { ...finish, mode: 2 },
+            : { ...finish, mode: MATTE },
       );
       copy.drawImage(print.canvas, 0, 0);
       return copy.canvas;
@@ -382,7 +382,7 @@ function CardView({
     finish.draw(
       "art" in card || (hovering.current && !playing)
         ? cardLight(card, index, mode, lightsRef.current)
-        : { ...lightsRef.current[index], mode: 2 },
+        : { ...lightsRef.current[index], mode: MATTE },
     );
     return () => {
       cancelAnimationFrame(frame.current);
@@ -391,14 +391,14 @@ function CardView({
   }, [visible, finish, lightsRef, index, mode, tilt, playing, card]);
 
   function illuminate(e: React.PointerEvent) {
-    if (playing || ("art" in card && mode === 2)) return;
+    if (playing || ("art" in card && mode === MATTE)) return;
     hovering.current = true;
     const box = e.currentTarget.getBoundingClientRect();
     lightsRef.current[index] = {
       x: clamp((e.clientX - box.left) / box.width),
       y: clamp((e.clientY - box.top) / box.height),
     };
-    if (!finish || mode === 2 || frame.current) return;
+    if (!finish || mode === MATTE || frame.current) return;
     frame.current = requestAnimationFrame(() => {
       frame.current = 0;
       finish.draw(cardLight(card, index, mode, lightsRef.current));
@@ -410,7 +410,7 @@ function CardView({
     hovering.current = false;
     cancelAnimationFrame(frame.current);
     frame.current = 0;
-    finish?.draw({ ...lightsRef.current[index], mode: 2 });
+    finish?.draw({ ...lightsRef.current[index], mode: MATTE });
   }
 
   const save = (

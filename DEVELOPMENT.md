@@ -47,7 +47,7 @@ export function WaveBackground() {
 
 ### Holographic cards
 
-[Badass](sites/prism) uses [vgpu](https://vgpu.sh/) with a Canvas 2D fallback. Move a finger or pointer over a card to shift the reflection. **Reveal** switches between gold SSR and silver UR editions in either direction. The arrows switch instantly. Toggle **Foil** to compare the matte print, then save a PNG.
+[Badass](sites/prism) uses [vgpu](https://vgpu.sh/) with a Canvas 2D fallback. Move a finger or pointer over a card to shift the reflection. **Reveal** switches between gold SSR and silver UR editions in either direction. The arrows switch instantly. Choose **None** to see the matte print, then save a PNG.
 
 Open [Studio](sites/prism/README.md) to try the same finishes with your own images. Choose **Framed** to compare gold and silver on one image, or upload a custom back. Position text on each side, then choose **Preview** and **Reveal** to try Solar or Neon. Files stay in the browser until reload. Use `?studio` on the standalone Vite page to open the editor directly.
 

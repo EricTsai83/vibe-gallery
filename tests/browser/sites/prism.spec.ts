@@ -38,10 +38,10 @@ test("move the reflection, inspect a single print and save its finish", async ({
     await expect(hisoka).toBeVisible();
   } else await hisoka.hover();
   await expect.poll(async () => (await pixels()).equals(original)).toBe(false);
-  const foil = work.getByRole("switch", { name: "Foil" });
-  await expect(foil).toBeChecked();
-  await foil.click();
-  await expect(foil).not.toBeChecked();
+  await expect(button("Prism")).toHaveAttribute("aria-pressed", "true");
+  await button("None").click();
+  await expect(button("None")).toHaveAttribute("aria-pressed", "true");
+  await expect(button("Prism")).toHaveAttribute("aria-pressed", "false");
   const matte = await pixels();
   await button("Shatter").click();
   expect((await pixels()).equals(matte)).toBe(true);
@@ -343,6 +343,7 @@ test("a single upload has live Demo finishes, two metals and exportable reflecti
   await page.getByLabel("Upload image").setInputFiles(await localImage(page));
   await expect(page.getByText("art.png")).toBeVisible();
   await button("Framed").click();
+  await expect(button("None")).toHaveAttribute("aria-pressed", "true");
   const silver = await sample();
   await button("Gold").click();
   expect((await sample()) === silver).toBe(false);
@@ -364,9 +365,10 @@ test("a single upload has live Demo finishes, two metals and exportable reflecti
   await button("Etch").click();
   const etched = await sample();
   expect(etched === lit).toBe(false);
-  await page.getByRole("switch", { name: "Foil" }).click();
+  await button("None").click();
   expect((await sample()) === silver).toBe(true);
   await button("Preview").click();
+  await expect(button("None")).toHaveAttribute("aria-pressed", "true");
   await button("Reveal").click();
   await expect(button("Reveal").locator("svg")).toHaveCount(0);
   const revealBox = await button("Reveal").boundingBox();
@@ -588,14 +590,14 @@ test("a single print loads only its artwork and recovers from slow edition chang
     await expect(button("Save Frieza SSR PNG")).toBeDisabled();
     await button("Next card").click();
     await expect(gold).toBeVisible();
-    await page.getByRole("switch", { name: "Foil" }).click();
+    await button("None").click();
   } finally {
     release();
   }
   await button("Previous card").click();
   await expect(button("Save Frieza SSR PNG")).toBeEnabled();
   await expect(page.locator("article canvas")).toHaveCount(1);
-  await expect(page.getByRole("switch", { name: "Foil" })).not.toBeChecked();
+  await expect(button("None")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
@@ -623,13 +625,13 @@ test("Demo keeps the selected card and foil finish across reveal and Studio", as
   await page.goto("/works/prism/index.html?card=frieza-gold");
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
-  const foil = page.getByRole("switch", { name: "Foil" });
-  await button("Shatter").click();
-  await foil.click();
-  await expect(foil).not.toBeChecked();
-  await expect(button("Shatter")).toHaveAttribute("aria-pressed", "false");
-  await foil.click();
-  await expect(button("Shatter")).toHaveAttribute("aria-pressed", "true");
+  const selected = page
+    .getByRole("group", { name: "Card finish" })
+    .getByRole("button", { pressed: true });
+  for (const name of ["Shatter", "None", "None", "Shatter"]) {
+    await button(name).click();
+    await expect(selected).toHaveText([name]);
+  }
   await button("Reveal").click();
   await expect(page.locator(".edition-reveal")).toHaveCount(0);
   await expect(page.locator("article.frieza-ruin canvas")).toBeVisible();
@@ -773,7 +775,7 @@ test("SSR stays gold and UR reflects a rainbow over silver ink", async ({
     });
     await expect.poll(sample).not.toEqual(initial);
     const lit = await sample();
-    await page.getByRole("switch", { name: "Foil" }).click();
+    await page.getByRole("button", { name: "None", exact: true }).click();
     const matte = await sample();
     if (gold) {
       for (const rim of [initial, lit, matte])

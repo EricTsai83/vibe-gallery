@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { createPortal } from "react-dom";
 import { height, sheet, width } from "./print";
-import { liveFinish, savePng } from "./renderer";
+import { liveFinish, MATTE, savePng } from "./renderer";
 import { FinishControls } from "./effects";
 import {
   blank,
@@ -90,7 +90,8 @@ export function Editor({
   const design = backSide && setup.cover ? setup.cover : front;
   const index = backSide ? 0 : 1;
   const { artwork, layers, layout, zoom, fit } = design;
-  const { finish, foil } = setup;
+  const { finish } = setup;
+  const foil = finish !== MATTE;
   const [tab, setTab] = useState<Tab>("Layout");
   const [active, setActive] = useState(0);
   const [sample, setSample] = useState<HTMLImageElement>();
@@ -263,8 +264,7 @@ export function Editor({
     showSide(backSide);
     update({
       [backSide ? "cover" : "draft"]: artwork ? { ...blank, artwork } : example,
-      foil: false,
-      finish: 0,
+      finish: MATTE,
       result: undefined,
       gold: true,
       animate: true,
@@ -449,11 +449,9 @@ export function Editor({
         </div>
         <FinishControls
           finish={finish}
-          enabled={foil}
           etch
           locked={pending}
-          toggle={() => update({ foil: !foil })}
-          change={(finish) => update({ finish, foil: true })}
+          change={(finish) => update({ finish })}
         />
       </div>
       <div className="inspector">

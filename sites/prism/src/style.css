@@ -590,12 +590,6 @@ footer {
   color: #e5e2ef;
   font-weight: 650;
 }
-.modes .effect-switch {
-  padding-inline: 10px 15px;
-  margin-right: 3px;
-  border-radius: 22px 0 0 22px;
-  border-right: 1px solid #ffffff20;
-}
 .effect-switch span {
   background: #474550;
   display: flex;
@@ -662,9 +656,6 @@ footer {
   .modes {
     padding: 4px;
   }
-  .modes .effect-switch {
-    padding-inline: 6px 10px;
-  }
 }
 @media (max-width: 420px) {
   footer {
@@ -673,9 +664,6 @@ footer {
   .modes button {
     padding-inline: 8px;
     gap: 5px;
-  }
-  .modes .effect-switch {
-    padding-inline: 4px 8px;
   }
   .try-reveal {
     min-width: 84px;
