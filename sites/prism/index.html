@@ -5,6 +5,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="./spade.svg" />
     <title>Badass — Holo Archive</title>
+    <script>
+      // Fetch the opening placeholder while the app downloads. The full print
+      // follows from the app so it does not compete with the gallery shell.
+      // The ids and fallback follow the ?card and ?scene rules in main.tsx.
+      (() => {
+        const query = new URLSearchParams(location.search);
+        if (["studio", "lab", "reveal"].some((key) => query.has(key))) return;
+        const ids = ["hisoka", "hisoka-heart", "frieza-ruin", "frieza-gold"];
+        const card = query.get("card");
+        const id = ids.includes(card)
+          ? card
+          : query.get("scene") === "frieza"
+            ? "frieza-ruin"
+            : "hisoka";
+        const link = document.createElement("link");
+        link.rel = "preload";
+        link.as = "image";
+        link.href = `./thumbs/${id}.webp`;
+        document.head.append(link);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
