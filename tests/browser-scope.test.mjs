@@ -23,7 +23,7 @@ test("works with gallery integration also exercise navigation and fonts", () => 
   }
 });
 
-test("main, shared changes and unknown sites retain full browser coverage", () => {
+test("local runs, shared changes and unknown sites retain full browser coverage", () => {
   assert.equal(pullRequestSpecs(), undefined);
   assert.equal(browserSpecs([]), undefined);
   for (const path of [

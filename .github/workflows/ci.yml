@@ -51,6 +51,7 @@ jobs:
             fi
           done
       - uses: actions/upload-artifact@v6
+        if: github.event_name == 'pull_request'
         with:
           name: gallery-export
           path: |
@@ -60,6 +61,7 @@ jobs:
           retention-days: 1
 
   browser:
+    if: github.event_name == 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -105,4 +107,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - run: test "${{ needs.build.result }}" = success && test "${{ needs.browser.result }}" = success
+      - run: |
+          test "${{ needs.build.result }}" = success
+          test "${{ needs.browser.result }}" = "${{ github.event_name == 'push' && 'skipped' || 'success' }}"
