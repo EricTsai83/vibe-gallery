@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowDown, Menu, Moon, ShoppingBag, Sun, X } from "lucide-react";
 import { artist } from "./content";
 import { HomeLink, Lettering } from "./lettering";
@@ -7,7 +7,17 @@ const portrait = "(max-aspect-ratio: 5/6), (max-width: 520px)";
 
 export default function Studio({ openShop }: { openShop: () => void }) {
   const [night, setNight] = useState(false);
+  // The night painting is hidden at first, so fetch it once the page has
+  // loaded, or as soon as someone switches off the light.
+  const [nightWanted, setNightWanted] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const want = () => setNightWanted(true);
+    if (document.readyState === "complete") want();
+    else window.addEventListener("load", want, { once: true });
+    return () => window.removeEventListener("load", want);
+  }, []);
   const closeMenu = () => setMenuOpen(false);
 
   return (
@@ -45,6 +55,7 @@ export default function Studio({ openShop }: { openShop: () => void }) {
             title={night ? "Bring back the sunshine" : "See the studio at night"}
             onClick={() => {
               closeMenu();
+              setNightWanted(true);
               setNight(!night);
             }}
           >
@@ -64,7 +75,11 @@ export default function Studio({ openShop }: { openShop: () => void }) {
       </header>
       <div className="scene relative">
         <picture className="absolute inset-0">
-          <source media={portrait} srcSet="./studio-tall.webp" />
+          <source
+            media={portrait}
+            srcSet="./studio-tall-828.webp 828w, ./studio-tall.webp 941w"
+            sizes="100vw"
+          />
           <img
             className="size-full object-cover"
             src="./studio.webp"
@@ -72,15 +87,21 @@ export default function Studio({ openShop }: { openShop: () => void }) {
             fetchPriority="high"
           />
         </picture>
-        <picture className="evening absolute inset-0">
-          <source media={portrait} srcSet="./studio-night-tall.webp" />
-          <img
-            className="size-full object-cover"
-            src="./studio-night.webp"
-            alt=""
-            fetchPriority="low"
-          />
-        </picture>
+        {nightWanted && (
+          <picture className="evening absolute inset-0">
+            <source
+              media={portrait}
+              srcSet="./studio-night-tall-828.webp 828w, ./studio-night-tall.webp 941w"
+              sizes="100vw"
+            />
+            <img
+              className="size-full object-cover"
+              src="./studio-night.webp"
+              alt=""
+              fetchPriority="low"
+            />
+          </picture>
+        )}
         <div className="intro relative flex flex-col items-center justify-center">
           <Lettering />
           <p>{artist.tagline}</p>

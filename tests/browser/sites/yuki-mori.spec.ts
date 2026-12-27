@@ -17,11 +17,15 @@ test("Yuki Mori lets visitors switch the studio light and explore the collection
       await image.decode();
       return new URL(image.currentSrc).pathname.split("/").pop();
     });
-  const suffix = isMobile ? "-tall.webp" : ".webp";
-  expect(await source(".scene picture:first-child img")).toBe(
-    "studio" + suffix,
+  // Phones may receive the 828 px copy of the tall painting.
+  const painting = (name: string) =>
+    isMobile
+      ? new RegExp(`^${name}-tall(-828)?\\.webp$`)
+      : new RegExp(`^${name}\\.webp$`);
+  expect(await source(".scene picture:first-child img")).toMatch(
+    painting("studio"),
   );
-  expect(await source(".evening img")).toBe("studio-night" + suffix);
+  expect(await source(".evening img")).toMatch(painting("studio-night"));
   await expect(light).not.toBeChecked();
   await expect(night).toHaveCSS("opacity", "0");
   await light.click();
