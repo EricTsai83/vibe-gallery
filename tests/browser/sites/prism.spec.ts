@@ -66,6 +66,58 @@ test("move the reflection, inspect a single print and save its finish", async ({
   }
 });
 
+test("flat finishes sweep in and fade back to the print without a flash", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.clock.install({ time: new Date(0) });
+  await page.clock.pauseAt(new Date(1000));
+  await page.goto("/works/prism/index.html?card=hisoka-heart");
+  const card = page.locator(".face canvas");
+  await expect(card).toBeVisible();
+
+  // Measure how much the preview differs from the unlit card, independent
+  // of the palette, rendering engine and display resolution.
+  const contrast = await card.evaluateHandle((canvas: HTMLCanvasElement) => {
+    const sample = document.createElement("canvas");
+    sample.width = 64;
+    sample.height = 90;
+    const ctx = sample.getContext("2d", { willReadFrequently: true })!;
+    function read() {
+      ctx.drawImage(canvas, 0, 0, sample.width, sample.height);
+      return ctx.getImageData(0, 0, sample.width, sample.height).data;
+    }
+    const base = read();
+    return () => {
+      const pixels = read();
+      return pixels.reduce((sum, v, i) => sum + Math.abs(v - base[i]), 0) / pixels.length;
+    };
+  });
+  async function after(ms: number) {
+    if (ms) await page.clock.fastForward(ms);
+    return contrast.evaluate(read => read());
+  }
+  const select = (name: string) =>
+    page.getByRole("button", { name, exact: true }).dispatchEvent("click");
+  for (const name of ["Shatter", "Etch", "Prism"]) {
+    await select(name);
+    expect(await after(0)).toBe(0);
+    const peak = await after(600);
+    const fading = await after(400);
+    const tail = await after(170);
+    expect(peak).toBeGreaterThan(1);
+    expect(fading).toBeLessThan(peak);
+    expect(tail).toBeGreaterThan(0);
+    expect(tail).toBeLessThan(fading * 0.5);
+    expect(await after(150)).toBe(0);
+  }
+
+  await select("Shatter");
+  const interrupted = await after(550);
+  await select("None");
+  expect(await after(0)).toBeCloseTo(interrupted);
+  expect(await after(120)).toBeLessThan(interrupted);
+  expect(await after(180)).toBe(0);
+});
+
 test("a card link opens just the requested print", async ({ page }) => {
   await page.goto("/works/prism/index.html?card=hisoka-heart");
   await expect(page).toHaveTitle("badass — Holo Archive");

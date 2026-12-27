@@ -9,7 +9,8 @@ import { type Card, type Print, height, width, plate, sheet } from "./print";
 export const MATTE = 2;
 export const ETCH = 3;
 
-type Light = { mode: number } & ({ x: number; y: number } | { pose: Pose });
+export type FlatLight = { mode: number; x: number; y: number; strength?: number };
+type Light = FlatLight | { mode: number; pose: Pose };
 export type Finish = { canvas: HTMLCanvasElement; draw(light: Light): void };
 
 async function hologram(
@@ -30,6 +31,7 @@ async function hologram(
       ornament: printLayer,
       metalInk,
       strips: [0, 0, 0, 0],
+      foilStrength: 1,
       iridescent: silver ? 1 : 0,
     },
   });
@@ -59,7 +61,11 @@ async function hologram(
           tilted: 1,
         });
       } else {
-        stamp.set({ light: [input.x, input.y, mode, index], tilted: 0 });
+        stamp.set({
+          light: [input.x, input.y, mode, index],
+          tilted: 0,
+          foilStrength: input.strength ?? 1,
+        });
       }
       frame(gpu, (f) => f.pass(output, stamp));
     },
@@ -167,6 +173,12 @@ function canvasFinish(
       if (mode === ETCH) {
         engrave ??= canvasEngraving(card);
         engrave(ctx, sx, sy);
+      }
+      // Fade the entire finish, including the silver ink and engraving.
+      if (input.strength !== undefined && input.strength < 1) {
+        ctx.globalAlpha = 1 - input.strength;
+        ctx.drawImage(image, 0, 0);
+        ctx.globalAlpha = 1;
       }
     },
   };
