@@ -58,7 +58,9 @@ export default function SiteViewer({ sites }: { sites: Entry[] }) {
 
 function Navigation({ sites, index }: { sites: Entry[]; index: number }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  // Keep the panel mounted after first use for the fade-out and scroll position.
+  const [expanded, setOpen] = useState<boolean>();
+  const open = expanded === true;
   const { saved, bookmark } = usePreferences();
   const site = sites[index];
   const marked = saved.includes(site.href);
@@ -159,78 +161,82 @@ function Navigation({ sites, index }: { sites: Entry[]; index: number }) {
         inert={!open}
         className="site-menu absolute top-0 right-0 flex flex-col"
       >
-        <Link
-          className="flex h-11 shrink-0 items-center gap-2 self-start px-3 text-(--brass) hover:text-primary focus-visible:outline-2 -outline-offset-2 focus-visible:outline-ring"
-          href="/"
-          scroll={false}
-          aria-label="Back to gallery"
-          title="Back to gallery"
-        >
-          <ArrowUpLeft size={16} />
-          <span className="gallery-wordmark text-xl">
-            <CraneWordmark />
-          </span>
-        </Link>
-        <Button
-          className="absolute top-0 right-11 size-11 text-(--brass) hover:text-primary focus-visible:ring-inset"
-          variant="ghost"
-          size="icon-lg"
-          aria-pressed={marked}
-          aria-label={`Save ${site.name}`}
-          title={marked ? "Remove from saved" : "Save site"}
-          onClick={() => bookmark(site.href, !marked)}
-        >
-          <Bookmark fill={marked ? "currentColor" : "none"} />
-        </Button>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-y border-(--mount) bg-popover p-1.5 [scrollbar-width:thin]">
-          {sites.map((site, i) => (
+        {expanded !== undefined && (
+          <>
             <Link
-              key={site.href}
-              ref={i === index ? current : undefined}
-              className="flex h-9 items-center gap-3 rounded-sm px-2.5 hover:bg-muted focus-visible:outline-2 -outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-secondary aria-[current=page]:text-primary pointer-coarse:h-10.5"
-              href={site.href}
-              prefetch={false}
-              aria-current={i === index ? "page" : undefined}
-              onNavigate={collapse}
+              className="flex h-11 shrink-0 items-center gap-2 self-start px-3 text-(--brass) hover:text-primary focus-visible:outline-2 -outline-offset-2 focus-visible:outline-ring"
+              href="/"
+              scroll={false}
+              aria-label="Back to gallery"
+              title="Back to gallery"
             >
-              <span aria-hidden="true" className="site-number">
-                {String(i + 1).padStart(2, "0")}
+              <ArrowUpLeft size={16} />
+              <span className="gallery-wordmark text-xl">
+                <CraneWordmark />
               </span>
-              <span className="site-name truncate">{site.name}</span>
-              {i === index && <Check className="ml-auto shrink-0" size={15} />}
             </Link>
-          ))}
-        </div>
-        <div className="flex shrink-0 items-center">
-          <Link
-            className={stepClass}
-            prefetch={false}
-            href={previous.href}
-            onNavigate={collapse}
-            aria-label={`Previous site: ${previous.name}`}
-            aria-keyshortcuts="ArrowLeft"
-            title={previous.name + " (←)"}
-          >
-            <ArrowLeft />
-          </Link>
-          <span
-            aria-live="polite"
-            className="site-name flex-1 truncate text-center"
-          >
-            {site.name}
-          </span>
-          <Link
-            className={stepClass}
-            prefetch={false}
-            href={next.href}
-            onNavigate={collapse}
-            aria-label={`Next site: ${next.name}`}
-            aria-keyshortcuts="ArrowRight"
-            title={next.name + " (→)"}
-          >
-            <ArrowRight />
-          </Link>
-        </div>
+            <Button
+              className="absolute top-0 right-11 size-11 text-(--brass) hover:text-primary focus-visible:ring-inset"
+              variant="ghost"
+              size="icon-lg"
+              aria-pressed={marked}
+              aria-label={`Save ${site.name}`}
+              title={marked ? "Remove from saved" : "Save site"}
+              onClick={() => bookmark(site.href, !marked)}
+            >
+              <Bookmark fill={marked ? "currentColor" : "none"} />
+            </Button>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-y border-(--mount) bg-popover p-1.5 [scrollbar-width:thin]">
+              {sites.map((site, i) => (
+                <Link
+                  key={site.href}
+                  ref={i === index ? current : undefined}
+                  className="flex h-9 items-center gap-3 rounded-sm px-2.5 hover:bg-muted focus-visible:outline-2 -outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-secondary aria-[current=page]:text-primary pointer-coarse:h-10.5"
+                  href={site.href}
+                  prefetch={false}
+                  aria-current={i === index ? "page" : undefined}
+                  onNavigate={collapse}
+                >
+                  <span aria-hidden="true" className="site-number">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span className="site-name truncate">{site.name}</span>
+                  {i === index && <Check className="ml-auto shrink-0" size={15} />}
+                </Link>
+              ))}
+            </div>
+            <div className="flex shrink-0 items-center">
+              <Link
+                className={stepClass}
+                prefetch={false}
+                href={previous.href}
+                onNavigate={collapse}
+                aria-label={`Previous site: ${previous.name}`}
+                aria-keyshortcuts="ArrowLeft"
+                title={previous.name + " (←)"}
+              >
+                <ArrowLeft />
+              </Link>
+              <span
+                aria-live="polite"
+                className="site-name flex-1 truncate text-center"
+              >
+                {site.name}
+              </span>
+              <Link
+                className={stepClass}
+                prefetch={false}
+                href={next.href}
+                onNavigate={collapse}
+                aria-label={`Next site: ${next.name}`}
+                aria-keyshortcuts="ArrowRight"
+                title={next.name + " (→)"}
+              >
+                <ArrowRight />
+              </Link>
+            </div>
+          </>
+        )}
       </div>
     </nav>
   );
