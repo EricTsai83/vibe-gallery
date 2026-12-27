@@ -62,6 +62,43 @@ test("Mae Lee slides out the CD and spins it when a track opens", async ({
   await expect(site.locator("#Album details[open]")).toHaveCount(1);
 });
 
+test("Mae Lee folds track notes back up and clears the touch highlight", async ({
+  page,
+  isMobile,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const site = await open(page, "mae-lee");
+  const track = site.locator("#Album details").first();
+  const title = track.locator("summary");
+  const toggle = () => (isMobile ? title.tap() : title.click());
+  const color = await title.evaluate((el) => getComputedStyle(el).color);
+  const closed = await track.evaluate((el) => el.offsetHeight);
+  await toggle();
+  await expect(track.locator("p")).toBeVisible();
+  const expanded = await track.evaluate(async (el) => {
+    await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished));
+    return el.offsetHeight;
+  });
+  expect(expanded).toBeGreaterThan(closed);
+
+  // WebKit can animate the grid while the actual row snaps shut.
+  await toggle();
+  const heights = await track.evaluate(async (el, closed) => {
+    const samples = [];
+    while (el.offsetHeight > closed) {
+      samples.push(el.offsetHeight);
+      await new Promise(requestAnimationFrame);
+    }
+    return samples;
+  }, closed);
+  expect(heights.some((height) => height < expanded)).toBe(true);
+  await expect(track.locator("p")).toBeHidden();
+  if (isMobile) {
+    await expect(title).toHaveCSS("color", color);
+    await expect(title).toHaveCSS("padding-left", "0px");
+  }
+});
+
 test("Mae Lee opens the album notes and saves a concept photo", async ({
   page,
 }) => {
