@@ -7,6 +7,7 @@
 @group(0) @binding(6) var<uniform> strips: vec4f;
 @group(0) @binding(7) var<uniform> foilStrength: f32;
 @group(0) @binding(8) var<uniform> contourLight: vec4f;
+@group(0) @binding(9) var linear: sampler;
 
 fn contourRelief(xy: vec2i, color: vec3f) -> vec3f {
   // In Contour, the ornament texture stores signed slopes instead of ink.
@@ -92,11 +93,14 @@ fn tiltedFoil(uv: vec2f, xy: vec2i, base: vec3f) -> vec3f {
   return mix(result, inlay.rgb, inlay.a * exposure);
 }
 
-@fragment fn fs_main(@location(0) uv:vec2f,@builtin(position) coord:vec4f) -> @location(0) vec4f {
-  let base = textureLoad(printLayer,vec2i(coord.xy),0).rgb;
+@fragment fn fs_main(@location(0) uv:vec2f) -> @location(0) vec4f {
+  // Sample the centre of each 2×2 block on phones. The engraving and
+  // bevel still use the original print coordinates.
+  let xy = vec2i(uv * vec2f(textureDimensions(printLayer)));
+  let base = textureSampleLevel(printLayer, linear, uv, 0.).rgb;
   if (light.z == 2.0) {return vec4f(base,1.0);}
   if (tilted > .5) {
-    return vec4f(tiltedFoil(uv,vec2i(coord.xy),base),1.);
+    return vec4f(tiltedFoil(uv,xy,base),1.);
   }
   let p=uv*vec2f(1,1.4);
   let delta=(uv-light.xy)*vec2f(1,1.4);
@@ -127,7 +131,7 @@ fn tiltedFoil(uv: vec2f, xy: vec2i, base: vec3f) -> vec3f {
   let polished=base+(1.0-base)*(.13*beam+.09*flake);
   var finish=mix(color,polished,metal*.72);
   if (iridescent > .5) {
-    let ink=textureLoad(metalInk,vec2i(coord.xy),0).a;
+    let ink=textureLoad(metalInk,xy,0).a;
     if (ink>0.) {
       let rainbow=spectrum(1.58*sweep+.58);
       let strength=(.35+.44*beam)*ink;
@@ -135,9 +139,9 @@ fn tiltedFoil(uv: vec2f, xy: vec2i, base: vec3f) -> vec3f {
     }
   }
   if (light.z == 3. && contourLight.z > 0.) {
-    finish = contourRelief(vec2i(coord.xy), finish);
+    finish = contourRelief(xy, finish);
   } else if (light.z==3.0 && abs(sweep)<.42) {
-    let inlay=textureLoad(ornament,vec2i(coord.xy),0);
+    let inlay=textureLoad(ornament,xy,0);
     let intensity=1.0-smoothstep(.0,.42,abs(sweep));
     finish=mix(finish,inlay.rgb,inlay.a*intensity*.93);
   }

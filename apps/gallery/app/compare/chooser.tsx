@@ -2,7 +2,7 @@
 
 import "./chooser.css";
 import { useState } from "react";
-import Image from "next/image";
+import Cover from "../cover";
 import Link from "next/link";
 import { ArrowRight, Columns2, X } from "lucide-react";
 import {
@@ -86,9 +86,8 @@ export default function Chooser({
                 onClick={() => toggle(site)}
               >
                 {site.cover && (
-                  <Image
+                  <Cover
                     src={site.cover}
-                    unoptimized
                     alt=""
                     width={84}
                     height={56}
@@ -113,9 +112,8 @@ export default function Chooser({
               onClick={() => toggle(site)}
             >
               {site.cover ? (
-                <Image
+                <Cover
                   src={site.cover}
-                  unoptimized
                   alt={site.name}
                   width={60}
                   height={40}
