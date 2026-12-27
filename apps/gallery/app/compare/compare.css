@@ -326,8 +326,14 @@
     grid-column: 1/-1;
     grid-row: 4;
   }
-  .ink-compare:has(.pair-details) .pair-work {
+  /* Keep the frame and its viewport intact. Chromium skips the hidden
+     subtree, while WebKit also needs the document outside the viewport
+     to suspend animation callbacks. */
+  .ink-compare:has(.pair-details) .pair-work,
+  .pair-work[data-active="false"] {
     visibility: hidden;
+    content-visibility: hidden;
+    transform: translateX(-110vw);
   }
   .pair-details {
     grid-row: 4;
@@ -365,9 +371,6 @@
     background: var(--primary);
     color: var(--primary-foreground);
     min-height: 44px;
-  }
-  .pair-work[data-active="false"] {
-    visibility: hidden;
   }
 }
 @media (max-width: 370px) {
