@@ -22,6 +22,7 @@ A gallery of interactive React projects built with AI.
 | [Kado](https://vg.ericts.com/sites/kado/) | Architecture studio | [Code](sites/kado) |
 | [Little Planet](https://vg.ericts.com/sites/little-planet/) | Island puzzle game | [Code](sites/little-planet) |
 | [Tavola](https://vg.ericts.com/sites/crema/) | Roman trattoria | [Code](sites/crema) |
+| [badass](https://vg.ericts.com/sites/prism/) | Holographic cards and custom card studio | [Code](sites/prism) |
 
 ## Run locally
 

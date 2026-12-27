@@ -1,0 +1,29 @@
+import { init, surface, texture, type Gpu } from "vgpu";
+import { height, width } from "./print";
+
+const size = [width, height] as const;
+
+export function openGpu() {
+  return init().catch(() => null);
+}
+
+export function cardSurface(gpu: Gpu) {
+  const canvas = document.createElement("canvas");
+  canvas.dataset.engine = "vgpu";
+  return { canvas, output: surface(gpu, canvas, { size, autoResize: false }) };
+}
+
+export function upload(gpu: Gpu, source: HTMLCanvasElement) {
+  const layer = texture(gpu, {
+    kind: "2d",
+    size,
+    format: "rgba8unorm",
+    usage: ["texture_binding", "copy_dst", "render_attachment"],
+  });
+  gpu.gpu.queue.copyExternalImageToTexture(
+    { source },
+    { texture: layer.gpu },
+    size,
+  );
+  return layer;
+}

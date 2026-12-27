@@ -45,9 +45,15 @@ export function WaveBackground() {
 }
 ```
 
+### Holographic cards
+
+[Badass](sites/prism) uses [vgpu](https://vgpu.sh/) with a Canvas 2D fallback. Move a finger or pointer over a card to shift the reflection. **Reveal** switches between gold SSR and silver UR editions in either direction. The arrows switch instantly. Toggle **Foil** to compare the matte print, then save a PNG.
+
+Open **Studio** to try the same finishes with your own images. Choose one image for both editions or a different one for each. Enter an optional name, choose Solar or Neon and drag the slider to preview the transition. Files stay in the browser until reload. Use `?studio` on the standalone Vite page to open the editor directly.
+
 ## Develop and test
 
-The [Next.js gallery](apps/gallery) and [works](sites) share a pnpm workspace. Turborepo follows the gallery's workspace dependencies and builds the works in parallel. Next.js then renders the gallery and all work routes into one static export. The gallery imports Between Worlds directly so scene links stay in the address bar. The other nine works run their Vite builds in iframes.
+The [Next.js gallery](apps/gallery) and [works](sites) share a pnpm workspace. Turborepo follows the gallery's workspace dependencies and builds the works in parallel. Next.js then renders the gallery and all work routes into one static export. The gallery imports Between Worlds directly so scene links stay in the address bar. The other ten works run their Vite builds in iframes.
 
 - Run `pnpm build` from the root for a complete release. Each selected workspace runs its uncached clean task before building or restoring cached files. Clean tasks still run on cache hits.
 - Inspect the build graph with `pnpm exec turbo run build --filter=@vibe-gallery/gallery --dry`. For local debugging of one work, use `pnpm exec turbo run build --filter=@static/forma`.

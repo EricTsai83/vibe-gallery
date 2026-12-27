@@ -189,5 +189,29 @@
     "tests": [
       "Playwright"
     ]
+  },
+  "/works/prism/index.html": {
+    "name": "badass",
+    "slug": "prism",
+    "category": "Experimental",
+    "compact": true,
+    "cover": "/gallery/prism.webp",
+    "keywords": "Hisoka Frieza foil trading cards holographic manga anime 全息 閃卡 收藏卡 西索 佛利沙",
+    "accession": "VG-013",
+    "caption": "A band of rainbow foil catches the edge of a black spade.",
+    "reading": "Move a finger or pointer across Hisoka’s playing card or Frieza’s armor to shift the light. Compare Prism and Shatter, or switch Foil off to see the ink underneath. Choose Reveal to see the selected character’s UR card, or open Studio to use your own images.",
+    "stack": [
+      "React",
+      "Vite",
+      "TypeScript",
+      "Tailwind CSS",
+      "vgpu",
+      "WebGPU",
+      "WGSL",
+      "Canvas 2D"
+    ],
+    "tests": [
+      "Playwright"
+    ]
   }
 }
