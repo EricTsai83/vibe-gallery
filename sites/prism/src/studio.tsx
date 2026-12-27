@@ -9,14 +9,17 @@ import { Pause, Play } from "lucide-react";
 import { Collection, initialLights } from "./collection";
 import { Effects, EffectSwitch } from "./effects";
 import { Editor } from "./editor";
+import type { Relief } from "./relief";
 import type { Design } from "./composition";
 import type { Card, Print } from "./print";
 import { sample } from "./reveal";
 
+type Side = { design: Design; relief: Relief };
+
 export type Setup = {
   gold: boolean;
-  draft?: Design;
-  cover?: Design;
+  draft?: Side;
+  cover?: Side;
   result?: { front: Print; back: Print | null };
   animate: boolean;
   finish: number;

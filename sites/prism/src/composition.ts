@@ -1,4 +1,5 @@
 import { drawFrame, height, sheet, width, type Print } from "./print";
+import { studioNormals, type Relief } from "./relief";
 
 export const layouts = ["Full bleed", "Framed", "Caption"] as const;
 export const fonts = {
@@ -143,6 +144,7 @@ export function paintImage(
 export function compose(
   design: Design,
   image: HTMLImageElement,
+  relief: Relief,
   ctx = sheet(),
 ) {
   paintImage(ctx, design, image);
@@ -157,7 +159,12 @@ export function compose(
     }
   }
   const bounds = design.layers.map((item) => paintText(ctx, item));
-  return { print, bounds };
+  const surface = {
+    normals: () => studioNormals(ctx.canvas, relief),
+    depth: relief.depth / 100,
+    shine: relief.shine / 100,
+  };
+  return { print: { ...print, relief: surface }, bounds };
 }
 
 // Measure and draw with the same font and scale so pointer targets follow long labels.

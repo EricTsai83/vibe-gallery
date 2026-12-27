@@ -8,6 +8,7 @@ import {
 import {
   Download,
   ImagePlus,
+  Layers,
   LockKeyhole,
   Move,
   PanelsTopLeft,
@@ -20,8 +21,8 @@ import {
   ZoomIn,
 } from "lucide-react";
 import { createPortal } from "react-dom";
-import { height, sheet, width } from "./print";
-import { liveFinish, MATTE, savePng } from "./renderer";
+import { height, sheet, width, type ReliefSurface } from "./print";
+import { ETCH, liveFinish, MATTE, savePng, type Finish } from "./renderer";
 import { FinishControls } from "./effects";
 import {
   blank,
@@ -40,9 +41,16 @@ import {
   type Position,
 } from "./composition";
 import type { StudioProps } from "./studio";
+import { defaultRelief, type Relief } from "./relief";
+import { ReliefTools, StrokeOverlay, type Tool } from "./relief-tools";
 import "./editor.css";
 
-const tabs = { Layout: PanelsTopLeft, Text: Type, Preview: Sparkles };
+const tabs = {
+  Layout: PanelsTopLeft,
+  Text: Type,
+  Relief: Layers,
+  Preview: Sparkles,
+};
 type Tab = keyof typeof tabs;
 const sampleUrl = new URL("./reika.webp", import.meta.url).href;
 
@@ -86,13 +94,17 @@ export function Editor({
   lightsRef,
 }: StudioProps) {
   const [backSide, setBackSide] = useState(false);
-  const front = setup.draft ?? example;
-  const design = backSide && setup.cover ? setup.cover : front;
+  const front = setup.draft ?? { design: example, relief: defaultRelief };
+  const { design, relief } = backSide && setup.cover ? setup.cover : front;
+  const side = backSide ? "cover" : "draft";
   const index = backSide ? 0 : 1;
   const { artwork, layers, layout, zoom, fit } = design;
   const { finish } = setup;
   const foil = finish !== MATTE;
-  const [tab, setTab] = useState<Tab>("Layout");
+  const [tab, setTab] = useState<Tab>(finish === ETCH ? "Relief" : "Layout");
+  const [tool, setTool] = useState<Tool>("Light");
+  const [size, setSize] = useState(100);
+  const { auto, strokes } = relief;
   const [active, setActive] = useState(0);
   const [sample, setSample] = useState<HTMLImageElement>();
   const [error, setError] = useState("");
@@ -116,6 +128,10 @@ export function Editor({
   const [live] = useState(liveFinish);
   const [compiled, setCompiled] = useState(false);
   const frame = useRef(0);
+  const prepared = useRef<{
+    effect: Finish | null;
+    surface: ReliefSurface;
+  } | null>(null);
 
   useEffect(() => {
     let disposed = false;
@@ -142,7 +158,7 @@ export function Editor({
     };
   }, []);
   useEffect(() => {
-    if (front.artwork) return;
+    if (front.design.artwork) return;
     let stopped = false;
     const img = new Image();
     img.src = sampleUrl;
@@ -157,13 +173,41 @@ export function Editor({
     return () => {
       stopped = true;
     };
-  }, [front.artwork]);
+  }, [front.design.artwork]);
 
   useLayoutEffect(() => {
     if (!image || !fontsReady) return;
-    const result = compose(design, image, ctx);
+    const result = compose(
+      design,
+      image,
+      { ...defaultRelief, auto, strokes },
+      ctx,
+    );
     bounds.current = result.bounds;
-    const effect = foil ? live.refresh(result.print, index) : null;
+    prepared.current = {
+      effect: foil ? live.refresh(result.print, index) : null,
+      surface: result.print.relief,
+    };
+  }, [
+    image,
+    fontsReady,
+    design,
+    auto,
+    strokes,
+    ctx,
+    foil,
+    live,
+    index,
+    compiled,
+  ]);
+
+  // Only the light changes while dragging either slider. Keep the composed
+  // print, contour pixels and GPU textures alive between those frames.
+  useLayoutEffect(() => {
+    if (!image || !fontsReady || !prepared.current) return;
+    const { effect, surface } = prepared.current;
+    surface.depth = relief.depth / 100;
+    surface.shine = relief.shine / 100;
     const box = bounds.current[active];
     if (selection.current && box) {
       Object.assign(selection.current.style, {
@@ -209,6 +253,7 @@ export function Editor({
   }, [
     image,
     design,
+    relief,
     active,
     tab,
     finish,
@@ -221,29 +266,52 @@ export function Editor({
     lightsRef,
   ]);
 
+  function editRelief(patch: Partial<Relief>) {
+    update({
+      [side]: { design, relief: { ...relief, ...patch } },
+      result: undefined,
+    });
+  }
+  function chooseFinish(mode: number) {
+    update({ finish: mode });
+    if (mode === ETCH) setTab("Relief");
+    else if (tab === "Relief") setTab("Layout");
+    setTool("Light");
+  }
   function showSide(back: boolean) {
     setBackSide(back);
+    setTool("Light");
     setActive(0);
     setTab("Layout");
   }
-  const alternate = !setup.cover && front.layout === "Framed" && front.artwork;
+  const alternate =
+    !setup.cover && front.design.layout === "Framed" && front.design.artwork;
   function openPreview() {
-    const source = front.artwork?.image ?? sample;
+    const source = front.design.artwork?.image ?? sample;
     if (!source) return;
     const back: Design | undefined = alternate
-      ? { ...front, metal: front.metal === "Gold" ? "Silver" : "Gold" }
-      : setup.cover;
+      ? {
+          ...front.design,
+          metal: front.design.metal === "Gold" ? "Silver" : "Gold",
+        }
+      : setup.cover?.design;
     update({
       result: {
-        front: compose(front, source).print,
-        back: back?.artwork ? compose(back, back.artwork.image).print : null,
+        front: compose(front.design, source, front.relief).print,
+        back: back?.artwork
+          ? compose(
+              back,
+              back.artwork.image,
+              setup.cover?.relief ?? front.relief,
+            ).print
+          : null,
       },
     });
     preview();
   }
-  function change(patch: Partial<Design>) {
+  function change(patch: Partial<Design>, nextRelief = relief) {
     update({
-      [backSide ? "cover" : "draft"]: { ...design, ...patch },
+      [side]: { design: { ...design, ...patch }, relief: nextRelief },
       result: undefined,
     });
   }
@@ -263,7 +331,10 @@ export function Editor({
     setError("");
     showSide(backSide);
     update({
-      [backSide ? "cover" : "draft"]: artwork ? { ...blank, artwork } : example,
+      [side]: {
+        design: artwork ? { ...blank, artwork } : example,
+        relief: defaultRelief,
+      },
       finish: MATTE,
       result: undefined,
       gold: true,
@@ -279,17 +350,27 @@ export function Editor({
       if (ticket.current !== id) return;
       if (back)
         update({
-          cover: { ...(setup.cover ?? blank), ...centered, artwork: source },
+          cover: {
+            design: {
+              ...(setup.cover?.design ?? blank),
+              ...centered,
+              artwork: source,
+            },
+            relief: defaultRelief,
+          },
           result: undefined,
         });
       else {
         // Never stamp the example title onto a user's print.
-        change({
-          ...centered,
-          artwork: source,
-          layers: layers.filter((item) => !item.placeholder),
-          layout: design === example ? blank.layout : layout,
-        });
+        change(
+          {
+            ...centered,
+            artwork: source,
+            layers: layers.filter((item) => !item.placeholder),
+            layout: design === example ? blank.layout : layout,
+          },
+          defaultRelief,
+        );
         setActive(0);
         setTab("Layout");
       }
@@ -308,7 +389,8 @@ export function Editor({
     };
   }
   function startDrag(e: PointerEvent<HTMLCanvasElement>) {
-    if (!ready || !image || !e.isPrimary || e.button !== 0) return;
+    if (tab === "Relief" || !ready || !image || !e.isPrimary || e.button !== 0)
+      return;
     const start = point(e);
     const index = bounds.current.findLastIndex(
       (b) =>
@@ -380,10 +462,12 @@ export function Editor({
         setOver(true);
       }}
       onDragLeave={(e) => {
-        if (!(
-          e.relatedTarget instanceof Node &&
-          e.currentTarget.contains(e.relatedTarget)
-        ))
+        if (
+          !(
+            e.relatedTarget instanceof Node &&
+            e.currentTarget.contains(e.relatedTarget)
+          )
+        )
           setOver(false);
       }}
       onDrop={(e) => {
@@ -419,7 +503,13 @@ export function Editor({
                 move(index, origin.x + p.x - start.x, origin.y + p.y - start.y);
               }}
               onKeyDown={(e) => {
-                if (!ready || !image || !e.key.startsWith("Arrow")) return;
+                if (
+                  tab === "Relief" ||
+                  !ready ||
+                  !image ||
+                  !e.key.startsWith("Arrow")
+                )
+                  return;
                 e.preventDefault();
                 const index = tab === "Text" && layer ? active : -1;
                 const { x, y } =
@@ -442,6 +532,16 @@ export function Editor({
                 );
               }}
             />
+            {ready && tab === "Relief" && tool !== "Light" && (
+              <StrokeOverlay
+                key={tool}
+                erase={tool === "Erase"}
+                size={size}
+                commit={(stroke) =>
+                  editRelief({ strokes: [...relief.strokes, stroke] })
+                }
+              />
+            )}
             {tab === "Text" && layer && (
               <span ref={selection} className="selection" />
             )}
@@ -450,13 +550,16 @@ export function Editor({
         <FinishControls
           finish={finish}
           locked={pending}
-          change={(finish) => update({ finish })}
+          change={chooseFinish}
         />
       </div>
       <div className="inspector">
         <div className="inspector-heading">
           <h2>{artwork ? "Your card" : "Try the sample"}</h2>
-          <button onClick={reset} title="Reset layout and text on this side">
+          <button
+            onClick={reset}
+            title="Reset layout, text and relief on this side"
+          >
             <RotateCcw /> Reset
           </button>
         </div>
@@ -481,7 +584,10 @@ export function Editor({
             <button
               key={name}
               aria-pressed={tab === name}
-              onClick={() => setTab(name as Tab)}
+              onClick={() => {
+                if (name === "Relief") chooseFinish(ETCH);
+                else setTab(name as Tab);
+              }}
             >
               <Icon />
               {name}
@@ -661,6 +767,16 @@ export function Editor({
               )}
             </>
           )}
+          {tab === "Relief" && (
+            <ReliefTools
+              relief={relief}
+              change={editRelief}
+              tool={tool}
+              select={setTool}
+              size={size}
+              resize={setSize}
+            />
+          )}
           {tab === "Preview" && (
             <>
               <p>
@@ -673,7 +789,7 @@ export function Editor({
               <div className="cover-input property-row">
                 <PictureInput
                   name="Upload card back"
-                  file={setup.cover?.artwork?.name}
+                  file={setup.cover?.design.artwork?.name}
                   load={(file) => load(file, true)}
                 />
                 {setup.cover && (
@@ -711,11 +827,19 @@ export function Editor({
           )}
           <p id="drag-help" hidden={tab === "Preview"}>
             <Move />
-            {tab === "Text"
-              ? "Drag text on the card to position it."
-              : foil
-                ? "Move the light over the card. Drag to crop."
-                : "Zoom in or drag to reframe your image."}
+            {tab === "Relief"
+              ? tool === "Brush"
+                ? "Paint to raise details. Turn off Auto to start flat."
+                : tool === "Erase"
+                  ? "Drag to flatten raised areas."
+                  : relief.auto
+                    ? "Auto follows image contours. Drag to move the light."
+                    : "Only brush strokes are raised. Drag to move the light."
+              : tab === "Text"
+                ? "Drag text on the card to position it."
+                : foil
+                  ? "Move the light over the card. Drag to crop."
+                  : "Zoom in or drag to reframe your image."}
           </p>
         </div>
         <div className="export">

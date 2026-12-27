@@ -57,7 +57,7 @@ function rainbowSilver(image: HTMLCanvasElement, silver: HTMLCanvasElement) {
 }
 
 function canvasFinish(
-  { image, trim, silver }: Print,
+  { image, trim, silver, relief: studio }: Print,
   index: number,
   card?: Card,
   ctx = sheet(),
@@ -67,6 +67,7 @@ function canvasFinish(
   let tilt: ReturnType<typeof tiltedFoil> | undefined;
   const canvas = ctx.canvas;
   canvas.dataset.engine = "canvas";
+  let custom: ReturnType<typeof canvasContour> | undefined;
   let engrave: ReturnType<typeof canvasEngraving> | undefined;
   const colors = [
     "#ff3587",
@@ -132,7 +133,13 @@ function canvasFinish(
       }
       ctx.restore();
       rainbow?.(ctx, sx, sy);
-      if (contour) contour(ctx, input);
+      if (studio && mode === ETCH) {
+        ctx.globalAlpha = 1 - studio.shine;
+        ctx.drawImage(image, 0, 0, width, height);
+        ctx.globalAlpha = 1;
+        custom ??= canvasContour(image, false, studio);
+        custom(ctx, input);
+      } else if (contour) contour(ctx, input);
       else if (mode === ETCH) {
         engrave ??= canvasEngraving(card);
         engrave(ctx, sx, sy);
@@ -195,6 +202,7 @@ function deckCanvas(print: Print, index: number, card: Card): Finish {
     small = canvasFinish(
       {
         image: halfPrint(print.image),
+        relief: print.relief,
         trim: trim ?? undefined,
         silver: print.silver ? trim : null,
       },

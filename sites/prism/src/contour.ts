@@ -1,4 +1,4 @@
-import { sheet, width, height } from "./print";
+import { sheet, width, height, type ReliefSurface } from "./print";
 import type { reflection } from "./reflection";
 import { contourNormals } from "./surface";
 import { core } from "./orb";
@@ -23,8 +23,12 @@ export function contourLight(light: Light, vortex: boolean) {
   return [x * scale, y * scale, 0.38 * scale, vortex ? 1 : 0] as const;
 }
 
-function surface(image: HTMLCanvasElement, vortex: boolean) {
-  const pixels = contourNormals(image, vortex);
+function surface(
+  image: HTMLCanvasElement,
+  vortex: boolean,
+  studio?: ReliefSurface,
+) {
+  const pixels = studio?.normals() ?? contourNormals(image, vortex);
   const tile = document.createElement("canvas");
   tile.width = pixels.width;
   tile.height = pixels.height;
@@ -34,8 +38,12 @@ function surface(image: HTMLCanvasElement, vortex: boolean) {
   return { pixels, layer, draw };
 }
 
-export function contourTexture(image: HTMLCanvasElement, vortex: boolean) {
-  const { pixels, layer, draw } = surface(image, vortex);
+export function contourTexture(
+  image: HTMLCanvasElement,
+  vortex: boolean,
+  studio?: ReliefSurface,
+) {
+  const { pixels, layer, draw } = surface(image, vortex, studio);
   layer.putImageData(pixels, 0, 0);
   const full = sheet();
   draw(full);
@@ -43,8 +51,12 @@ export function contourTexture(image: HTMLCanvasElement, vortex: boolean) {
 }
 
 // Canvas evaluates the same signed slopes and highlights as foil.wgsl.
-export function canvasContour(image: HTMLCanvasElement, vortex: boolean) {
-  const { pixels, layer, draw } = surface(image, vortex);
+export function canvasContour(
+  image: HTMLCanvasElement,
+  vortex: boolean,
+  studio?: ReliefSurface,
+) {
+  const { pixels, layer, draw } = surface(image, vortex, studio);
   const data = pixels.data;
   const overlay = layer.createImageData(pixels.width, pixels.height);
   const out = overlay.data;
@@ -57,7 +69,14 @@ export function canvasContour(image: HTMLCanvasElement, vortex: boolean) {
       const facing = x * lx + y * ly;
       const blue = data[p + 2] / 255;
       let value: number;
-      if (vortex && blue > 0.5) {
+      if (studio) {
+        const slope = facing * studio.depth;
+        const glint = Math.max(0, slope);
+        value = slope * 1.35 + glint * glint * studio.shine * 2;
+        out[p] = value > 0 ? 232 : 12;
+        out[p + 1] = value > 0 ? 251 : 10;
+        out[p + 2] = value > 0 ? 255 : 32;
+      } else if (vortex && blue > 0.5) {
         // The energy is self-lit. Let the ink define the only white core.
         value = 0.86 * facing - 0.24 * (x * x + y * y);
         out[p] = value > 0 ? 194 : 15;

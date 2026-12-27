@@ -66,6 +66,7 @@ main.editor-view {
 }
 
 .inspector {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   align-self: center;
@@ -163,9 +164,12 @@ main.editor-view {
   gap: 8px;
 }
 .edit-tabs {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
   border-bottom: 1px solid #ffffff1c;
 }
 .edit-tabs button {
+  gap: 5px;
   min-height: 44px;
   font-weight: 650;
   padding-bottom: 8px;
@@ -688,4 +692,59 @@ main.editor-view {
 @media (min-width: 350px) and (max-width: 720px) and (min-height: 501px) {
   .workbench .modes .finish span { display: block }
   .workbench .modes button { padding-inline: 9px }
+}
+
+@container (max-width: 317px) {
+  .edit-tabs svg {
+    display: none;
+  }
+}
+.stroke-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  fill: none;
+  border-radius: inherit;
+  cursor: crosshair;
+}
+.stroke-overlay > * {
+  pointer-events: none;
+}
+.stroke-overlay circle {
+  stroke: white;
+  stroke-width: 1.5px;
+  filter: drop-shadow(0 0 3px #000);
+}
+.relief-tools {
+  display: grid;
+  gap: 10px;
+}
+.relief-tools .segmented {
+  margin: 0;
+}
+.relief-tools .segmented button {
+  flex: 1;
+  min-height: 34px;
+}
+.relief-tools .segmented button[aria-pressed="true"] {
+  color: var(--tone);
+  background: #92f6df20;
+}
+.relief-tools label span {
+  min-width: 68px;
+}
+.relief-actions button {
+  min-height: 32px;
+  font-size: 12px;
+  gap: 5px;
+}
+.relief-actions button:disabled {
+  cursor: default;
+}
+@media (max-width: 720px), (max-height: 760px) {
+  .relief-tools {
+    gap: 6px;
+  }
 }
