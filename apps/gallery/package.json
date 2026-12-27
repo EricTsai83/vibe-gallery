@@ -38,6 +38,7 @@
     "@static/mae-lee": "workspace:*",
     "@static/kado": "workspace:*",
     "@static/little-planet": "workspace:*",
-    "@static/crema": "workspace:*"
+    "@static/crema": "workspace:*",
+    "@static/prism": "workspace:*"
   }
 }

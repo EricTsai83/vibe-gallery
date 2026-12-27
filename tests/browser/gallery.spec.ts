@@ -170,8 +170,8 @@ test("category menu follows search results and resets from Saved", async ({
   await experimental.click();
   await expect(category).toHaveText(/Experimental\s*1/);
   await page.getByLabel("Clear search").click();
-  await expect(page.getByRole("article")).toHaveCount(3);
-  await expect(category).toHaveText(/Experimental\s*3/);
+  await expect(page.getByRole("article")).toHaveCount(4);
+  await expect(category).toHaveText(/Experimental\s*4/);
   await category.press("Enter");
   await expect(experimental).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("ArrowDown");
@@ -333,8 +333,10 @@ test("preview pages follow the filtered collection and reopen at the selected wo
   await trigger.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toHaveAccessibleName("Little Planet");
-  await expect(dialog).toContainText("3 / 3");
+  await expect(dialog).toContainText("3 / 4");
   await dialog.getByRole("button", { name: "Next work" }).click();
+  await expect(dialog).toHaveAccessibleName("badass");
+  await page.keyboard.press("ArrowRight");
   await expect(dialog).toHaveAccessibleName("Phase Shift");
   await page.keyboard.press("ArrowRight");
   await expect(dialog).toHaveAccessibleName("Forma");
@@ -347,6 +349,8 @@ test("preview pages follow the filtered collection and reopen at the selected wo
     "href",
     "/sites/phase-shift/",
   );
+  await page.keyboard.press("ArrowLeft");
+  await expect(dialog).toHaveAccessibleName("badass");
   await dialog.getByRole("button", { name: "Previous work" }).click();
   await expect(dialog).toHaveAccessibleName("Little Planet");
   await expect(dialog.getByRole("link")).toHaveAttribute(
@@ -373,7 +377,7 @@ test("stack discovery works in the grid, list, notes and comparison", async ({
   const cards = page.getByRole("article");
   await expect(cards.nth(3)).toContainText("Noma");
   await page.getByRole("searchbox").fill("React Vite Tailwind");
-  await expect(cards).toHaveCount(10);
+  await expect(cards).toHaveCount(11);
   for (const card of await cards.all())
     await expect(card).toContainText("React · Vite");
   await page.getByRole("searchbox").fill("vitest");
