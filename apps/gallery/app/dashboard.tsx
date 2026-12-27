@@ -48,7 +48,14 @@ import { Switch } from "@/components/ui/switch";
 import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
-import { matches, samples, siteId, type Site } from "./catalog";
+import {
+  byName,
+  isFeatured,
+  matches,
+  samples,
+  siteId,
+  type Site,
+} from "./catalog";
 import Chooser from "./compare/chooser";
 import WorkFrame from "./work-frame";
 import Appearance from "./appearance";
@@ -535,12 +542,30 @@ export default function Dashboard({ sites }: { sites: Site[] }) {
         name === ALL ||
         (name === SAVED ? isSaved(site) : site.category === name),
     );
+  const showPicks = !list && section === ALL && !query.trim();
   const visible = inSection(section);
+  if (!showPicks) visible.sort(byName);
+  const pickCount = showPicks ? visible.filter(isFeatured).length : 0;
   const emptySaved = section === SAVED && !query.trim();
   function choose(name: string) {
     setSection(name);
     showFirstResult();
   }
+
+  const cards = visible.map((site, index) => (
+    <SiteCard
+      key={siteId(site)}
+      site={site}
+      query={query}
+      list={list}
+      saved={isSaved(site)}
+      onDetails={() => setExhibit({ sites: visible, index })}
+      onSave={(pressed) => {
+        bookmark(siteId(site), pressed);
+        setNotice({ site, pressed });
+      }}
+    />
+  ));
 
   function filter(name: string) {
     const count = inSection(name).length;
@@ -668,22 +693,31 @@ export default function Dashboard({ sites }: { sites: Site[] }) {
             if (open) setNotice(undefined);
           }}
         >
-          <div className={cn("grid", list ? "grid-cols-1" : "ink-grid")}>
-            {visible.map((site, index) => (
-              <SiteCard
-                key={siteId(site)}
-                site={site}
-                query={query}
-                list={list}
-                saved={isSaved(site)}
-                onDetails={() => setExhibit({ sites: visible, index })}
-                onSave={(pressed) => {
-                  bookmark(siteId(site), pressed);
-                  setNotice({ site, pressed });
-                }}
-              />
-            ))}
-          </div>
+          {pickCount > 0 && (
+            <section
+              aria-labelledby="featured-heading"
+              className="featured-sites"
+            >
+              <h2 id="featured-heading" className="collection-heading">
+                Featured
+              </h2>
+              <div className="grid ink-grid featured-grid">
+                {cards.slice(0, pickCount)}
+              </div>
+            </section>
+          )}
+          {visible.length > pickCount && (
+            <div>
+              {pickCount > 0 && (
+                <h2 className="collection-heading">
+                  More sites <span>A–Z</span>
+                </h2>
+              )}
+              <div className={cn("grid", list ? "grid-cols-1" : "ink-grid")}>
+                {cards.slice(pickCount)}
+              </div>
+            </div>
+          )}
           {exhibit && (
             <Exhibit
               collection={sites}
