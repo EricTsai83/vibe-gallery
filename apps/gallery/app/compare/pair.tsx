@@ -3,7 +3,7 @@
 import Cover from "../cover";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -24,8 +24,31 @@ type Entry = Pick<
   "name" | "href" | "stack" | "tests" | "source" | "cover" | "cue" | "detail"
 >;
 
+const sideBySide = "(min-width: 761px)";
+
+function subscribeToLayout(notify: () => void) {
+  const media = window.matchMedia(sideBySide);
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+}
+
+// Keyed by the work, not its side. Once opened, keep the document alive
+// through tab changes, rotation and swaps so its controls retain their state.
+function Preview({ site, visible }: { site: Entry; visible: boolean }) {
+  const [started, setStarted] = useState(visible);
+  if (!started && visible) setStarted(true);
+  return started ? (
+    <WorkFrame title={site.name} src={site.source ?? site.href} />
+  ) : null;
+}
+
 export default function Pair({ sites }: { sites: Entry[] }) {
   const params = useSearchParams();
+  const wide = useSyncExternalStore(
+    subscribeToLayout,
+    () => window.matchMedia(sideBySide).matches,
+    () => false,
+  );
   const { saved, bookmark } = usePreferences();
   const [active, setActive] = useState(0);
   const [details, setDetails] = useState(false);
@@ -46,7 +69,7 @@ export default function Pair({ sites }: { sites: Entry[] }) {
   return (
     <main className="gallery-ui ink-compare">
       <header>
-        <Link href="/" scroll={false} aria-label="Back to gallery">
+        <Link href="/" scroll={false} prefetch={false} aria-label="Back to gallery">
           <ArrowLeft /> Gallery
         </Link>
         <h1>Compare</h1>
@@ -205,7 +228,10 @@ export default function Pair({ sites }: { sites: Entry[] }) {
             data-side={site === left ? "left" : "right"}
             data-active={site === pair[active]}
           >
-            <WorkFrame title={site.name} src={site.source ?? site.href} />
+            <Preview
+              site={site}
+              visible={wide || (!details && site === pair[active])}
+            />
           </div>
         ))}
     </main>
