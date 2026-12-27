@@ -22,19 +22,21 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-test("appearance follows the system or a saved override across gallery views", async ({
+test("the gallery follows the system until one click saves a theme across views", async ({
   page,
 }) => {
-  async function choose(mode: string) {
-    await page.getByRole("button", { name: "Appearance", exact: true }).click();
-    await page.getByRole("button", { name: mode, exact: true }).click();
-    await page.getByLabel("Close appearance").click();
-  }
-
+  const light = page.getByRole("button", { name: "Switch to light mode" });
+  const dark = page.getByRole("button", { name: "Switch to dark mode" });
   const gallery = page.locator(".gallery-ui").first();
   await page.emulateMedia({ colorScheme: "light" });
   await expect(gallery).toHaveCSS("color-scheme", "light");
-  await choose("Dark");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(gallery).toHaveCSS("color-scheme", "dark");
+  await light.click();
+  await expect(gallery).toHaveCSS("color-scheme", "light");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await dark.click();
+  await page.emulateMedia({ colorScheme: "light" });
   await expect(gallery).toHaveCSS("color-scheme", "dark");
   await page.getByRole("button", { name: "Details for Noma" }).click();
   await expect(page.getByRole("dialog")).toHaveCSS("color-scheme", "dark");
@@ -45,20 +47,14 @@ test("appearance follows the system or a saved override across gallery views", a
   await expect(page.getByRole("heading", { name: "Compare" })).toBeVisible();
   await expect(page.getByRole("main")).toHaveCSS("color-scheme", "dark");
   await page.getByLabel("Back to gallery").click();
-  await choose("Light");
+  await light.click();
   await page.emulateMedia({ colorScheme: "dark" });
-  await expect(gallery).toHaveCSS("color-scheme", "light");
-  await choose("System");
-  await expect(gallery).toHaveCSS("color-scheme", "dark");
-  await page.emulateMedia({ colorScheme: "light" });
   await expect(gallery).toHaveCSS("color-scheme", "light");
 });
 
 test("Golden Crane keeps the collection and wordmark across color modes", async ({
   page,
 }) => {
-  const menu = page.getByRole("button", { name: "Appearance", exact: true });
-  const panel = page.getByRole("dialog", { name: "Appearance" });
   const banner = page.getByRole("banner");
   const title = banner.getByRole("img", { name: "Vibe Gallery" });
   await expect(banner).not.toContainText(/web collection|take a tour/i);
@@ -75,10 +71,8 @@ test("Golden Crane keeps the collection and wordmark across color modes", async 
   const wordmark = title.locator("svg");
   await expect(wordmark).toBeVisible();
   const logo = await wordmark.innerHTML();
-  await menu.click();
-  await expect(panel.getByRole("group", { name: "Artwork" })).toHaveCount(0);
-  await expect(panel.getByRole("group", { name: "Color mode" })).toBeVisible();
-  await panel.getByRole("button", { name: "Dark" }).click();
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect.poll(art).toContain("golden-crane-night.webp");
   await expect(banner).toHaveCSS("background-image", "none");
   await expect(banner).toHaveCSS("background-color", "rgb(0, 0, 0)");
@@ -91,8 +85,6 @@ test("Golden Crane keeps the collection and wordmark across color modes", async 
     "background-color",
     "rgb(20, 19, 16)",
   );
-  await page.keyboard.press("Escape");
-  await expect(panel).toBeHidden();
   await expect(search).toHaveValue("In Motion");
   expect(await card.boundingBox()).toEqual(position);
   await page.reload();
