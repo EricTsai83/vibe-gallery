@@ -12,7 +12,7 @@ Run `pnpm --dir sites/prism dev` from the repository root and open `/?studio` on
 - In Flat mode, choosing a foil previews the light once unless reduced motion is enabled.
 - **Etch** works on both editions. On SSR prints the light follows Hisoka’s playing cards and the green flares behind Frieza. On UR prints it follows Hisoka’s hair and Frieza’s energy sphere and lightning. Move across the card or tilt it to shift the highlights. The same relief appears in 2× and Save. Studio generates its own relief from the print.
 - The side arrows change editions instantly. **Reveal** names the target edition and plays the light transition. The **?** button explains controls and keyboard shortcuts.
-- During loading, a thumbnail stands in for the finished print. If the image fails or stalls for 10 seconds, use **Retry** to reload it without clearing the Studio draft.
+- During loading, a static preview shows the frame, title and seal until the interactive finish is ready. If the image fails or stalls for 10 seconds, use **Retry** to reload it without clearing the Studio draft.
 
 ## Studio
 

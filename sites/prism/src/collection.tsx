@@ -607,7 +607,7 @@ function CardView({
       style={
         visible && !finish && !("art" in card)
           ? {
-              backgroundImage: `url(./thumbs/${card.id}.webp)`,
+              backgroundImage: `url(./thumbs/${card.id}-card.webp)`,
             }
           : undefined
       }
