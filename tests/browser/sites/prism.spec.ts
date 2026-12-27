@@ -39,8 +39,10 @@ test("move the reflection, inspect a single print and save its finish", async ({
   } else await hisoka.hover();
   await expect.poll(async () => (await pixels()).equals(original)).toBe(false);
   await expect(button("Prism")).toHaveAttribute("aria-pressed", "true");
-  await button("None").click();
-  await expect(button("None")).toHaveAttribute("aria-pressed", "true");
+  await expect(button("Etch")).toHaveAttribute("aria-pressed", "true");
+  await button("Etch").click();
+  await button("Prism").click();
+  await expect(work.locator(".finish[aria-pressed=true]")).toHaveCount(0);
   await expect(button("Prism")).toHaveAttribute("aria-pressed", "false");
   const matte = await pixels();
   await button("Shatter").click();
@@ -73,6 +75,9 @@ test("Shatter and Prism sweep in and fade back to the print without a flash", as
   await page.goto("/works/prism/index.html?card=frieza-gold");
   const card = page.locator(".face canvas");
   await expect(card).toBeVisible();
+
+  await page.getByRole("button", { name: "Etch", exact: true }).dispatchEvent("click");
+  await page.clock.fastForward(1600);
 
   // Measure how much the preview differs from the unlit card, independent
   // of the palette, rendering engine and display resolution.
@@ -112,7 +117,7 @@ test("Shatter and Prism sweep in and fade back to the print without a flash", as
 
   await select("Shatter");
   const interrupted = await after(550);
-  await select("None");
+  await select("Shatter");
   expect(await after(0)).toBeCloseTo(interrupted);
   expect(await after(120)).toBeLessThan(interrupted);
   expect(await after(180)).toBe(0);
@@ -167,7 +172,7 @@ test("browse the second pair and open each Frieza print", async ({
   await expect(button("Save Frieza UR PNG")).toBeEnabled();
   await expect(page.locator("article:visible")).toHaveCount(1);
   await button("HISOKA").click();
-  await expect(page).toHaveURL(/card=hisoka$/);
+  await expect(page).toHaveURL(/card=hisoka-heart$/);
 });
 
 test("arrows switch editions without thumbnails and Save follows the visible card", async ({
@@ -399,7 +404,7 @@ test("a single upload has live Demo finishes, two metals and exportable reflecti
   await page.getByLabel("Upload image").setInputFiles(await localImage(page));
   await expect(page.getByText("art.png")).toBeVisible();
   await button("Framed").click();
-  await expect(button("None")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".finish[aria-pressed=true]")).toHaveCount(0);
   const silver = await sample();
   await button("Gold").click();
   expect((await sample()) === silver).toBe(false);
@@ -421,10 +426,12 @@ test("a single upload has live Demo finishes, two metals and exportable reflecti
   await button("Etch").click();
   const etched = await sample();
   expect(etched === lit).toBe(false);
-  await button("None").click();
+  await button("Shatter").click();
+  await expect(button("Etch")).toHaveAttribute("aria-pressed", "true");
+  await button("Etch").click();
   expect((await sample()) === silver).toBe(true);
   await button("Preview").click();
-  await expect(button("None")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".finish[aria-pressed=true]")).toHaveCount(0);
   await button("Reveal").click();
   await expect(button("Reveal").locator("svg")).toHaveCount(0);
   const revealBox = await button("Reveal").boundingBox();
@@ -528,7 +535,8 @@ test("character controls switch the embedded collection by name and keyboard", a
   await frieza.press("ArrowLeft");
   await expect(hisoka).toBeFocused();
   await expect(hisoka).toHaveAttribute("aria-pressed", "true");
-  await expect(work.locator("article.hisoka canvas")).toBeVisible();
+  const edition = isMobile ? "hisoka-heart" : "hisoka";
+  await expect(work.locator(`article.${edition} canvas`)).toBeVisible();
 });
 
 test("side arrows and keys cycle only the selected character's cards", async ({
@@ -650,7 +658,8 @@ test("a single print loads only its artwork and recovers from slow edition chang
     await expect(page.getByText("Loading SSR…")).toBeVisible();
     await button("Next card").click();
     await expect(gold).toBeVisible();
-    await button("None").click();
+    await button("Etch").click();
+    await button("Prism").click();
   } finally {
     release();
   }
@@ -658,7 +667,7 @@ test("a single print loads only its artwork and recovers from slow edition chang
   await expect(button("Save Frieza SSR PNG")).toBeEnabled();
   await expect(page.locator("article canvas")).toHaveCount(1);
   await expect(page.getByText("Loading SSR…")).toHaveCount(0);
-  await expect(button("None")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".finish[aria-pressed=true]")).toHaveCount(0);
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
@@ -689,10 +698,13 @@ test("Demo keeps the selected card and foil finish across reveal and Studio", as
   const selected = page
     .getByRole("group", { name: "Card finish" })
     .getByRole("button", { pressed: true });
-  for (const name of ["Shatter", "None", "None", "Shatter"]) {
-    await button(name).click();
-    await expect(selected).toHaveText([name]);
-  }
+  await button("Etch").click();
+  await button("Shatter").click();
+  await expect(selected).toHaveText(["Shatter"]);
+  await button("Shatter").click();
+  await expect(selected).toHaveCount(0);
+  await button("Shatter").click();
+  await expect(selected).toHaveText(["Shatter"]);
   await button("Reveal").click();
   await expect(page.locator(".edition-reveal")).toHaveCount(0);
   await expect(page.locator("article.frieza-ruin canvas")).toBeVisible();
@@ -946,7 +958,8 @@ test("small previews average fine lines while zoom retains the print", async ({
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/works/prism/index.html?card=hisoka");
-  await page.getByRole("button", { name: "None", exact: true }).click();
+  await page.getByRole("button", { name: "Etch", exact: true }).click();
+  await page.getByRole("button", { name: "Prism", exact: true }).click();
   const sample = (selector: string) =>
     page.locator(selector).evaluate((c: HTMLCanvasElement) => {
       const row = c
@@ -960,10 +973,10 @@ test("small previews average fine lines while zoom retains the print", async ({
   expect(await sample(".detail-area canvas")).toEqual([0, 255]);
 });
 
-test("SSR stays gold and UR keeps a rainbow border at rest and under light", async ({
+test("SSR stays gold and UR keeps a rainbow border and name at rest and under light", async ({
   page,
 }) => {
-  // Sample the printed rim directly without device scaling or screenshot compression.
+  // Sample the printed rim and name directly without device scaling or screenshot compression.
   await page.addInitScript(() =>
     Object.defineProperty(navigator, "gpu", { value: undefined }),
   );
@@ -979,9 +992,17 @@ test("SSR stays gold and UR keeps a rainbow border at rest and under light", asy
     const sample = () =>
       face.evaluate((canvas: HTMLCanvasElement) => {
         const scale = canvas.width / 1060;
-        const row = canvas
-          .getContext("2d")!
-          .getImageData(100 * scale, 8 * scale, 860 * scale, 1).data;
+        const ctx = canvas.getContext("2d")!;
+        const row = ctx.getImageData(100 * scale, 8 * scale, 860 * scale, 1).data;
+        const title = ctx.getImageData(90 * scale, 1220 * scale, 610 * scale, 152 * scale).data;
+        let bright = 0, warm = 0, cool = 0;
+        for (let i = 0; i < title.length; i += 4) {
+          const r = title[i], g = title[i + 1], b = title[i + 2];
+          if (r + g + b < 390) continue; // Skip dark gaps between letters.
+          bright++;
+          if (r - b > 50) warm++;
+          if (b - r > 65) cool++;
+        }
         const warmth = [];
         for (let i = 0; i < row.length; i += 4)
           warmth.push(row[i] - row[i + 2]);
@@ -989,8 +1010,11 @@ test("SSR stays gold and UR keeps a rainbow border at rest and under light", asy
           mean: warmth.reduce((a, b) => a + b, 0) / warmth.length,
           warmest: Math.max(...warmth),
           coolest: Math.min(...warmth),
+          warmLetters: warm / bright,
+          coolLetters: cool / bright,
         };
       });
+    await page.getByRole("button", { name: "Etch", exact: true }).click();
     const initial = await sample();
     const box = (await face.boundingBox())!;
     await face.hover({
@@ -998,17 +1022,51 @@ test("SSR stays gold and UR keeps a rainbow border at rest and under light", asy
     });
     await expect.poll(sample).not.toEqual(initial);
     const lit = await sample();
-    await page.getByRole("button", { name: "None", exact: true }).click();
+    // Move the light from the upper border directly over the lettering.
+    await face.hover({
+      position: { x: box.width * 0.35, y: box.height * 0.88 },
+    });
+    await expect.poll(async () => (await sample()).warmLetters).not.toBe(lit.warmLetters);
+    const titleLit = await sample();
+    await page.getByRole("button", { name: "Prism", exact: true }).click();
     const matte = await sample();
-    if (gold) {
-      for (const rim of [initial, lit, matte])
-        expect(rim.mean, id).toBeGreaterThan(45);
-    } else {
-      for (const rim of [initial, lit, matte]) {
+    for (const rim of [initial, lit, matte]) {
+      if (gold) expect(rim.mean, id).toBeGreaterThan(45);
+      else {
         expect(rim.warmest, id).toBeGreaterThan(40);
         expect(rim.coolest, id).toBeLessThan(-80);
       }
     }
+    for (const name of [initial, titleLit, matte]) {
+      if (gold) expect(name.warmLetters, id).toBeGreaterThan(0.7);
+      else {
+        expect(name.warmLetters, id).toBeGreaterThan(0.08);
+        expect(name.coolLetters, id).toBeGreaterThan(0.15);
+      }
+    }
+  }
+});
+
+test("Etch toggles independently of the two mutually exclusive foils", async ({ page }) => {
+  await page.goto("/works/prism/index.html?mode=3d&card=frieza-gold");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const finishes = page.getByRole("group", { name: "Card finish" });
+  await expect(finishes.getByRole("button")).toHaveText(["Prism", "Shatter", "Etch"]);
+  const active = finishes.getByRole("button", { pressed: true });
+  await expect(active).toHaveText(["Prism", "Etch"]);
+  for (const [name, expected] of [
+    ["Etch", ["Prism"]],
+    ["Etch", ["Prism", "Etch"]],
+    ["Shatter", ["Shatter", "Etch"]],
+    ["Shatter", ["Etch"]],
+    ["Etch", []],
+    ["Etch", ["Etch"]],
+    ["Prism", ["Prism", "Etch"]],
+    ["Prism", ["Etch"]],
+    ["Etch", []],
+  ] as const) {
+    await button(name).click();
+    await expect(active).toHaveText([...expected]);
   }
 });
 
@@ -1027,6 +1085,7 @@ test("Contour raises only the hair, ki blast and lightning over Prism", async ({
     const card = page.locator("article:visible canvas");
     await expect(card).toBeVisible();
     await expect(button("Prism")).toHaveAttribute("aria-pressed", "true");
+    await button("Etch").click();
     await expect(button("Reveal")).toBeInViewport({ ratio: 1 });
     const box = (await card.boundingBox())!;
     const illuminate = () =>
@@ -1055,6 +1114,10 @@ test("Contour raises only the hair, ki blast and lightning over Prism", async ({
           Array.from(ctx.getImageData((cx - 48) * k, (cy - 48) * k, 96 * k, 96 * k).data),
         );
       }, regions);
+    // Warm up readback before comparing WebKit's rounded preview pixels.
+    await sample();
+    await page.mouse.move(0, 0);
+    await illuminate();
     const plain = await card.screenshot();
     const original = await sample();
     const portrait = await face();
@@ -1069,12 +1132,243 @@ test("Contour raises only the hair, ki blast and lightning over Prism", async ({
     // Last two patches cover the hand and clothing, outside the relief.
     for (const delta of changes.slice(0, -2)) expect(delta).toBeGreaterThan(2);
     for (const delta of changes.slice(-2)) expect(delta).toBeLessThan(0.25);
-    await button("Prism").click();
+    await expect(button("Prism")).toHaveAttribute("aria-pressed", "true");
+    await button("Etch").click();
     await illuminate();
     expect((await card.screenshot()).equals(plain)).toBe(true);
     await button("Previous card").click();
-    await expect(button("Etch")).toHaveCount(0);
+    await expect(button("Etch")).toBeVisible();
   }
+});
+
+test("SSR Etch lights the playing cards and green flares at 2×", async ({ page }) => {
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  for (const [slug, name, details, controls] of [
+    ["hisoka", "Hisoka",
+      // Sample the backs, the suit, the pale paper and the right bevel.
+      [[147, 315], [977, 467], [917, 720], [610, 693], [592, 625], [695, 715]],
+      [[90, 485], [469, 860], [536, 355]]],
+    ["frieza-ruin", "Frieza",
+      [[270, 134], [840, 211], [279, 436], [801, 435]],
+      [[527, 301], [755, 732], [528, 460]]],
+  ] as const) {
+    // Level 3D keeps the moving strips off the print. Compare the artwork
+    // to the face, clothing and areas outside the raised details.
+    await page.goto("/works/prism/index.html?mode=3d&card=" + slug);
+    const sample = async () => {
+      await button("Zoom " + name + " SSR").click();
+      const patches = await page.locator(".detail-area canvas").evaluate(
+        (canvas: HTMLCanvasElement, points) => {
+          const ctx = canvas.getContext("2d")!;
+          return points.map(([x, y]) =>
+            Array.from(ctx.getImageData(x - 32, y - 32, 64, 64).data),
+          );
+        },
+        [...details, ...controls],
+      );
+      await button("Close detail").click();
+      return patches;
+    };
+    const etched = await sample();
+    await button("Etch").click();
+    const plain = await sample();
+    for (const [i, patch] of etched.entries()) {
+      const delta = patch.reduce((sum, v, p) => sum + Math.abs(v - plain[i][p]), 0) / patch.length;
+      if (i < details.length) expect(delta, slug + " detail " + i).toBeGreaterThan(2);
+      else expect(delta, slug + " control " + i).toBeLessThan(0.25);
+    }
+  }
+});
+
+for (const [slug, oldPattern, detail] of [
+  ["hisoka-heart", [203, 745], [605, 118]],
+  ["frieza-gold", [514, 265], [605, 380]],
+] as const) {
+  test(`${slug} only shows relief with Etch and never shows decorative lines`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.clock.install({ time: new Date(0) });
+    await page.clock.pauseAt(new Date(1000));
+    await page.goto("/works/prism/index.html?mode=3d&card=" + slug);
+    const card = page.locator(".tilt-card");
+    const canvas = card.locator(".face canvas");
+    await expect(canvas).toBeVisible();
+    const box = (await card.boundingBox())!;
+    const sample = (x: number, y: number) =>
+      canvas.evaluate((c: HTMLCanvasElement, [x, y]) => {
+        const k = c.width / 1060;
+        const ctx = c.getContext("2d")!;
+        return Array.from(ctx.getImageData((x - 48) * k, (y - 48) * k, 96 * k, 96 * k).data);
+      }, [x, y]);
+    const difference = (a: number[], b: number[]) =>
+      a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length;
+    // Keep the pointer still when changing finishes. At full tilt the moving
+    // beam is clear of the old pattern on the left and the rays on the right.
+    const select = async (name: string) => {
+      await page.getByRole("button", { name, exact: true }).dispatchEvent("click");
+      if (name === "Etch") await page.clock.runFor(400);
+    };
+    await select("Etch");
+    await select("Prism");
+    for (const [side, x, y] of [[0, ...oldPattern], [1, 878, 1128]]) {
+      await card.dispatchEvent("pointermove", {
+        isPrimary: true,
+        clientX: box.x + box.width * side,
+        clientY: box.y + box.height / 2,
+      });
+      await page.clock.runFor(650);
+      await expect.poll(() => card.locator(".tilt-surface").evaluate(
+        el => Number((el as HTMLElement).style.getPropertyValue("--dx")),
+      )).toBeCloseTo(side ? -1 : 1, 2);
+      const plain = await sample(x, y);
+      const base = await sample(detail[0], detail[1]);
+      for (const finish of ["Prism", "Shatter", "Etch"]) {
+        await select(finish);
+        // The old concentric arcs crossed the actual lightning. Only Etch
+        // should light that patch. The seal rays must stay gone in all modes.
+        if (side || slug === "hisoka-heart" || finish !== "Etch") {
+          expect(difference(await sample(x, y), plain), finish).toBeLessThan(0.25);
+        }
+        if (!side) {
+          const delta = difference(await sample(detail[0], detail[1]), base);
+          if (finish === "Etch") expect(delta, finish).toBeGreaterThan(3);
+          else expect(delta, finish).toBeLessThan(0.25);
+        }
+      }
+      await select("Etch");
+      await select("Shatter");
+      expect(difference(await sample(detail[0], detail[1]), base)).toBeLessThan(0.25);
+    }
+  });
+}
+
+test("Etch alone moves the light across Frieza’s energy without lighting the portrait", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  for (const [slug, detail, portrait] of [
+    ["frieza-ruin", [279, 436], [528, 460]],
+    ["frieza-gold", [605, 380], [644, 639]],
+  ] as const) {
+    await page.goto("/works/prism/index.html?mode=3d&card=" + slug);
+    const card = page.locator(".tilt-card");
+    const canvas = card.locator(".face canvas");
+    await expect(canvas).toBeVisible();
+    const box = (await card.boundingBox())!;
+    const sample = () => canvas.evaluate((c: HTMLCanvasElement, points) => {
+      const k = c.width / 1060;
+      const ctx = c.getContext("2d")!;
+      return points.map(([x, y]) =>
+        Array.from(ctx.getImageData((x - 48) * k, (y - 48) * k, 96 * k, 96 * k).data),
+      );
+    }, [detail, portrait]);
+    const difference = (a: number[], b: number[]) =>
+      a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length;
+    await page.getByRole("button", { name: "Prism", exact: true }).click();
+    const [level, plain] = await sample();
+    for (const yaw of [-10, 10]) {
+      await card.dispatchEvent("pointermove", {
+        isPrimary: true,
+        clientX: box.x + box.width * (0.5 + yaw / 40),
+        clientY: box.y + box.height / 2,
+      });
+      await expect.poll(() => card.locator(".tilt-surface").evaluate(el =>
+        parseFloat((el as HTMLElement).style.getPropertyValue("--ry")),
+      )).toBeCloseTo(yaw, 1);
+      const [turned, face] = await sample();
+      expect(difference(turned, level), slug).toBeGreaterThan(12);
+      expect(difference(face, plain), slug).toBeLessThan(0.25);
+    }
+  }
+});
+
+test("3D relief stays visible through the head-on light angle and eases back", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.clock.install({ time: new Date(0) });
+  await page.clock.pauseAt(new Date(1000));
+  await page.goto("/works/prism/index.html?mode=3d&card=frieza-ruin");
+  const card = page.locator(".tilt-card");
+  const surface = card.locator(".tilt-surface");
+  const canvas = card.locator(".face canvas");
+  await expect(canvas).toBeVisible();
+  const box = (await card.boundingBox())!;
+  const select = (name: string) =>
+    page.getByRole("button", { name, exact: true }).dispatchEvent("click");
+  const sample = () => canvas.evaluate((c: HTMLCanvasElement) => {
+    // The right green flare is clear of the rainbow beam at this angle.
+    const k = c.width / 1060;
+    return Array.from(c.getContext("2d")!.getImageData(800*k, 160*k, 84*k, 96*k).data);
+  });
+  const difference = (a: number[], b: number[]) =>
+    a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length;
+  const yaw = () => surface.evaluate(el =>
+    parseFloat((el as HTMLElement).style.getPropertyValue("--ry")),
+  );
+  await select("Prism");
+  const raised = await sample();
+  // Leave Etch on throughout a fast turn. A single frame should only
+  // account for a small part of the flare's total change in brightness.
+  await card.dispatchEvent("pointermove", {
+    isPrimary: true,
+    clientX: box.x + box.width,
+    clientY: box.y + box.height / 2,
+  });
+  let previous = raised;
+  let largestStep = 0;
+  for (let i = 0; i < 16; i++) {
+    await page.clock.fastForward(16);
+    const current = await sample();
+    largestStep = Math.max(largestStep, difference(previous, current));
+    previous = current;
+  }
+  const travel = difference(raised, previous);
+  expect(travel).toBeGreaterThan(10);
+  expect(largestStep / travel).toBeLessThan(0.16);
+  await card.dispatchEvent("pointerout", { isPrimary: true });
+  await page.clock.runFor(750);
+
+  // Reverse a second fade halfway without jumping to either endpoint.
+  const depthChange = async () => difference(await sample(), raised);
+  await select("Etch");
+  expect(await depthChange()).toBeLessThan(0.25);
+  await page.clock.runFor(96);
+  const early = await depthChange();
+  await page.clock.runFor(96);
+  const halfway = await depthChange();
+  await page.clock.runFor(240);
+  const matte = await sample();
+  const full = difference(matte, raised);
+  expect(full).toBeGreaterThan(2);
+  expect(early / full).toBeGreaterThan(0.06);
+  expect(early / full).toBeLessThan(0.3);
+  expect(halfway / full).toBeGreaterThan(0.4);
+  expect(halfway / full).toBeLessThan(0.7);
+  await select("Etch");
+  await page.clock.runFor(176);
+  const interrupted = await sample();
+  expect(difference(interrupted, matte) / full).toBeGreaterThan(0.3);
+  expect(difference(interrupted, raised) / full).toBeGreaterThan(0.3);
+  await select("Etch");
+  expect(difference(await sample(), interrupted)).toBeLessThan(0.25);
+  await page.clock.runFor(240);
+  expect(difference(await sample(), matte)).toBeLessThan(0.25);
+  await select("Prism");
+  expect(difference(await sample(), matte)).toBeLessThan(0.25);
+  await card.dispatchEvent("pointermove", {
+    isPrimary: true,
+    clientX: box.x + box.width * 0.3685,
+    clientY: box.y + box.height * 0.129,
+  });
+  await page.clock.runFor(650);
+  await expect.poll(yaw).toBeCloseTo(-5.26, 0);
+  const prism = await sample();
+  await select("Etch");
+  await page.clock.runFor(400);
+  expect(difference(await sample(), prism)).toBeGreaterThan(1);
+  await card.dispatchEvent("pointerout", { isPrimary: true });
+  await page.clock.runFor(720);
+  await expect.poll(yaw).toBe(0);
+  expect(difference(await sample(), matte)).toBeGreaterThan(1);
+  await select("Etch");
+  await page.clock.runFor(400);
+  expect(difference(await sample(), matte)).toBeLessThan(0.25);
 });
 
 test("3D holds its angle through both transitions and returns to level", async ({
@@ -1322,7 +1616,7 @@ test("inspect the print at 2× without changing editions or losing focus", async
   await expect(page).toHaveURL(/card=hisoka-heart$/);
 });
 
-test("Etch opens the UR and the first Studio visit carries the chosen finish", async ({
+test("Etch keeps the SSR selected and carries the finish to Studio", async ({
   page,
 }) => {
   await page.goto("/works/prism/index.html?card=frieza-ruin");
@@ -1330,17 +1624,20 @@ test("Etch opens the UR and the first Studio visit carries the chosen finish", a
     page.getByRole("button", { name, exact: true });
   const studio = page.getByRole("link", { name: "Studio" });
   const prism = await button("Prism").boundingBox();
-  await button("Etch on UR").click();
-  await expect(page).toHaveURL(/card=frieza-gold$/);
+  await expect(button("Etch")).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/card=frieza-ruin$/);
+  await button("HISOKA").click();
+  await expect(button("Save Hisoka SSR PNG")).toBeEnabled();
   await expect(button("Etch")).toHaveAttribute("aria-pressed", "true");
   expect(await button("Prism").boundingBox()).toEqual(prism);
   await studio.click();
   await expect(button("Etch")).toHaveAttribute("aria-pressed", "true");
-  await button("None").click();
+  await button("Etch").click();
+  await button("Prism").click();
   await page.getByRole("link", { name: "Archive" }).click();
   await expect(button("Etch")).toHaveAttribute("aria-pressed", "true");
   await studio.click();
-  await expect(button("None")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".finish[aria-pressed=true]")).toHaveCount(0);
 });
 
 test("retry a failed print without clearing the Studio draft", async ({
@@ -1415,7 +1712,7 @@ test("Etch applies Contour directly across characters and views", async ({
     page.getByRole("button", { name, exact: true });
   const card = page.locator("article.hisoka-heart .face canvas");
   await expect(card).toBeVisible();
-  await button("Etch").click();
+
   await expect(button("Etch")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("group", { name: "UR engraving" })).toHaveCount(0);
   for (const name of ["Contour", "Filigree", "Deco", "Classic"]) {
@@ -1434,7 +1731,8 @@ test("Hisoka's silver heart is optically centered inside the ring", async ({
   page,
 }) => {
   await page.goto("/works/prism/index.html?card=hisoka-heart");
-  await page.getByRole("button", { name: "None", exact: true }).click();
+  await page.getByRole("button", { name: "Etch", exact: true }).click();
+  await page.getByRole("button", { name: "Prism", exact: true }).click();
   await page.getByRole("button", { name: "Zoom Hisoka UR" }).click();
   // Read the matte print at export resolution, inside the 72 px inner rim.
   const offset = await page.locator(".detail-area canvas").evaluate(
@@ -1456,6 +1754,8 @@ test("Hisoka's silver heart is optically centered inside the ring", async ({
 });
 
 for (const { id, motif, region, pointerX } of [
+  { id: "hisoka", motif: "playing cards", region: [838, 653, 151, 130], pointerX: 0.12 },
+  { id: "frieza-ruin", motif: "green flares", region: [761, 342, 171, 177], pointerX: 0.92 },
   { id: "hisoka-heart", motif: "locks", region: [585, 55, 225, 125], pointerX: 0.85 },
   { id: "frieza-gold", motif: "ki blast", region: [553, 242, 276, 276], pointerX: 0.35 },
 ]) {
@@ -1477,8 +1777,11 @@ for (const { id, motif, region, pointerX } of [
       }, region);
     const difference = (a: number[], b: number[]) =>
       a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length;
-    const plain = await sample();
     const button = (name: string) => page.getByRole("button", { name, exact: true });
+    await button("Etch").dispatchEvent("click");
+    await page.clock.fastForward(1600);
+    const plain = await sample();
+
     await button("Etch").dispatchEvent("click");
     await expect(button("Etch")).toHaveAttribute("aria-pressed", "true");
     // WebKit rounds some channels by one level when reducing to 64 × 64.
@@ -1558,6 +1861,17 @@ test("Studio builds, paints and erases local relief and exports the same print",
   await expect(button("Relief")).toHaveAttribute("aria-pressed", "true");
   await expect(auto).toBeChecked();
   const contours = await sample();
+  // Switching foils must keep the editable relief and its settings.
+  await button("Prism").click();
+  await expect(button("Etch")).toHaveAttribute("aria-pressed", "true");
+  await expect(auto).toBeChecked();
+  expect((await sample()) === contours).toBe(false);
+  await button("Shatter").click();
+  await button("Layout").click();
+  await button("Relief").click();
+  await expect(button("Shatter")).toHaveAttribute("aria-pressed", "true");
+  await button("Shatter").click();
+  expect((await sample()) === contours).toBe(true);
   await auto.click();
   const flat = await sample();
   expect(contours === flat).toBe(false);

@@ -36,6 +36,7 @@ export const cards = [
     symbol: "vortex",
   },
 ] as const;
+export type CardSymbol = (typeof cards)[number]["symbol"];
 export type ReliefSurface = {
   normals: () => ImageData;
   depth: number;
@@ -87,6 +88,26 @@ function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
   }
   ctx.closePath();
   ctx.fill();
+}
+
+// Use the same angle and colour spacing on the rim and the raised lettering.
+function rainbowFoil(ctx: CanvasRenderingContext2D, top = 0) {
+  const foil = ctx.createLinearGradient(0, top, width, top + height * 0.65);
+  const spectrum = [
+    "#bd97ff",
+    "#ff76cd",
+    "#ffb37a",
+    "#fff6a3",
+    "#6affcf",
+    "#67eaff",
+    "#738cff",
+    "#e49fff",
+    "#fff8ff",
+    "#7defff",
+  ];
+  for (let i = 0; i <= 30; i++)
+    foil.addColorStop(i / 30, spectrum[i % spectrum.length]);
+  return foil;
 }
 
 export function drawFrame(
@@ -141,26 +162,7 @@ export function drawFrame(
     target.stroke();
   }
   rim(ctx, 19, 7, "#17111d");
-  // The UR has a diffractive border even at rest. Keep the lettering,
-  // seal and Studio's plain silver option on the original metal plate.
-  let border = metal;
-  if (iridescent) {
-    border = trim.createLinearGradient(0, 0, width, height * 0.65);
-    const spectrum = [
-      "#bd97ff",
-      "#ff76cd",
-      "#ffb37a",
-      "#fff6a3",
-      "#6affcf",
-      "#67eaff",
-      "#738cff",
-      "#e49fff",
-      "#fff8ff",
-      "#7defff",
-    ];
-    for (let i = 0; i <= 30; i++)
-      border.addColorStop(i / 30, spectrum[i % spectrum.length]);
-  }
+  const border = iridescent ? rainbowFoil(trim) : metal;
   rim(trim, 8, 16, border);
   if (iridescent) {
     rim(trim, 2, 3, "#fffaffbd");
@@ -272,13 +274,13 @@ export async function plate(card: Card, retry = 0): Promise<Print> {
         "#fff6ca",
       ]
     : [
-        "#f9fdff",
-        "#ecf7ff",
-        "#b9d4eb",
-        "#ffffff",
-        "#6b87a4",
-        "#cfdfef",
-        "#ffffff",
+        "#ffffff65",
+        "#ffffff12",
+        "#1b135b21",
+        "#ffffff96",
+        "#20125465",
+        "#31216b0a",
+        "#ffffff50",
       ];
   lettering.forEach((v, i) =>
     chrome.addColorStop([0, 0.31, 0.46, 0.52, 0.54, 0.83, 1][i], v),
@@ -293,6 +295,10 @@ export async function plate(card: Card, retry = 0): Promise<Print> {
   trim.setTransform(ctx.getTransform());
   trim.font = ctx.font;
   trim.letterSpacing = ctx.letterSpacing;
+  if (!gold) {
+    trim.fillStyle = rainbowFoil(trim, -188);
+    trim.fillText(name, 0, 0, 684);
+  }
   trim.fillStyle = chrome;
   trim.fillText(name, 0, 0, 684);
   trim.restore();

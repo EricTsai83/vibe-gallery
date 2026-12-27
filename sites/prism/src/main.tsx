@@ -10,7 +10,7 @@ import {
 import { PenTool, ChevronLeft, Maximize, Minimize } from "lucide-react";
 import { cards } from "./print";
 import { Collection, otherEdition, initialLights } from "./collection";
-import { ETCH, MATTE } from "./renderer";
+import { ETCH, hasEtch, MATTE, PRISM } from "./renderer";
 import { Effects } from "./effects";
 import type { Setup } from "./studio";
 import { Archive, characters, Guide } from "./archive";
@@ -28,7 +28,7 @@ const initialScene = cards.findIndex(
 );
 
 function App() {
-  const [finish, setFinish] = useState(0);
+  const [finish, setFinish] = useState(PRISM | ETCH);
   const [current, setCurrent] = useState(
     start >= 0 ? start : Math.max(0, initialScene),
   );
@@ -39,8 +39,6 @@ function App() {
   const [compact, setCompact] = useState(narrow.matches);
   const oneCard = single || compact;
   const character = cards[current].name;
-  const hasUR = playing || !oneCard || cards[current].rarity === "UR";
-  const activeFinish = !hasUR && finish === ETCH ? 0 : finish;
   const [view, setView] = useState<View>(
     params.has("studio") || params.has("lab")
       ? "studio"
@@ -120,7 +118,7 @@ function App() {
         : cards.findIndex(
             (card) =>
               card.name === name &&
-              (!oneCard || activeFinish !== ETCH || card.rarity === "UR"),
+              (!oneCard || !hasEtch(finish) || card.rarity === cards[index].rarity),
           ),
     );
   }
@@ -215,7 +213,7 @@ function App() {
               e.preventDefault();
               setPlaying(false);
               if (!visitedStudio.current) {
-                updateSetup({ finish: activeFinish });
+                updateSetup({ finish });
                 visitedStudio.current = true;
               }
               setView(editing ? "demo" : "studio");
@@ -277,7 +275,7 @@ function App() {
             blocked={blocked}
             card={cards[current]}
             select={selectCharacter}
-            finish={activeFinish}
+            finish={finish}
             tilt={tilt}
             oneCard={oneCard}
           />
@@ -289,7 +287,7 @@ function App() {
             playing={playing}
             single={single}
             oneCard={oneCard}
-            mode={activeFinish}
+            mode={finish}
             lightsRef={lightsRef}
             cycle={cycleEdition}
             saveSlot={compact ? saveSlot : null}
@@ -311,12 +309,8 @@ function App() {
             tilt={tilt}
             setTilt={setTilt}
             playing={playing}
-            finish={activeFinish}
-            etch={hasUR}
-            change={(mode) => {
-              if (mode === ETCH && !hasUR) cycleEdition();
-              setFinish(mode);
-            }}
+            finish={finish}
+            change={setFinish}
             reveal={revealEdition}
           />
         </>

@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { createPortal } from "react-dom";
 import { height, sheet, width, type ReliefSurface } from "./print";
-import { ETCH, liveFinish, MATTE, savePng, type Finish } from "./renderer";
+import { ETCH, hasEtch, liveFinish, MATTE, savePng, type Finish } from "./renderer";
 import { FinishControls } from "./effects";
 import {
   blank,
@@ -101,7 +101,7 @@ export function Editor({
   const { artwork, layers, layout, zoom, fit } = design;
   const { finish } = setup;
   const foil = finish !== MATTE;
-  const [tab, setTab] = useState<Tab>(finish === ETCH ? "Relief" : "Layout");
+  const [tab, setTab] = useState<Tab>(hasEtch(finish) ? "Relief" : "Layout");
   const [tool, setTool] = useState<Tool>("Light");
   const [size, setSize] = useState(100);
   const { auto, strokes } = relief;
@@ -274,7 +274,7 @@ export function Editor({
   }
   function chooseFinish(mode: number) {
     update({ finish: mode });
-    if (mode === ETCH) setTab("Relief");
+    if (hasEtch(mode)) setTab("Relief");
     else if (tab === "Relief") setTab("Layout");
     setTool("Light");
   }
@@ -585,7 +585,7 @@ export function Editor({
               key={name}
               aria-pressed={tab === name}
               onClick={() => {
-                if (name === "Relief") chooseFinish(ETCH);
+                if (name === "Relief") chooseFinish(finish | ETCH);
                 else setTab(name as Tab);
               }}
             >

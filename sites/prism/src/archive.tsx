@@ -1,6 +1,6 @@
 import { useRef, useSyncExternalStore } from "react";
 import { CircleHelp, Hand, MousePointer2, X } from "lucide-react";
-import { ETCH, MATTE } from "./renderer";
+import { hasEtch, MATTE, SHATTER } from "./renderer";
 import { cards } from "./print";
 
 export const characters = [
@@ -35,11 +35,11 @@ export function Archive({
   const still = useSyncExternalStore(listen, () => reduced.matches);
   const index = characters.findIndex((item) => item.name === character);
   const { series, portrait } = characters[index];
-  const coating = finish === 1 ? "shards of light" : "a rainbow reflection";
+  const coating = finish & SHATTER ? "shards of light" : "a rainbow reflection";
   const detail = {
-    spade: "The gold spade matches the card in Hisoka’s hand.",
+    spade: "Etch catches the floating cards and the one in Hisoka’s hand.",
     heart: "Etch follows the raised strands of Hisoka’s hair.",
-    star: "A gold star echoes the exploding planet behind Frieza.",
+    star: "Etch follows the green flares behind Frieza.",
     vortex: "Etch follows the energy sphere and its branching lightning.",
   }[card.symbol];
   const action = oneCard ? "switch editions" : "swap the cards";
@@ -51,10 +51,8 @@ export function Archive({
         ? `${tap} to ${action}. Reduced motion.`
         : `${touch ? "Drag" : "Move"} to tilt. ${tap} to ${action}.`;
     }
-    if (finish === ETCH)
-      return oneCard
-        ? `${touch ? "Drag" : "Move"} across the card to shift the light.`
-        : "Etch lights the UR relief. The SSR keeps its rainbow foil.";
+    if (hasEtch(finish))
+      return `${touch ? "Drag" : "Move"} across ${oneCard ? "the" : "either"} card to shift the light.`;
     if (finish === MATTE) return "No foil. Choose a finish to add light.";
     return `${touch ? "Drag" : "Move"} across ${oneCard || touch ? "the" : "a"} card for ${coating}.`;
   }
@@ -146,9 +144,9 @@ export function Guide() {
           </p>
           <h3>Try the light</h3>
           <p>
-            Drag across the print. Prism casts a rainbow and Shatter splits it
-            into facets. Etch lights the UR engraving. On a single SSR it
-            switches to UR. Choose None for a matte print.
+            Choose Prism for a rainbow or Shatter for facets. Tap again to
+            turn it off. Use Etch on its own or with either foil to bring out
+            raised details. Turn off all effects for a matte print.
           </p>
           <h3>Save your print</h3>
           <p>

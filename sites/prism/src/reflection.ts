@@ -16,14 +16,18 @@ export function reflection({ pitch, yaw }: Pose) {
   // print's field of view. Distances are in card widths from its centre.
   const across = 2.35 * (0.94 * rx + 0.342 * ry);
   const along = 2.35 * (-0.342 * rx + 0.94 * ry);
-  const angle = across - along * 0.45;
-  const exposure = Math.min(1, Math.max(0, (Math.abs(angle) - 0.18) * 1.3));
+
+  // Sweep a grazing light around the relief. A straight path through the
+  // viewing axis would flatten every raised detail at the same angle.
+  const turn = -4.1 * nx - 1.2 * ny;
+  const grazing = 0.8 + 0.8 * ny + 0.85 * nx * nx;
   return {
     key: (across < 0 ? -1.05 : 1.05) - across,
     fill: (along < 0 ? -1.18 : 1.18) - along,
     // Opposite angles expose different foils bonded to the same print.
     hue: 0.57 + 0.65 * rx - 0.48 * ry,
-    pattern: Math.sign(angle) * exposure,
+    turn,
+    grazing,
     // Fixed overhead light in the card's local tangent frame.
     edgeX: -0.22 - nx * 2.4,
     edgeY: -0.45 - ny * 2.2,

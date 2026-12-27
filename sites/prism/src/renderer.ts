@@ -4,9 +4,10 @@ import type { hologram } from "./gpu-finish";
 import { canvasEngraving } from "./engraving";
 import { canvasContour } from "./contour";
 import { reflection, type Pose } from "./reflection";
-import { tiltedFoil } from "./tilted-foil";
+import { bevel, tiltedFoil } from "./tilted-foil";
 import {
   type Card,
+  type CardSymbol,
   type Print,
   height,
   width,
@@ -15,15 +16,22 @@ import {
   sheet,
 } from "./print";
 
-export const MATTE = 2;
-export const ETCH = 3;
+// One reflective foil, plus an independent relief layer.
+export const MATTE = 0;
+export const PRISM = 1;
+export const SHATTER = 2;
+export const ETCH = 4;
+export const foilFor = (mode: number) => mode & (PRISM | SHATTER);
+export const hasEtch = (mode: number) => Boolean(mode & ETCH);
 
-export function usesContour(card: Card | undefined, mode: number) {
-  return mode === ETCH && !!card && !("art" in card) && card.rarity === "UR";
+export function contourFor(card: Card | undefined, mode: number) {
+  if (card && !("art" in card) && hasEtch(mode)) return card.symbol;
 }
 
 export type FlatLight = { mode: number; x: number; y: number; strength?: number };
-export type Light = FlatLight | { mode: number; pose: Pose };
+export type Light =
+  | FlatLight
+  | { mode: number; pose: Pose; etchStrength?: number };
 export type Finish = {
   canvas: HTMLCanvasElement;
   draw(light: Light): void;
@@ -61,10 +69,11 @@ function canvasFinish(
   index: number,
   card?: Card,
   ctx = sheet(),
-  relief?: () => ReturnType<typeof canvasContour>,
+  relief?: (symbol: CardSymbol) => ReturnType<typeof canvasContour>,
 ): Finish {
   const rainbow = silver && rainbowSilver(image, silver);
   let tilt: ReturnType<typeof tiltedFoil> | undefined;
+  let edges: ReturnType<typeof bevel> | undefined;
   const canvas = ctx.canvas;
   canvas.dataset.engine = "canvas";
   let custom: ReturnType<typeof canvasContour> | undefined;
@@ -77,71 +86,86 @@ function canvasFinish(
     "#ffd264",
     "#ff6984",
   ];
+  function flatFoil(sx: number, sy: number, shatter: boolean) {
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    const bands = ctx.createLinearGradient(
+      sx - 520,
+      sy - 385,
+      sx + 520,
+      sy + 385,
+    );
+    for (let i = 0; i <= 13; i++)
+      bands.addColorStop(
+        i / 13,
+        colors[(i + index * 3) % colors.length] +
+          (i === 0 || i === 13 ? "00" : "29"),
+      );
+    ctx.fillStyle = bands;
+    ctx.fillRect(0, 0, width, height);
+    const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, 480);
+    glow.addColorStop(0, "#ffffff54");
+    glow.addColorStop(1, "#ffffff00");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, width, height);
+    if (shatter) {
+      const step = 76;
+      for (let i = -(height % step); i < width; i += step) {
+        ctx.fillStyle =
+          colors[Math.abs(Math.round(i / step + (sx / width) * 4)) % colors.length] +
+          "20";
+        for (let j = 0; j < height; j += step) {
+          ctx.beginPath();
+          ctx.moveTo(i, j);
+          ctx.lineTo(i + step, j + step);
+          ctx.lineTo(i, j + step);
+          ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+    rainbow?.(ctx, sx, sy);
+  }
   return {
     canvas,
     draw(input) {
       const { mode } = input;
       ctx.drawImage(image, 0, 0, width, height);
       if (mode === MATTE) return;
-      const contour = usesContour(card, mode) ? relief?.() : undefined;
+      const symbol = contourFor(card, mode);
+      const contour = symbol && relief?.(symbol);
       if ("pose" in input) {
         if (!trim || !card) return;
-        tilt ??= tiltedFoil(card, image, trim);
         const lighting = reflection(input.pose);
-        tilt(ctx, lighting, mode, !!contour);
-        contour?.(ctx, lighting);
+        if (foilFor(mode)) {
+          tilt ??= tiltedFoil(card, image, trim);
+          tilt(ctx, lighting, Boolean(mode & SHATTER));
+        }
+        if (contour) {
+          edges ??= bevel(trim);
+          ctx.save();
+          ctx.globalAlpha = input.etchStrength ?? 1;
+          edges(ctx, lighting.edgeX, lighting.edgeY);
+          contour(ctx, lighting);
+          ctx.restore();
+        }
         return;
       }
       const { x, y } = input;
-      ctx.save();
-      ctx.globalCompositeOperation = "screen";
       const sx = x * width,
         sy = y * height;
-      const bands = ctx.createLinearGradient(
-        sx - 520,
-        sy - 385,
-        sx + 520,
-        sy + 385,
-      );
-      for (let i = 0; i <= 13; i++)
-        bands.addColorStop(
-          i / 13,
-          colors[(i + index * 3) % colors.length] +
-            (i === 0 || i === 13 ? "00" : "29"),
-        );
-      ctx.fillStyle = bands;
-      ctx.fillRect(0, 0, width, height);
-      const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, 480);
-      glow.addColorStop(0, "#ffffff54");
-      glow.addColorStop(1, "#ffffff00");
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, width, height);
-      if (mode === 1) {
-        const step = 76;
-        for (let i = -(height % step); i < width; i += step) {
-          ctx.fillStyle =
-            colors[Math.abs(Math.round(i / step + x * 4)) % colors.length] +
-            "20";
-          for (let j = 0; j < height; j += step) {
-            ctx.beginPath();
-            ctx.moveTo(i, j);
-            ctx.lineTo(i + step, j + step);
-            ctx.lineTo(i, j + step);
-            ctx.fill();
-          }
+      if (foilFor(mode)) flatFoil(sx, sy, Boolean(mode & SHATTER));
+      if (studio && hasEtch(mode)) {
+        if (foilFor(mode)) {
+          ctx.globalAlpha = 1 - studio.shine;
+          ctx.drawImage(image, 0, 0, width, height);
+          ctx.globalAlpha = 1;
         }
-      }
-      ctx.restore();
-      rainbow?.(ctx, sx, sy);
-      if (studio && mode === ETCH) {
-        ctx.globalAlpha = 1 - studio.shine;
-        ctx.drawImage(image, 0, 0, width, height);
-        ctx.globalAlpha = 1;
-        custom ??= canvasContour(image, false, studio);
+        custom ??= canvasContour(image, studio);
         custom(ctx, input);
       } else if (contour) contour(ctx, input);
-      else if (mode === ETCH) {
-        engrave ??= canvasEngraving(card);
+      else if (hasEtch(mode)) {
+        engrave ??= canvasEngraving();
         engrave(ctx, sx, sy);
       }
       // Fade the entire finish, including the silver ink and engraving.
@@ -191,8 +215,8 @@ export function liveFinish() {
 function deckCanvas(print: Print, index: number, card: Card): Finish {
   // The relief uses print coordinates at both resolutions. Build it once.
   let normals: ReturnType<typeof canvasContour> | undefined;
-  const relief = () =>
-    (normals ??= canvasContour(print.image, card.id === "frieza-gold"));
+  const relief = (symbol: CardSymbol) =>
+    (normals ??= canvasContour(print.image, symbol));
   const original = canvasFinish(print, index, card, sheet(), relief);
   let small: Finish | undefined;
   original.reduced = () => {
