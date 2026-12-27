@@ -1,7 +1,5 @@
-import { effect, frame, sampler } from "vgpu";
-import { cardSurface, openGpu, upload } from "./gpu";
+import { loadGpu, openGpu } from "./gpu";
 import { halfPrint, height, sheet, width } from "./print";
-import shader from "./reveal.wgsl";
 
 export type Pair = [HTMLCanvasElement, HTMLCanvasElement];
 
@@ -172,24 +170,8 @@ export async function createReveal(pair: Pair, gold: boolean) {
   }
   if (!gpu) return canvasPlayer();
   try {
-    const { canvas, output } = cardSurface(gpu);
-    const [first, second] = pair.map((source) => upload(gpu, source));
-    const linear = sampler(gpu, { minFilter: "linear", magFilter: "linear" });
-    const reveal = effect(gpu, shader, { set: { first, second, linear } });
-    await reveal.compile(output);
-    const draw = (t: number, target = output) => {
-      reveal.set({ phase: [t, gold ? 1 : 0] });
-      frame(gpu, (f) => f.pass(target, reveal));
-    };
-    return {
-      canvas,
-      draw,
-      dispose: () => gpu.dispose(),
-      reduced() {
-        const small = cardSurface(gpu, 0.5);
-        return { canvas: small.canvas, draw: (t: number) => draw(t, small.output) };
-      },
-    };
+    const { gpuReveal } = await loadGpu();
+    return await gpuReveal(gpu, pair, gold);
   } catch (error) {
     gpu.dispose();
     console.info("Using canvas reveal", error);
