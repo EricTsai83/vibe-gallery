@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { open } from "../open-site";
 
+// Headless Chromium hides scrollbars by default, masking layout shifts on dialog open.
+test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
+
 test("Noma filters, persists the bag and checks out locally", async ({
   page,
 }) => {
@@ -211,9 +214,14 @@ test("Noma keeps the room interactive without a timeline", async ({ page }) => {
   await expect(
     site.getByRole("button", { name: /play daylight/i }),
   ).toHaveCount(0);
+  const room = site.locator(".hero");
+  const initial = await room.boundingBox();
   await site.getByRole("button", { name: "View Cloud floor lamp" }).click();
   await expect(site.getByRole("dialog")).toContainText("Cloud floor lamp");
+  expect(await room.boundingBox()).toEqual(initial);
   await page.keyboard.press("Escape");
+  await expect(site.getByRole("dialog")).toHaveCount(0);
+  expect(await room.boundingBox()).toEqual(initial);
   const sofa = site.getByRole("button", { name: "View Dune sofa" });
   await sofa.press("Enter");
   await expect(site.getByRole("dialog")).toContainText("Dune sofa");

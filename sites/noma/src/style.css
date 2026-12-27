@@ -3,6 +3,7 @@
 @import "@fontsource-variable/newsreader/wght.css";
 @import "@fontsource-variable/newsreader/wght-italic.css";
 :root {
+  scrollbar-gutter: stable;
   --paper: #f5f1e8;
   --ink: #231f19;
   --line: #27251538;
