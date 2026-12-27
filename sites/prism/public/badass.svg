@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 136 31" width="136" height="31" role="img" aria-label="Badass">
+  <defs>
+    <linearGradient id="shine" x2="1" y2=".6">
+      <stop stop-color="#ffd8e9"/>
+      <stop offset=".35" stop-color="#a0edff"/>
+      <stop offset=".65" stop-color="#b18aff"/>
+      <stop offset="1" stop-color="#ffd2ee"/>
+    </linearGradient>
+    <linearGradient id="silver" x2=".22" y2="1">
+      <stop stop-color="#d0efff"/>
+      <stop offset=".36" stop-color="#fff"/>
+      <stop offset=".67" stop-color="#ebe9ff"/>
+      <stop offset="1" stop-color="#e5d4ff"/>
+    </linearGradient>
+    <path id="a" d="M15 24H47C65 24 75 33 75 50V100H24C8 100 0 91 0 77C0 63 9 54 25 54H51V52Q51 44 42 44H3ZM30 69C21 69 21 81 30 81H51V69Z"/>
+    <path id="s" d="M70 24 58.5 44H28C20 44 20 54 28 54H45C61 54 70 62 70 76C70 91 59 100 43 100H0L11.5 80H42C50 80 50 70 42 70H25C9 70 0 62 0 48C0 33 11 24 27 24Z"/>
+  </defs>
+  <path transform="translate(1.5 0) scale(.31)" fill="url(#shine)" fill-rule="evenodd" d="M50 3C62 18 69 20 75 26Q87 22 97 9L90 42C100 66 81 84 58 75Q61 87 72 95H28Q39 87 42 75C19 84 0 66 10 42L3 9Q13 22 25 26C31 20 38 18 50 3Z M18 39Q24 66 45 55Z M82 39Q76 66 55 55Z"/>
+  <g transform="translate(42 5.9277) scale(.191446)" fill="url(#silver)" fill-rule="evenodd">
+    <path d="M0 0H57C77 0 88 9 88 26C88 37 83 44 74 48C85 51 91 60 91 72C91 90 79 100 59 100H0ZM26 21V39H52C65 39 65 21 52 21ZM26 60V79H54C68 79 68 60 54 60Z"/>
+    <use href="#a" x="97"/>
+    <path transform="translate(179)" d="M53 0H78V100H33C12 100 0 87 0 66V58C0 36 13 24 34 24H53ZM53 46H37Q25 46 25 59V65Q25 78 37 78H53Z"/>
+    <use href="#a" x="264"/>
+    <use href="#s" x="345"/>
+    <use href="#s" x="421"/>
+  </g>
+</svg>
