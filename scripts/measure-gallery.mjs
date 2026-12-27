@@ -50,12 +50,13 @@ function measure({ href, source }) {
   if (runtimeError || !Number.isFinite(score))
     throw new Error(`${href}: ${runtimeError?.message ?? "No score"}`);
 
-  // Reject redirects, error documents and missing frame requests.
+  // Verify the fetched document. A work may update its query string after
+  // loading (Badass records the selected scene via history.replaceState).
   const documents = audits["network-requests"].details.items.filter(
     (item) => item.resourceType === "Document" && item.statusCode === 200,
   );
   if (
-    report.finalDisplayedUrl !== url.href ||
+    report.mainDocumentUrl !== url.href ||
     !documents.some((item) => item.url === url.href) ||
     (source && !documents.some((item) => item.url === new URL(source, base).href)) ||
     (href === "/compare/" && documents.length < 2)
