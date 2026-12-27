@@ -8,12 +8,6 @@
 @source "../components/ui";
 @source "../../../sites/in-motion/src";
 
-@custom-variant compact-dock {
-  @media (max-width: 760px), (max-height: 450px) {
-    @slot;
-  }
-}
-
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -151,6 +145,47 @@
 
 .gallery-ui {
   --serif: var(--font-newsreader), Georgia, serif;
+}
+
+.site-switcher {
+  --top: max(1rem, env(safe-area-inset-top));
+  --right: max(1rem, env(safe-area-inset-right));
+  --toggle: 2.25rem;
+  --menu-width: min(17rem, 100vw - var(--right) - 1rem);
+  --menu-height: min(
+    21.5rem,
+    100dvh - var(--top) - max(1rem, env(safe-area-inset-bottom))
+  );
+  top: var(--top);
+  right: var(--right);
+  width: calc(var(--toggle) + 2px);
+  height: calc(var(--toggle) + 2px);
+}
+.site-switcher[data-open="true"] {
+  width: var(--menu-width);
+  height: var(--menu-height);
+}
+.site-menu {
+  width: calc(var(--menu-width) - 2px);
+  height: calc(var(--menu-height) - 2px);
+}
+.site-menu[inert] {
+  opacity: 0;
+}
+@media (max-width: 760px), (max-height: 450px) {
+  .site-switcher {
+    --top: max(0.625rem, env(safe-area-inset-top));
+    --right: max(0.625rem, env(safe-area-inset-right));
+    --toggle: 2.5rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .site-switcher {
+    transition: width 240ms ease-out, height 240ms ease-out;
+  }
+  .site-menu {
+    transition: opacity 150ms ease-out;
+  }
 }
 
 .ink-gallery {

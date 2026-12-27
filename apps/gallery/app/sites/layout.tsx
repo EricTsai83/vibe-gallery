@@ -11,10 +11,9 @@ export default function WorkLayout({
   return (
     <>
       <Switcher
-        sites={liveSites().map(({ name, href, compact }) => ({
+        sites={liveSites().map(({ name, href }) => ({
           name,
           href,
-          compact,
         }))}
       />
       {children}

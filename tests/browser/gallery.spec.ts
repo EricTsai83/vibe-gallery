@@ -214,7 +214,6 @@ test("remember the layout and return focus after closing a preview", async ({
 
 test("switch between the story, particle waves and sculpture and back", async ({
   page,
-  isMobile,
 }) => {
   await page.getByRole("link", { name: /Between Worlds/ }).click();
   await expect(page).toHaveURL(/\/sites\/in-motion\/?$/);
@@ -222,13 +221,16 @@ test("switch between the story, particle waves and sculpture and back", async ({
   await page.getByRole("button", { name: "Fantasy" }).click();
   await expect(page.locator("#moon")).toHaveAttribute("data-world", "fantasy");
   const nav = page.getByRole("navigation", { name: "Gallery navigation" });
-  if (isMobile) await nav.getByLabel("Show gallery controls").click();
+  await nav.getByLabel("Show gallery controls").click();
   await nav.getByLabel("Next site: Phase Shift").click();
+  await expect(nav.getByLabel("Show gallery controls")).toBeVisible();
   const waves = page.frameLocator("iframe[title='Phase Shift']");
   await waves.getByRole("button", { name: "Orbit" }).click();
   await expect(waves.getByLabel("rate", { exact: true })).toHaveValue("76");
   await expect(waves.locator("canvas")).toBeVisible();
-  await nav.getByLabel("Forma", { exact: true }).click();
+  await nav.getByLabel("Show gallery controls").click();
+  await nav.getByRole("link", { name: "Forma", exact: true }).click();
+  await expect(nav.getByLabel("Show gallery controls")).toBeVisible();
   const frame = page.frameLocator("iframe");
   await frame.getByRole("button", { name: /Next object/ }).click();
   await expect(frame.locator("#caption")).toContainText("Orbit");
@@ -239,9 +241,47 @@ test("switch between the story, particle waves and sculpture and back", async ({
   );
   await page.reload();
   await expect(frame.locator("canvas")).toBeVisible();
-  if (isMobile) await nav.getByLabel("Show gallery controls").click();
-  await nav.getByLabel("Back to gallery").click();
+  await nav.getByLabel("Show gallery controls").click();
+  await nav.getByRole("link", { name: "Back to gallery" }).click();
   await expect(page.getByRole("searchbox")).toBeVisible();
+});
+
+test("the full-screen work keeps its controls and the gallery has a compact keyboard menu", async ({
+  page,
+}) => {
+  await page.goto("/sites/forma/");
+  const nav = page.getByRole("navigation", { name: "Gallery navigation" });
+  const toggle = nav.getByRole("button");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect((await nav.boundingBox())!.height).toBeLessThanOrEqual(44);
+  expect((await nav.boundingBox())!.width).toBeLessThanOrEqual(44);
+  const work = page.locator("iframe[title=Forma]");
+  await expect(work).toHaveJSProperty("inert", false);
+  const bounds = (await work.boundingBox())!;
+  expect(bounds).toMatchObject({ x: 0, y: 0 });
+  expect(bounds.width).toBeCloseTo(page.viewportSize()!.width, 0);
+  expect(bounds.height).toBeCloseTo(page.viewportSize()!.height, 0);
+
+  await page.keyboard.press("?");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const current = nav.locator('[aria-current="page"]');
+  await expect(current).toHaveAccessibleName("Forma");
+  await page.keyboard.press("ArrowLeft");
+  await expect(current).toHaveAccessibleName("Phase Shift");
+  await page.keyboard.press("ArrowRight");
+  await expect(current).toHaveAccessibleName("Forma");
+  await page.keyboard.press("Escape");
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+  await toggle.click();
+  await work.contentFrame().getByLabel("Iris").click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  const canvas = work
+    .contentFrame()
+    .getByRole("img", { name: /chrome sculpture/ });
+  await canvas.press("ArrowRight");
+  await expect(page).toHaveURL(/\/sites\/forma\/?$/);
 });
 
 test("compare two interactive pages with reloadable selections", async ({

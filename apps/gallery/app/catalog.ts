@@ -4,7 +4,6 @@ export type Site = {
   cover?: string;
   keywords?: string;
   href?: string;
-  compact?: boolean;
   accession?: string;
   caption?: string;
   reading?: string;
