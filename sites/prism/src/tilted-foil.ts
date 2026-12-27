@@ -124,14 +124,14 @@ export function tiltedFoil(
       opacity: number,
       tint = false,
     ) {
-      layer ??= sheet();
+      layer ??= sheet(image.width / width);
       layer.globalCompositeOperation = "copy";
       layer.drawImage(plate, 0, 0);
       layer.globalCompositeOperation = tint ? "source-in" : "destination-in";
       layer.fillStyle = gradient;
       layer.fillRect(0, 0, width, height);
       ctx.globalAlpha = opacity;
-      ctx.drawImage(layer.canvas, 0, 0);
+      ctx.drawImage(layer.canvas, 0, 0, width, height);
     }
     const beam = strip(ctx, key, true);
     for (let i = -5; i <= 5; i++) {
@@ -170,7 +170,7 @@ export function tiltedFoil(
     // The mask limits the strongest diffraction to the metallic ink.
     metal.save();
     metal.globalCompositeOperation = "source-atop";
-    metal.drawImage(image, 0, 0);
+    metal.drawImage(image, 0, 0, width, height);
     metal.globalAlpha = 0.75;
     metal.fillStyle = beam;
     if (!silver) {
@@ -185,7 +185,7 @@ export function tiltedFoil(
     metal.fillStyle = satin;
     metal.fillRect(0, 0, width, height);
     metal.restore();
-    ctx.drawImage(trim, 0, 0);
+    ctx.drawImage(trim, 0, 0, width, height);
     relief(ctx, edgeX, edgeY);
 
     if (contour || (!etching && mode !== 3)) return;

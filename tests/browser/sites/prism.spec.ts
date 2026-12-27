@@ -799,6 +799,91 @@ test("a sample link plays once and can stop mid-reveal", async ({ page }) => {
   await expect(page.locator("article.hisoka canvas")).toBeVisible();
 });
 
+test.describe("high-density phones", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 3,
+    isMobile: true,
+    hasTouch: true,
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.clock.install({ time: new Date(0) });
+    await page.clock.pauseAt(new Date(1000));
+    await page.goto("/works/prism/index.html?card=hisoka");
+    await expect(page.locator(".face canvas")).toHaveJSProperty("width", 1060);
+    await page.clock.runFor(64);
+  });
+
+  test("only sustained slow frames lower the foil resolution, then idle restores it", async ({
+    page,
+  }) => {
+    const face = page.locator(".face canvas");
+    async function drag(intervals: number[]) {
+      for (const ms of intervals) {
+        await face.dispatchEvent("pointermove", { clientX: 170, clientY: 340 });
+        // Deliver a single animation frame at the end of each interval.
+        await page.clock.fastForward(ms);
+      }
+    }
+    await drag([16, 16, 90, 16, 16, 16, 16]);
+    await expect(face).toHaveJSProperty("width", 1060);
+    for (let i = 0; i < 5; i++) {
+      await drag([16]);
+      await page.clock.runFor(96);
+    }
+    await expect(face).toHaveJSProperty("width", 1060);
+    await drag([32, 32, 32, 32, 32, 32, 32]);
+    await expect(face).toHaveJSProperty("width", 530);
+    await drag(Array(16).fill(16));
+    await expect(face).toHaveJSProperty("width", 530);
+    await page.clock.runFor(250);
+    await expect(face).toHaveJSProperty("width", 1060);
+    await drag([16, 16, 16, 16, 16]);
+    await expect(face).toHaveJSProperty("width", 1060);
+  });
+
+  test("3D and Reveal adapt independently and zoom always uses the original", async ({
+    page,
+  }) => {
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    await button("3D").dispatchEvent("click");
+    const card = page.locator(".tilt-card");
+    const face = card.locator(".face canvas");
+    await expect(face).toHaveJSProperty("width", 1060);
+    await card.dispatchEvent("pointermove", {
+      isPrimary: true,
+      clientX: 90,
+      clientY: 300,
+    });
+    for (let i = 0; i < 5; i++) await page.clock.fastForward(64);
+    await expect(face).toHaveJSProperty("width", 530);
+    const download = page.waitForEvent("download");
+    await button("Save Hisoka SSR PNG").dispatchEvent("click");
+    const png = await readFile(await (await download).path());
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1060, 1484]);
+    await button("Zoom Hisoka SSR").dispatchEvent("click");
+    const detail = page.locator(".detail-area canvas");
+    await expect(detail).toHaveJSProperty("width", 1060);
+    await expect(detail).toHaveJSProperty("height", 1484);
+    await button("Close detail").dispatchEvent("click");
+
+    await button("Reveal").dispatchEvent("click");
+    const overlay = page.locator(".edition-reveal canvas");
+    await expect(overlay).toHaveJSProperty("width", 1060);
+    for (let i = 0; i < 5; i++) await page.clock.fastForward(64);
+    await expect(overlay).toHaveJSProperty("width", 530);
+    await page.clock.fastForward(1500);
+    await expect(overlay).toHaveCount(0);
+    await expect(page.locator(".hisoka-heart .face canvas")).toHaveJSProperty(
+      "width",
+      1060,
+    );
+  });
+});
+
 test("small previews average fine lines while zoom retains the print", async ({
   page,
 }) => {
@@ -993,8 +1078,11 @@ test("3D holds its angle through both transitions and returns to level", async (
   await expect(card).toHaveAttribute("aria-busy", "false");
   await expect(card).toHaveAccessibleName("Switch to Hisoka UR");
   await page.mouse.click(end.x, end.y);
+  await expect(card).toHaveAttribute("aria-busy", "true");
   const overlay = card.locator(".edition-reveal canvas");
-  await expect(overlay).toBeVisible();
+  // The first switch loads the other print on demand. Allow its 10s load
+  // budget before checking the animation, which uses the normal timeout.
+  await expect(overlay).toBeVisible({ timeout: 10_000 });
   expect(await overlay.boundingBox()).toEqual(await face.boundingBox());
   await page.mouse.click(end.x, end.y);
   await expect(button("Save Hisoka UR PNG")).toBeEnabled();
