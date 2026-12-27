@@ -1236,7 +1236,11 @@ for (const [slug, oldPattern, detail] of [
   ["hisoka-heart", [203, 745], [605, 118]],
   ["frieza-gold", [514, 265], [605, 380]],
 ] as const) {
-  test(`${slug} only shows relief with Etch and never shows decorative lines`, async ({ page }) => {
+  test(`${slug} only shows relief with Etch and never shows decorative lines`, async ({ page, browserName }) => {
+    test.slow(
+      browserName === "webkit" && process.platform === "linux",
+      "Linux WebKit renders every frame of both turns and five Etch fades before comparing pixels",
+    );
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.clock.install({ time: new Date(0) });
     await page.clock.pauseAt(new Date(1000));
@@ -1331,7 +1335,11 @@ test("Etch alone moves the light across Frieza’s energy without lighting the p
   }
 });
 
-test("3D relief stays visible through the head-on light angle and eases back", async ({ page }) => {
+test("3D relief stays visible through the head-on light angle and eases back", async ({ page, browserName }) => {
+  test.slow(
+    browserName === "webkit" && process.platform === "linux",
+    "Linux WebKit renders each frame of the turn, fade reversal and return to level",
+  );
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.clock.install({ time: new Date(0) });
   await page.clock.pauseAt(new Date(1000));
