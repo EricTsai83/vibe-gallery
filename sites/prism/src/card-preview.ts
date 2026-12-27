@@ -1,18 +1,22 @@
-// Keep the print intact for zoom, transitions and PNG export. Each exact
-// 2:1 reduction averages a 2×2 block instead of skipping fine ink strokes.
-export function cardPreview<T>(source: {
+import { trackFrames } from "./preview-quality";
+
+type Surface<T> = {
   canvas: HTMLCanvasElement;
   draw(value: T): void;
-}) {
+};
+
+// The visible canvas stays mounted across resolution changes, including
+// while a finger has pointer capture. Zoom and Save use source directly.
+export function cardPreview<T>(
+  source: Surface<T> & { reduced?: () => Surface<T> },
+) {
+  let small: Surface<T> | undefined;
   let last: T | undefined;
-  let present: (() => void) | undefined;
+  let present: ((value: T) => void) | undefined;
 
   function draw(value: T) {
     last = value;
-    if (!present) return;
-    source.draw(value);
-    // Copy before WebGPU presents the current texture.
-    present();
+    present?.(value);
   }
 
   function mount(host: HTMLElement) {
@@ -27,10 +31,29 @@ export function cardPreview<T>(source: {
     half.height = print.height / 2;
     let pixels = 0;
 
-    present = () => {
+    const adaptive = matchMedia(
+      "(pointer: coarse) and (max-width: 720px), (pointer: coarse) and (max-height: 720px)",
+    ).matches;
+    const quality = adaptive
+      ? trackFrames(() => {
+          if (last !== undefined) render(last, false);
+        })
+      : undefined;
+
+    function render(value: T, reduced: boolean) {
+      const active =
+        reduced && source.reduced ? (small ??= source.reduced()) : source;
+      const target = Math.min(pixels, active.canvas.width);
+      const scale = target > half.width ? 1 : target > half.width / 2 ? 2 : 4;
+      if (canvas.width !== print.width / scale) {
+        canvas.width = print.width / scale;
+        canvas.height = print.height / scale;
+      }
+      active.draw(value);
+      // Copy before WebGPU presents the current texture.
       const { width, height } = canvas;
-      if (width === half.width || pixels >= print.width) {
-        out.drawImage(print, 0, 0, width, height);
+      if (reduced || width === half.width || pixels >= print.width) {
+        out.drawImage(active.canvas, 0, 0, width, height);
         return;
       }
       half.getContext("2d")!.drawImage(print, 0, 0, half.width, half.height);
@@ -44,25 +67,23 @@ export function cardPreview<T>(source: {
       out.globalAlpha = Math.log2(print.width / pixels);
       out.drawImage(half, 0, 0, width, height);
       out.globalAlpha = 1;
-    };
+    }
+    present = (value) => render(value, quality?.frame() ?? false);
 
     function resize() {
       // Measure the untransformed card so tilting never changes resolution.
       const next = host.clientWidth * devicePixelRatio;
       if (!next || next === pixels) return;
       pixels = next;
-      const scale = pixels > half.width ? 1 : pixels > half.width / 2 ? 2 : 4;
-      if (canvas.width !== print.width / scale) {
-        canvas.width = print.width / scale;
-        canvas.height = print.height / scale;
-      }
-      if (last !== undefined) draw(last);
+      quality?.reset();
+      if (last !== undefined) render(last, false);
     }
     resize();
     const observer = new ResizeObserver(resize);
     observer.observe(host);
     window.addEventListener("resize", resize);
     return () => {
+      quality?.reset();
       observer.disconnect();
       window.removeEventListener("resize", resize);
       canvas.remove();

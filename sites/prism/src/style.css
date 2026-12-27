@@ -225,6 +225,14 @@ article.frieza-gold::before {
   overflow: hidden;
   touch-action: none;
 }
+/* Keep WebKit from repainting the mural and blurred glow with every
+   reflection. Tilted cards already have a transformed parent. */
+@media (pointer: coarse) {
+  article > .face,
+  .deck > .edition-reveal {
+    transform: translateZ(0);
+  }
+}
 .try-reveal:disabled,
 .modes[inert],
 .card-mode[inert] {
