@@ -140,14 +140,15 @@ test("Tavola loads only requested scenes and ignores superseded requests", async
 }) => {
   const requested: string[] = [];
   page.on("request", (request) => {
+    // Phones may receive the 1280 px copy of each scene.
     if (request.url().endsWith(".webp"))
-      requested.push(request.url().split("/").pop()!);
+      requested.push(request.url().split("/").pop()!.replace("-1280", ""));
   });
   let release!: () => void;
   const delayed = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route("**/afternoon.webp", async (route) => {
+  await page.route("**/afternoon{,-1280}.webp", async (route) => {
     await delayed;
     await route.continue();
   });
@@ -176,12 +177,14 @@ test("Tavola loads only requested scenes and ignores superseded requests", async
 test("Tavola retains the last scene after an image error and allows retry", async ({
   page,
 }) => {
-  await page.route("**/evening.webp", (route) => route.abort(), { times: 1 });
+  await page.route("**/evening{,-1280}.webp", (route) => route.abort(), {
+    times: 1,
+  });
   const site = await open(page, "crema");
   const time = site.getByRole("group", { name: "Time of day" });
   const evening = time.getByText("Evening");
   const failed = page.waitForEvent("requestfailed", (request) =>
-    request.url().endsWith("evening.webp"),
+    /evening(-1280)?\.webp$/.test(request.url()),
   );
   await evening.click();
   await failed;
