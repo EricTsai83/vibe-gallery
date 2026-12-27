@@ -144,6 +144,9 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
   let count = 0;
   // Rows in the backing ImageData retain their original width.
   let waterStride = 1;
+  // Both textures often update in the same display frame. Budget 5 ms
+  // each to leave time for the moving characters and composition at 60 Hz.
+  const textureBudget = 5;
   let slowWater = 0;
   let waterAt = -Infinity;
 
@@ -218,7 +221,7 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
       updateReflections(t);
       waterAt = t;
       const cost = performance.now() - start;
-      slowWater = cost > 9 ? slowWater + 1 : 0;
+      slowWater = cost > textureBudget ? slowWater + 1 : 0;
       if (waterStride === 1 && (slowWater >= 5 || cost > 32)) {
         waterStride = 4;
         count = 0;
@@ -670,9 +673,9 @@ export function mountScene(paper: HTMLSpanElement, onChange: (state: Playback) =
       air.drawImage(layer.ctx.canvas,layer.left,layer.top,layer.width,layer.height);
     }
     const cost = performance.now() - start;
-    if (updated) slowMist = cost > 11 ? slowMist + 1 : 0;
+    if (updated) slowMist = cost > textureBudget + 1 ? slowMist + 1 : 0;
     if (mistScale > .28 && (slowMist >= 5 || cost > 45)) {
-      mistScale = Math.max(.28,mistScale*Math.sqrt(7/cost));
+      mistScale = Math.max(.28,mistScale*Math.sqrt(textureBudget/cost));
       mistPaths = makeMist(mistScale);
       slowMist = 0;
     }
