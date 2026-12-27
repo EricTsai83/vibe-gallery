@@ -4,6 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Little Planet — Interactive Experiments</title>
+    <!-- Start the island artwork while the app downloads. Match island.tsx. -->
+    <link
+      rel="preload"
+      as="image"
+      href="./meadow.webp"
+      imagesrcset="./meadow-800.webp 800w, ./meadow.webp 1254w"
+      imagesizes="(max-aspect-ratio: 1/1) min(103vw, max(330px, 60vh)), (max-width: 760px) min(103vw, max(330px, 60vh)), min(67vw, 100vh)"
+      fetchpriority="high"
+    />
   </head>
   <body>
     <div id="root"></div>
