@@ -25,6 +25,8 @@ test("Yuki Mori lets visitors switch the studio light and explore the collection
   expect(await source(".scene picture:first-child img")).toMatch(
     painting("studio"),
   );
+  await expect(night).toHaveCount(0);
+  await light.focus();
   expect(await source(".evening img")).toMatch(painting("studio-night"));
   await expect(light).not.toBeChecked();
   await expect(night).toHaveCSS("opacity", "0");

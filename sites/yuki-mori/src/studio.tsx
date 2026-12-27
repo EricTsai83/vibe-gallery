@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowDown, Menu, Moon, ShoppingBag, Sun, X } from "lucide-react";
 import { artist } from "./content";
 import { HomeLink, Lettering } from "./lettering";
@@ -7,21 +7,16 @@ const portrait = "(max-aspect-ratio: 5/6), (max-width: 520px)";
 
 export default function Studio({ openShop }: { openShop: () => void }) {
   const [night, setNight] = useState(false);
-  // The night painting is hidden at first, so fetch it once the page has
-  // loaded, or as soon as someone switches off the light.
+  // Warm the hidden painting on intent. Keep daylight legible until it loads.
   const [nightWanted, setNightWanted] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  useEffect(() => {
-    const want = () => setNightWanted(true);
-    if (document.readyState === "complete") want();
-    else window.addEventListener("load", want, { once: true });
-    return () => window.removeEventListener("load", want);
-  }, []);
+  const [nightReady, setNightReady] = useState(false);
+  const prepareNight = () => setNightWanted(true);
   const closeMenu = () => setMenuOpen(false);
 
   return (
-    <section id="top" className={night ? "night" : undefined}>
+    <section id="top" className={night && nightReady ? "night" : undefined}>
       <header
         className="topbar relative z-2 flex items-center justify-between"
         onKeyDown={(event) => {
@@ -51,11 +46,13 @@ export default function Studio({ openShop }: { openShop: () => void }) {
             className="time relative isolate justify-between"
             role="switch"
             aria-checked={night}
+            onPointerEnter={prepareNight}
+            onFocus={prepareNight}
             aria-label="Night in the studio"
             title={night ? "Bring back the sunshine" : "See the studio at night"}
             onClick={() => {
               closeMenu();
-              setNightWanted(true);
+              prepareNight();
               setNight(!night);
             }}
           >
@@ -98,7 +95,12 @@ export default function Studio({ openShop }: { openShop: () => void }) {
               className="size-full object-cover"
               src="./studio-night.webp"
               alt=""
-              fetchPriority="low"
+              onLoad={() => setNightReady(true)}
+              onError={() => {
+                setNight(false);
+                setNightReady(false);
+                setNightWanted(false);
+              }}
             />
           </picture>
         )}
