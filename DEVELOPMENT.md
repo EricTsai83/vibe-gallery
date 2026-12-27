@@ -80,6 +80,19 @@ On pull requests, desktop Chromium and mobile WebKit test the same export in par
 - Between Worlds, Phase Shift and Forma also run the gallery and font suites. Update [the scope rules](scripts/browser-scope.ts) when adding cross-site tests.
 - PRs with shared changes or missing site specs run the full browser suite. Local runs default to full coverage. To inspect the selection for a committed branch, run `GALLERY_PR_BASE=$(git merge-base origin/main HEAD) pnpm test:e2e --list`.
 
+### Measure gallery performance
+
+After `pnpm build`, serve the export with `pnpm preview --listen tcp://127.0.0.1:43921`. With Chrome installed, run the [mobile Lighthouse audit](scripts/measure-gallery.mjs) in a separate terminal. The command downloads the pinned CLI into the npm cache.
+
+```sh
+npm exec --yes --package=lighthouse@13.9.1 -- node scripts/measure-gallery.mjs http://127.0.0.1:43921 > scores.jsonl
+RUNS=1 npm exec --yes --package=lighthouse@13.9.1 -- node scripts/measure-gallery.mjs http://127.0.0.1:43921 / /compare/ /sites/forma/
+```
+
+The default run measures the home page, default comparison and every work in the local export three times each. Each JSON line includes the route, median Performance score and individual measurements. The command exits unsuccessfully if any median falls below 95/100, an audit fails or an expected document fails to load. Use an odd number of runs and keep the computer idle for repeatable comparisons.
+
+Lighthouse simulates a mobile visit. Its largest contentful paint can come from the gallery controls and miss artwork inside an iframe. Check transferred bytes, work-specific browser tests and the actual time to interact with the work as well. Scores vary with the host, browser and available CPU.
+
 ### Measure Noma image delivery
 
 Run [the benchmark](scripts/measure-noma.mjs) against two static exports at different URLs. Keep a copy of the first export outside `apps/gallery/out` before rebuilding. Serve each with the same configuration as `pnpm preview`.
