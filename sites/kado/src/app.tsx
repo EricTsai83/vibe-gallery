@@ -84,7 +84,7 @@ export default function App() {
         <div className="grid sm:grid-cols-3 gap-x-[2vw] gap-y-12">
           {projects.map(({ name, place, year, image }, i) => (
             <button key={name} onClick={() => show(i)} className="project">
-              <img className="w-full" src={image} alt="" />
+              <img className="w-full" src={image} loading="lazy" alt="" />
               <span className="project-name">
                 {name}
                 <ArrowUpRight aria-hidden="true" />
@@ -103,6 +103,7 @@ export default function App() {
         <img
           className="w-full"
           src="./3.webp"
+          loading="lazy"
           alt="設計図と住宅模型が並ぶ事務所の作業台"
         />
         <div>
