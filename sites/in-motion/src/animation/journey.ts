@@ -104,6 +104,11 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
   // Feather the painted fabric once. Each section follows its own bone,
   // leaving the soft light across the arm independent of the wrist angle.
   let sleeveWeave: HTMLCanvasElement, shoulderWeave: HTMLCanvasElement;
+  let farSleeve: HTMLCanvasElement, farShoulder: HTMLCanvasElement;
+  const packEdge = new Path2D(
+    "M0 514 H178 Q180 581 210 651 Q192 667 177 700 C136 740 134 743 128 855 " +
+    "L119 1015 0 1045 V1536 H1024 V0 H0Z",
+  );
   let stagCoat: HTMLCanvasElement, legFur: HTMLCanvasElement;
 
   // Feather the two areas where the painted coat overlaps articulated legs.
@@ -138,8 +143,8 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
     return panel.canvas;
   }
   function prepareFabric(){
-    function patch(x: number,y: number,w: number,h: number,top: number,bottom: number){
-      const ctx=buffer(Math.ceil(w/4),Math.ceil(h/4));
+    function patch(x: number,y: number,w: number,h: number,top: number,bottom: number,scale=.25){
+      const ctx=buffer(Math.ceil(w*scale),Math.ceil(h*scale));
       ctx.scale(ctx.canvas.width/w,ctx.canvas.height/h);
       ctx.imageSmoothingQuality="high";
       ctx.drawImage(sprites.traveler,x,y,w,h,0,0,w,h);
@@ -155,6 +160,10 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
     }
     sleeveWeave=patch(724,642,162,425,.15,.79);
     shoulderWeave=patch(530,412,395,400,0,.49);
+    // Keep the cool light and folds from the shaded side of the jacket.
+    // Stop inside the backpack edge so it cannot rotate with the elbow.
+    farSleeve=patch(63,670,63,282,.14,.8,1);
+    farShoulder=patch(40,514,190,216,0,.22,1);
   }
 
   // A single traveller shares the same hip, shoulder and contact anchors.
@@ -278,6 +287,9 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
     const stride = fract(runCycles(streetAge));
     const stepPhase = 2 * TAU * stride;
     const runWeight = ramp(.35, .96, tech);
+    // Narrow the jacket and trouser sections without moving planted feet.
+    // Release the adjustment before the rider or boat shares the transform.
+    const runnerWidth = 1 - .065 * runWeight * ramp(.35,0,Math.max(lake,wood));
     const bounce = 1 - ramp(.02, .55, jump);
     function compression(delay: number) {
       const [height] = trackPose(stepHeights, 2 * stride - delay);
@@ -484,7 +496,9 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
     const rightStep = sampleStep(fract(stride + .5));
     // The right arm leads exactly while the left foot is farther up
     // the street. Both arms pass neutral as the feet pass one another.
-    const lead = Math.max(-1, Math.min(1, (leftStep.depth - rightStep.depth) / 86));
+    // The feet separate by just under 87 units. Clipping that peak would
+    // hold the arm still for several frames as the shoulder changes course.
+    const lead = (leftStep.depth - rightStep.depth) / 87;
     const armSwing = mix(lead, -.84, gather);
     const shoulderSwing = mix(.8 * lead + .2 * cos(strideAngle + .68), -.84, gather);
     const turn = runWeight * shoulderSwing * (1-gather);
@@ -500,7 +514,7 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
     const chestDrift = runWeight*(.36*cos(strideAngle)+.78*sin(strideAngle))
       + 2.75*(1-chestWidth) + .48*turn + 16.15*extraTurn;
     function shoulderPose(side: number, drive: number, shrug: number): { rollX: number; rollY: number; shoulder: Point } {
-      const rollX = (side>0 ? 2.08 : 1.25)*drive + (side>0 ? 1.95*nearReach : 0);
+      const rollX = (side>0 ? 2.08 : 1.25)*drive + (side>0 ? 3.75*nearReach : 0);
       const rollY = -(side>0 ? 1.24 : .74)*shrug - (side>0 ? 1.04*nearReach : 0);
       const across = side*16.15 + 2.75 + (side<0 ? 5.2*oar : 0);
       const lateral = across*chestWidth + chestDrift + rollX;
@@ -1456,10 +1470,11 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
     // A single fabric silhouette wraps each chain. Bones are never stroked.
     // Cross sections overlap inside one nonzero fill, so even folded elbows
     // have no circular caps, cuffs or highlights at the internal pivot.
-    function garment(start: Point, pivot: Point, end: Point, sleeve: boolean, side: number, cuffScale = 1, taper = 0) {
-      const w0 = sleeve ? 7.65 - .42*taper : 10.7,
-        w1 = sleeve ? 6.9 - 1.12*taper : 7.85,
-        w2 = sleeve ? 5*cuffScale : 4.25;
+    function garment(start: Point, pivot: Point, end: Point, sleeve: boolean, side: number,
+      { cuffScale = 1, taper = 0, elbowScale = 1, wristScale = 1 } = {}) {
+      const w0 = sleeve ? 7.65 - .42*taper : 10.7 * runnerWidth,
+        w1 = sleeve ? (6.9 - 1.12*taper) * elbowScale : 7.85 * runnerWidth,
+        w2 = sleeve ? 5*cuffScale : 4.25 * runnerWidth;
       const outline = new Path2D();
       const length = (a: Point, b: Point) => Math.hypot(b[0] - a[0], b[1] - a[1]);
       const A = along(
@@ -1492,8 +1507,8 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
         w1,
         w1,
         w1,
-        w1,
-        w1 * 0.93,
+        w1 * mix(1, wristScale, .45),
+        w1 * 0.93 * mix(1, wristScale, .8),
         w2 * 1.08,
         w2,
       ];
@@ -1557,14 +1572,22 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
             c.drawImage(sleeveWeave,-w,-4,2*w,len+8);
           });
         };
-        fade(.47,()=>{
+        fade(.47 * (side < 0 ? 1-runWeight : 1),()=>{
           weave(start,pivot,8.1);
           weave(pivot,end,7.1);
         });
       }
       if (side < 0) {
         paint(outline, "#04061540");
-        if (!sleeve) fade(runWeight, () => paint(outline, "#03091558"));
+        fade(runWeight, () => {
+          paint(outline, sleeve ? "#1a0f1b96" : "#03091558");
+          if (!sleeve) return;
+          beam(pivot,end,len=>{
+            c.rotate(-Math.PI/2);
+            c.globalAlpha *= .41;
+            c.drawImage(farSleeve,-8,-3,16,len+8);
+          });
+        });
       }
       if (!sleeve) fade(runWeight,()=>{
         paint(outline,grad(0,-3,0,17,"#10111def","#151726a6","#15172600"));
@@ -1598,7 +1621,7 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
     }
     // The trouser waist turns less than the shoulders. Keep the cloth
     // under the hem as each femur swings through the pelvis in projection.
-    const waistSpan = 7.35 + 7.5*(chestWidth-1);
+    const waistSpan = (7.35 + 7.5*(chestWidth-1)) * runnerWidth;
     const seatShift = -.57 + .58*roll;
     function leg(side: number) {
       const { knee: runKnee, ankle: runAnkle, angle, shoeScale, sole } = side < 0 ? leftLeg : rightLeg;
@@ -1739,32 +1762,46 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
       const running = (1-boating)*(1-riding);
       const {shoulder,rollX,rollY} = shoulderPose(side,drive,shrug);
       if(side<0){
+        // Seat the far sleeve under the painted shoulder beside the strap.
+        shoulder[0] -= (3.9 + 3.6 * advance) * running;
         shoulder[0]=mix(shoulder[0],guideShoulder[0],oar);
         shoulder[1]=mix(shoulder[1],guideShoulder[1],oar);
       }
-      // Build an orthonormal frame on the upper arm. The bent forearm
-      // rotates toward the sternum in depth, opening slightly on the
-      // backswing. Positive Z points away from us.
-      const flex = side * cos(strideAngle + .14) * (1 - gather);
-      const elbowAngle = (82 - 6 * flex) * Math.PI / 180;
-      const through = advance;
-      const pitchArm = side>0 ? mix(-.54,.22,advance) : mix(-.72,.24,advance);
-      const upperTilt = side>0 ? (-.09 + .54*advance) : mix(-.12,.34,advance);
-      const sA=sin(pitchArm), cA=cos(pitchArm), sz=sin(upperTilt), cz=cos(upperTilt);
-      // On the forward drive the right wrist tracks towards the sternum.
-      // The near sleeve then hides part of the fist in this rear view.
-      const inward = ramp(.32, 1, advance) * (1 - gather);
-      const forearmYaw = side > 0 ? mix(.44, .505, advance) - .19 * inward : .46;
-      const across = sin(forearmYaw), away = cos(forearmYaw);
-      const reach = sin(elbowAngle), fold = -cos(elbowAngle);
-      const runElbow = [
-        shoulder[0] + 25*sA*cz,
-        shoulder[1] + 25*cA*cz,
-      ];
-      const runHand = [
-        runElbow[0] + 25*(fold*sA*cz + reach*(across*cA - away*sA*sz)),
-        runElbow[1] + 25*(fold*cA*cz - reach*(across*sA + away*cA*sz)),
-      ];
+      // The shoulder turns first, then the elbow. Let the wrist finish
+      // its stroke just after the elbow starts to reverse.
+      const follow = mix(advance, .5 + .5 * side * cos(strideAngle + .04), .4 * (1 - gather));
+      const reach = follow + .68 * follow * (1 - follow);
+      // The wrist travels farther in depth than the elbow.
+      const depth = running * reach;
+      const wristScale = 1 / (1 + .48 * depth);
+      const elbowScale = mix(1, wristScale, .42);
+      const handSize = (1 + .22 * running) * wristScale;
+      const fistScale = .79 * handSize;
+      // The elbow leaves the ribs with the shoulder, then catches the
+      // wrist in projection as the forearm points down the street.
+      const runElbow = side > 0
+        ? along([19.5, -24.4], [45, -28], advance)
+        : along([-30.9, -37.1], [-5.9, -33.4], advance);
+      runElbow[1] += (side > 0 ? 10.5 : 16) * advance * (1 - advance);
+      let runHand: Point;
+      if (side > 0) {
+        // Tuck the elbow toward the ribs in the second half of the reach.
+        // Lower it slightly to preserve the projected upper-arm length.
+        const tuck = ramp(.5, 1, advance);
+        runElbow[0] -= 3.5 * tuck;
+        runElbow[1] += 1.3 * tuck;
+        // Start at an 85° bend and drive the fist diagonally ahead.
+        // The wrist leads the elbow in depth and ends inside its outline.
+        const fist = along([34, -25.05], [41.25, -36.5], reach);
+        // The knuckles sit five units along the hand drawing. Work back
+        // from that point so rotating the cuff cannot bend the fist path.
+        const span = Math.hypot(fist[0] - runElbow[0], fist[1] - runElbow[1]);
+        runHand = along(fist, runElbow, 5 * fistScale / span);
+      } else {
+        // The far elbow clears the left edge of the backpack while
+        // the wrist travels in front of the ribs, behind the jacket.
+        runHand = along([-12.5, -23.5], [10, -43], reach);
+      }
       const target = side === 1 ? grip : upper;
       const hand: Point = [
         blend(
@@ -1838,15 +1875,16 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
       // Draw the outside of the curled knuckles first, then the long cuff.
       const sleeveLead = side>0 ? (fromStreet ? ramp(.78,.58,wood) : running) : 0;
       const carry = fromStreet && side>0 ? ramp(.87,.72,wood) : sleeveLead;
+      const closed = side > 0 ? carry : running;
       // The fist passes in front of the runner's ribs, beyond the visible
       // side of the jacket. Occlude it with the torso as it crosses that edge.
-      const crossChest = sleeveLead*ramp(.34,.56,advance);
-      fade(carry,()=>beam(elbow,hand,len=>{
+      const crossChest = sleeveLead*ramp(.42,.55,advance);
+      fade(closed,()=>beam(elbow,hand,len=>{
         c.translate(len,0);
         // The thumb folds away from the camera. Only the narrow, shaded
         // edge of the fist is visible when it clears the sleeve.
         // The wrist follows the sleeve axis.
-        c.scale(1.09*(.72-.13*advance),1.075*(.95+.11*advance));
+        c.scale(fistScale, 1.05 * handSize);
         paint("M-3 -2.46 Q.3 -2.12 2.75 -3.28 L4.78 -3.52 Q6.03 -3.61 6.78 -2.6 L7.83 -.92 Q8.12 .1 7.41 .96 Q7.33 2.39 5.82 2.39 Q4.93 3.74 2.93 3.12 L-3 2.09Z",
           grad(1,-3.36,2,3.2,"#e8a770","#cc8156","#984932","#622e27"),"#622f22",.48);
         paint("M1.35 -1.92 L4.4 -2.83 Q5.28 -3.06 6.11 -2.16",null,"#f8c68a99",.61);
@@ -1860,48 +1898,47 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
         shoulder[0] - (1-running)*(.55*rollX*cos(lean) - .72*rollY*sin(lean)),
         shoulder[1] - (1-running)*(.55*rollX*sin(lean) + .72*rollY*cos(lean)),
       ];
-      // The receding cuff tapers as the forearm turns into the street.
-      // When the forearm settles flat, narrow the sleeve gradually from
-      // the elbow through both layers of the cuff. Keep the hand unscaled.
+      // The resting sleeve also flattens against the rider's thigh.
       const taper = side>0 ? riding*lower : 0;
-      const cuffScale = 1 - sleeveLead*(.17*(1-advance) + .067*through) - .135*taper;
+      const cuffScale = (1 - .17*sleeveLead - .135*taper) * wristScale;
       const farFold = side<0 ? oar : 0;
       // Turn the hem of the far sleeve back under the backpack.
       const sleeveEnd = along(cuff,along(elbow,upper,.23),farFold);
-      // Show a little more of the wrist at the back of the swing.
-      // Cut the sleeve along the ribbed hem, leaving the knuckles behind it.
-      const reveal = sleeveLead * (.75 + .25 * ramp(.83,.15,advance));
-      if (reveal > 0) {
+      // Move the ribbing and the cut edge together. More of the wrist
+      // falls behind the cuff as the forearm points into the street.
+      const cuffOffset = sleeveLead * (1.95 + 2.65 * ramp(.1,.5,reach));
+      if (sleeveLead > 0) {
         c.save();
         const a = Math.atan2(hand[1]-elbow[1],hand[0]-elbow[0]);
-        const plane = new DOMMatrix().translate(...hand).rotate(a*180/Math.PI);
+        const plane = new DOMMatrix().translate(...hand).rotate(a*180/Math.PI).scale(wristScale);
         const hem = new Path2D(), mask = new Path2D();
-        const lip = 6.7 - 5.36*reveal;
+        const lip = cuffOffset + mix(6.7,-.34,sleeveLead);
         hem.moveTo(-160,-160);
         hem.lineTo(160,-160);
-        hem.lineTo(160,-8);
-        hem.lineTo(lip+2,-7);
-        hem.lineTo(lip-1.2,-4.6);
+        hem.lineTo(160,-13);
+        hem.lineTo(lip-12,-13);
+        hem.quadraticCurveTo(lip-4,-6,lip-1.2,-4.6);
         hem.quadraticCurveTo(lip+1.2,0,lip-1.2,4.6);
-        hem.lineTo(lip+2,7);
-        hem.lineTo(160,8);
+        hem.quadraticCurveTo(lip-4,6,lip-12,13);
+        hem.lineTo(160,13);
         hem.lineTo(160,160);
         hem.lineTo(-160,160);
         hem.closePath();
         mask.addPath(hem,plane);
         c.clip(mask);
       }
-      garment(sleeveTop, elbow, sleeveEnd, true, side, cuffScale, taper);
-      if (reveal > 0) c.restore();
+      garment(sleeveTop, elbow, sleeveEnd, true, side, { cuffScale, taper, elbowScale, wristScale });
+      if (sleeveLead > 0) c.restore();
       // The strap and the pack are one painting. Fit only the fabric below
       // the strap to the swinging arm, with zero displacement at the seam.
       function cap(){
         torsoLayer(() => {
           const lift = Math.atan2(elbow[0]-shoulder[0],Math.max(1,elbow[1]-shoulder[1]));
-          const shear = .29*lift + .042*rollX;
+          const shear = .29*lift + .042*rollX - .24*runWeight*(1-advance);
           const seamY = 526;
           c.save();
-          c.transform(1, 0, shear, 1, -seamY * shear, 0);
+          const spread = .14 * nearReach;
+          c.transform(1+spread, 0, shear, 1, -seamY*shear - 650*spread, 0);
           c.clip(new Path2D("M574 665 Q693 492 752 512 L784 515 L925 546 Q925 696 828 812 H624Z"));
           c.drawImage(shoulderWeave,530,412,395,400);
           c.restore();
@@ -1912,49 +1949,63 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
       if (side > 0 && running === 0) cap();
       const wristAngle = Math.atan2(hand[1]-elbow[1],hand[0]-elbow[0]);
       if (oar < 1) beam(elbow, hand, (l) => {
-        c.translate(l+1.68*sleeveLead,0);
-        c.scale(1,cuffScale);
+        c.translate(l + cuffOffset * wristScale, 0);
+        c.scale(wristScale, cuffScale);
         c.globalAlpha *= 1 - oar;
-        paint("M-7 -4.6 L-3 -4 -2 4 -7 4.8Z",grad(0,-5,0,5,"#a34322","#5a2017","#34171b"),"#44191a",.45);
-        paint("M-6 -3.6 L-6 3.6 M-4.8 -3.4L-4.8 3.4",null,"#da864651",.56);
-        fade(reveal,()=>{
-          c.translate(.66,0);
-          paint("M-3.8 -3.55 Q-2.7 -4.35 -.4 -3 L1 -2.2 L1.4 2.1 Q-.4 2.7 -2.3 3.35Z",
-            grad(0,-3,0,3,"#efa36b","#c37850","#814435"));
-          paint("M-5.2 -4.45 Q-3 -4.7 -2 -4 Q-.15 -.4 -1.7 4 Q-3 4.55 -5 4.35Z",
-            grad(0,-5,0,5,"#b25730","#782e1c","#441818"),"#411814",.4);
-          paint("M-4.35 -3.75 Q-2.96 0 -4.05 3.53 M-3.27 -3.67 Q-1.74 .1 -2.9 3.35",null,"#efab7360",.4);
+        fade(1-sleeveLead,()=>{
+          paint("M-7 -4.6 L-3 -4 -2 4 -7 4.8Z",grad(0,-5,0,5,"#a34322","#5a2017","#34171b"),"#44191a",.45);
+          paint("M-6 -3.6 L-6 3.6 M-4.8 -3.4L-4.8 3.4",null,"#da864651",.56);
+          paint("M-3.8 -3 Q1 -3.5 2 -1 L1 2.4 -3.5 3Z","#c67b51");
         });
-        fade(1-sleeveLead,()=>paint("M-3.8 -3 Q1 -3.5 2 -1 L1 2.4 -3.5 3Z","#c67b51"));
+        fade(sleeveLead,()=>{
+          paint("M-5 -5.4 Q-3 -5.8 -1 -5.1 Q.55 0 -1 5.1 Q-3 5.7 -5 5.4 Q-3.6 0 -5 -5.4Z",
+            grad(0,-5,0,5,"#ac522d","#7b301c","#441818"),"#501e16",.36);
+          paint("M-3.8 -4.9 Q-2.4 0 -3.8 4.9 M-2.6 -4.7 Q-1.1 0 -2.6 4.7",null,"#edad6b66",.38);
+          paint("M-1 -5 Q.55 0 -1 5",null,"#331216",.53);
+        });
       });
       // Paint the actual chest over the reaching forearm, then the near
       // upper sleeve in front. No timed switch of the fist's visibility.
       fade(crossChest, jacketBody);
-      // From behind, the near upper sleeve overlaps the forearm throughout
-      // the forward drive. Carry the same seam into the shoulder of the hoodie.
-      fade(sleeveLead,()=>beam(sleeveTop,elbow,len=>{
+      // Both upper sleeves overlap their respective cuffs in this rear
+      // view. Mirror the folds and catch cooler light on the far shoulder.
+      fade(side > 0 ? sleeveLead : running,()=>beam(sleeveTop,elbow,len=>{
+        const far = side < 0;
+        if (far) c.scale(1,-1);
+        const tip = elbowScale;
+        const mid = mix(1, tip, .6);
         const shell=new Path2D();
         shell.moveTo(-5.9,-4.6);
-        shell.bezierCurveTo(-3,-9.3,6,-8.5,len*.62,-7.05);
-        shell.quadraticCurveTo(len-2,-7.75,len+2,-6.12);
-        shell.bezierCurveTo(len+8,-4.5,len+8,4.1,len+2,6.02);
-        shell.quadraticCurveTo(len-2,7.75,len*.52,7.04);
+        shell.bezierCurveTo(-3,-9.3,6,-8.5,len*.62,-7.05*mid);
+        shell.quadraticCurveTo(len-2,-7.75*tip,len+2*tip,-6.12*tip);
+        shell.bezierCurveTo(len+8*tip,-4.5*tip,len+8*tip,4.1*tip,len+2*tip,6.02*tip);
+        shell.quadraticCurveTo(len-2,7.75*tip,len*.52,7.04*mid);
         shell.bezierCurveTo(2,8.4,-5,8,-6.8,3.4);
         shell.quadraticCurveTo(-8.4,-1,-5.9,-4.6);
         shell.closePath();
-        paint(shell,grad(1,-8,len*.55,7,"#af522d","#943d20","#762814","#551c11"));
+        paint(shell,far
+          ? grad(0,-8,0,7,"#434967","#662c27","#52221e","#301518")
+          : grad(1,-8,len*.55,7,"#af522d","#943d20","#762814","#551c11"));
         c.clip(shell);
-        fade(.56,()=>{
+        fade(far ? .76 : .56,()=>{
           c.rotate(-Math.PI/2);
-          c.drawImage(sleeveWeave,-8.4,-4,16.8,len+9);
+          if (far) {
+            c.scale(-1,1);
+            c.drawImage(farSleeve,-8.4,-6,16.8,len+13);
+          } else c.drawImage(sleeveWeave,-8.4,-4,16.8,len+9);
         });
-        paint("M-5 -5.3 Q-1 -8.7 6 -7.55",null,"#f3ad695c",.64);
+        if (far) {
+          paint(shell,null,grad(0,-8,0,0,"#98ceff38","#62aacc00"),.5);
+        } else {
+          paint("M-5 -5.3 Q-1 -8.7 6 -7.55",null,"#f3ad695c",.64);
+        }
         c.translate(len,0);
+        c.scale(tip,tip);
         paint("M-7 7 Q-3 5.1 -2 -.4 Q-1 3.1 -3 6.8 M-2 7 Q1 5 2 2 Q1.6 5.8 .4 7","#47110d4d");
       }));
       const openness = side === 1 ? (fromStreet ? 1-carry : ramp(.53,.74,wood)) : 0;
       const holding = side<0 ? (fromStreet ? ramp(.45,.53,wood) : ramp(.53,.74,wood)) : 0;
-      fade((fromStreet && side>0 ? 0 : 1-oar)*(1-openness)*(1-sleeveLead)*(1-holding),()=>looseHand(hand,wristAngle,side,swing));
+      fade((fromStreet && side>0 ? 0 : 1-oar)*(1-openness)*(1-closed)*(1-holding),()=>looseHand(hand,wristAngle,side,swing));
       fade(holding,()=>holdRein(hand,wristAngle));
       if (side > 0) {
         fade(oar, () => {
@@ -2260,7 +2311,9 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
         c.save();
         c.clip(
           new Path2D(
-            "M395 374 L293 361 228 409 203 462 166 499 Q54 554 77 731 L143 806 107 1050 130 1394 147 1522 822 1536 827 1234 733 967 738 788 Q783 642 747 550 L725 482 655 410 599 370 506 355Z",
+            "M395 374 L293 361 228 409 203 462 166 499 Q54 554 77 731 " +
+            `L${mix(143,116,runWeight)} 806 107 1050 130 1394 147 1522 822 1536 ` +
+            `827 1234 733 967 738 788 Q${783+108*nearReach} 642 747 550 L725 482 655 410 599 370 506 355Z`,
           ),
         );
         if (runWeight > 0) {
@@ -2271,6 +2324,11 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
           const sway = 10*runWeight*sin(strideAngle-.7);
           const stretch = lag*.008;
           c.transform(1,0,sway/930,1+stretch,-sway*.54,-500*stretch);
+          // Feather the shoulder into the moving sleeve. The only hard
+          // edge crossing the arm now follows the strap and the pack.
+          fade(1-runWeight,()=>c.drawImage(cloth,0,514,220,520,0,514,220,520));
+          c.drawImage(farShoulder,40,514,190,216);
+          c.clip(packEdge);
           const hood = 15*runWeight*sin(stepPhase-.6);
           const hem = 20*runWeight*sin(stepPhase-1.54);
           c.drawImage(cloth,0,0,cloth.naturalWidth,530,0,hood,cloth.naturalWidth,531-hood);
@@ -2341,6 +2399,7 @@ export function createJourney({ air, sprites, mask, noise, halo, riderCenter, pa
       leg(1);
       // Both sleeves, head, jacket and pack share this displacement.
       c.translate(0, torsoY);
+      c.scale(runnerWidth,1);
       arm(-1);
       // Place the handle behind the torso and join the two shaft
       // sections under the near knuckles, in front of the gunwale.

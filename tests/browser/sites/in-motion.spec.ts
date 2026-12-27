@@ -134,27 +134,30 @@ test("the runner rises with each stride and reaches the stag without a canoe", a
   expect(canoe).toBe(0);
 });
 
-test("both rows of shops keep moving after the skyline settles", async ({ page }) => {
+test("the skyline and both rows of shops keep advancing on a long run", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openStory(page);
   await page.keyboard.press("2");
   await step(page, 15600);
 
-  // Sample the lit windows above the pavement, excluding the runner,
-  // traffic and near curb lights. The skyline push has almost stopped.
+  // Sample the two shop rows and the distant tower on the background
+  // canvas so the train lights and runner cannot register as camera motion.
   const windows = () => page.locator("#pigment").evaluate((canvas: HTMLCanvasElement) => {
     const ctx = canvas.getContext("2d")!;
     const x = canvas.width / 1040, y = canvas.height / 585;
-    return [[510, 130], [953, 77]].map(([left, width]) => {
-      const pixels = ctx.getImageData(left * x, 265 * y, width * x, 75 * y).data;
+    return [[510, 265, 130], [953, 265, 77], [668, 90, 54]].map(([left, top, width]) => {
+      const pixels = ctx.getImageData(left * x, top * y, width * x, 75 * y).data;
       return Array.from(pixels.filter((_, i) => i % 124 === 0));
     });
   });
   const before = await windows();
   await step(page, 240);
   const after = await windows();
-  for (const [i, row] of after.entries()) {
+  const [left, right, tower] = after.map((row, i) => {
     const diff = row.reduce((sum, v, j) => sum + Math.abs(v - before[i][j]), 0);
-    expect(diff / row.length).toBeGreaterThan(8);
-  }
+    return diff / row.length;
+  });
+  expect(left).toBeGreaterThan(8);
+  expect(right).toBeGreaterThan(8);
+  expect(tower).toBeGreaterThan(2);
 });
