@@ -571,6 +571,32 @@ test("stack discovery works in the grid, list, notes and comparison", async ({
   await expect(page.locator('iframe[title="Forma"]')).toBeVisible();
 });
 
+test("the next arrow uses the route just committed by the switcher", async ({
+  page,
+}) => {
+  await page.goto("/sites/forma/");
+  await page.getByLabel("Open gallery menu").click();
+  const menu = page.getByRole("navigation", { name: "Gallery navigation" });
+  // Dispatch the right arrow at the first observable DOM update. A second
+  // Playwright command can miss the gap before passive effects run.
+  await menu.evaluate((nav) => {
+    const observer = new MutationObserver(() => {
+      if (!nav.querySelector('a[aria-current="page"][href="/sites/mae-lee/"]'))
+        return;
+      observer.disconnect();
+      document.body.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+      );
+    });
+    observer.observe(nav, { subtree: true, attributeFilter: ["aria-current"] });
+  });
+  const reachedMaeLee = page.waitForURL(/\/sites\/mae-lee\//);
+  await page.keyboard.press("ArrowLeft");
+  await reachedMaeLee;
+  await expect(menu.locator('[aria-current="page"]')).toHaveAccessibleName("Forma");
+  await expect(page).toHaveURL(/\/sites\/forma\//);
+});
+
 test("pin a scene, reload, then resume touring", async ({ page }) => {
   await page.goto("/sites/in-motion/?ref=gallery");
   await expect(page.locator("#pigment")).toBeVisible();
