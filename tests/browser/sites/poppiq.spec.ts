@@ -32,6 +32,22 @@ test("Poppiq fits the cans and Shop Now link on the opening screen", async ({
   }
 });
 
+test("Poppiq loads the shop photos when visitors leave the hero", async ({
+  page,
+}) => {
+  const site = await open(page, "poppiq");
+  const first = site.locator(".flavor-card img").first();
+  const story = site.locator("#story img");
+  await expect(first).not.toHaveAttribute("src");
+  await expect(story).not.toHaveAttribute("src");
+  await story.scrollIntoViewIfNeeded();
+  for (const photo of [story, first]) {
+    await expect
+      .poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth))
+      .toBeGreaterThan(0);
+  }
+});
+
 test("Poppiq clinks on entry, settles and only replays on demand", async ({
   page,
 }) => {
@@ -214,10 +230,12 @@ test("Poppiq clinks on entry, settles and only replays on demand", async ({
 
 test("Poppiq defers the water atlas until requested with reduced motion", async ({
   page,
+  isMobile,
 }) => {
   const spray: string[] = [];
   page.on("request", (request) => {
-    if (request.url().endsWith("/splash/spray.webp")) spray.push(request.url());
+    if (/\/splash\/spray(-small)?\.webp$/.test(request.url()))
+      spray.push(request.url());
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
   const site = await open(page, "poppiq");
@@ -233,6 +251,7 @@ test("Poppiq defers the water atlas until requested with reduced motion", async 
   await cans.press("Enter");
   await expect(sheet).toBeHidden();
   expect(spray).toHaveLength(1);
+  expect(spray[0]).toContain(isMobile ? "/spray-small.webp" : "/spray.webp");
   expect(
     await cans.evaluate((el) => el.getAnimations({ subtree: true }).length),
   ).toBe(0);
@@ -242,7 +261,7 @@ test("Poppiq keeps the shop usable when the splash cannot load", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.route("**/splash/spray.webp", (route) => route.abort());
+  await page.route("**/splash/spray*", (route) => route.abort());
   const site = await open(page, "poppiq");
   const cans = site.getByRole("button", { name: "Pop the bubbles" });
   await expect(cans).toHaveAttribute("data-clinking", "true");

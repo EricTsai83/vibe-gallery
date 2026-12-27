@@ -19,6 +19,11 @@ function sample(i: number) {
   return n - Math.floor(n);
 }
 
+// Pick once so rotating a phone mid-burst never swaps a playing sheet.
+// Both atlases have 48 frames, at 180 × 243 or 560 × 756 per frame.
+const spray = window.matchMedia("(max-width: 760px)").matches
+  ? "./splash/spray-small.webp"
+  : "./splash/spray.webp";
 const dropCount = 54;
 const Fizz = memo(function Fizz({
   burst,
@@ -30,11 +35,7 @@ const Fizz = memo(function Fizz({
   return (
     <span className="fizz" aria-hidden="true">
       <span className="impact">
-        <img
-          src={atlas ? "./splash/spray.webp" : undefined}
-          alt=""
-          draggable="false"
-        />
+        <img src={atlas ? spray : undefined} alt="" draggable="false" />
       </span>
       {Array.from({ length: dropCount }, (_, i) => {
         const seed = burst * dropCount + i;

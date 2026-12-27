@@ -42,8 +42,8 @@ export function useSplash() {
   const reduced = useSyncExternalStore(subscribe, () => motion.matches);
   const [phase, setPhase] = useState<Phase>("loading");
   const [burst, setBurst] = useState(0);
-  // The 1.9 MB atlas waits for the page to finish loading the artwork,
-  // fonts and photos, so it never competes with what visitors see first.
+  // Phones can preload a compact atlas. Keep the 1.9 MB desktop fallback
+  // off the critical path and respect reduced motion on both layouts.
   const [sprayWanted, setSprayWanted] = useState(false);
   const sprayDecoded = useRef<(available: boolean) => void>(undefined);
 
