@@ -389,6 +389,7 @@ test("the home grid features three picks once and lists the rest alphabetically"
   ];
   await expect(featured.locator(".site-title")).toHaveText(picks);
   await expect(titles).toHaveText([...picks, ...more]);
+  await expect(titles.locator("svg")).toHaveCount(0);
   const cards = page.getByRole("article");
   await expect(cards.first()).not.toContainText("VG-001");
   await expect(cards.nth(2)).toBeInViewport({ ratio: 1 });
@@ -410,13 +411,14 @@ test("the home grid features three picks once and lists the rest alphabetically"
   await page.getByRole("button", { name: "List view" }).click();
   await expect(featured).toHaveCount(0);
   await expect(titles).toHaveText(alphabetical);
+  await expect(titles.locator("svg")).toHaveCount(0);
   await expect(cards.nth(1)).toContainText("VG-001");
   await expect(cards.nth(1)).toContainText(
     "Follow a trail of light from a moonlit lake to a forest.",
   );
 });
 
-test("hover keeps the thumbnail and arrow in place in both layouts", async ({
+test("hover keeps the thumbnail and title in place in both layouts", async ({
   page,
   isMobile,
 }) => {
@@ -425,17 +427,17 @@ test("hover keeps the thumbnail and arrow in place in both layouts", async ({
   await page.evaluate(() => document.fonts.ready);
   const link = page.getByRole("article").first().getByRole("link");
   const cover = link.locator("img");
-  const arrow = link.locator(".site-title svg");
+  const title = link.locator(".site-title");
   for (const layout of ["Grid view", "List view"]) {
     await page.getByRole("button", { name: layout }).click();
     const coverBefore = await cover.boundingBox();
-    const arrowBefore = await arrow.boundingBox();
+    const titleBefore = await title.boundingBox();
     await cover.hover();
     await link.evaluate((el) =>
       Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
     );
     expect(await cover.boundingBox()).toEqual(coverBefore);
-    expect(await arrow.boundingBox()).toEqual(arrowBefore);
+    expect(await title.boundingBox()).toEqual(titleBefore);
   }
 });
 
