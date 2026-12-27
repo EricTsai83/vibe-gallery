@@ -20,7 +20,7 @@ export default function DeferredImage({
       ([entry]) => {
         if (entry.isIntersecting) setVisible(true);
       },
-      { rootMargin: "240px 0px" },
+      { rootMargin: "96px 0px" },
     );
     observer.observe(image.current);
     return () => observer.disconnect();
