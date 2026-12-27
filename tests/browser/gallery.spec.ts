@@ -763,12 +763,19 @@ test("comparison lets visitors change their picks and preserves a live setting o
   const waves = page.frameLocator('iframe[title="Phase Shift"]');
   await waves.getByRole("button", { name: "Orbit" }).click();
   if (isMobile) {
+    const preview = page.locator(".pair-work").filter({
+      has: page.locator('iframe[title="Phase Shift"]'),
+    });
     await page.getByLabel("Details about design, technology and tests").click();
     await expect(page.locator('iframe[title="Phase Shift"]')).toBeHidden();
+    await expect(preview).not.toBeInViewport();
+    await expect(preview).toHaveCSS("content-visibility", "hidden");
     await page.getByRole("button", { name: "Back to live preview" }).click();
     await expect(waves.getByLabel("rate", { exact: true })).toHaveValue("76");
+    await expect(preview).toBeInViewport();
     await page.getByLabel("Preview Forma").click();
     await expect(page.locator('iframe[title="Phase Shift"]')).toBeHidden();
+    await expect(preview).not.toBeInViewport();
   }
   await page.getByLabel("Swap sides").click();
   await expect(page.getByLabel("First site")).toHaveValue("/sites/forma/");
