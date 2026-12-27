@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Cover from "../cover";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -75,10 +75,9 @@ export default function Pair({ sites }: { sites: Entry[] }) {
           >
             <span>{i === 0 ? "A" : "B"}</span>
             {site.cover && (
-              <Image
+              <Cover
                 src={site.cover}
                 alt=""
-                unoptimized
                 width={42}
                 height={28}
               />

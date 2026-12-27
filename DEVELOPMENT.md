@@ -103,6 +103,8 @@ Use `.gallery-ui` on gallery containers and portaled content such as dialogs. Th
 
 [RootLayout](apps/gallery/app/layout.tsx) loads the variable families through `next/font/google`. Use `var(--font-dm-sans)` for interface text and `var(--font-newsreader)` for editorial text. Newsreader includes true italics. Reuse these variables in new native gallery pages.
 
+The gallery generates responsive WebP covers and mobile header artwork in `apps/gallery/public/previews/` during dev startup and builds. Edit the originals in `apps/gallery/public/gallery/`. The build and Next.js share [the preview widths](apps/gallery/preview-widths.json). The details dialog uses the original cover.
+
 A clean build needs access to Google Fonts. Visitors load the fonts from the site itself. [Font notices](apps/gallery/public/font-licenses.txt) ship with the export. The offline Between Worlds page embeds the same exported font files.
 
 The standalone Vite builds use local Fontsource assets. The gallery export adds font rules to Forma and Phase Shift so they reuse the same cacheable DM Sans assets as the dashboard. The offline story embeds the Vite entry, artwork and exported gallery fonts in one HTML file.
