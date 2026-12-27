@@ -69,12 +69,12 @@ test("old sample bookmarks open the new live templates even with samples hidden"
     page.frameLocator("iframe").getByRole("heading", { level: 1 }),
   ).toContainText("Quiet");
   await page.getByLabel("Open gallery menu").click();
-  await page.getByLabel("Next site: Yuki Mori").click();
+  await page.getByLabel("Next site: Phase Shift").click();
   await expect(
     page
-      .frameLocator('iframe[title="Yuki Mori"]:not([inert])')
+      .frameLocator('iframe[title="Phase Shift"]:not([inert])')
       .getByRole("heading", { level: 1 }),
-  ).toContainText("Yuki");
+  ).toContainText("Phase Shift");
 });
 
 // Hold each work at the same readiness gate used by Noma while decoding its hero.
@@ -107,50 +107,50 @@ test("the loader waits 500 ms and stays for at least 300 ms only if shown", asyn
     await expect(loader).toHaveCount(0);
   }
 
-  await page.goto("/sites/phase-shift/");
+  await page.goto("/sites/mae-lee/");
   await expect(page.getByLabel("Open gallery menu")).toBeVisible();
   await expect(loader).toHaveCount(0);
-  await finish("Phase Shift");
+  await finish("Mae Lee");
   await page.clock.runFor(32);
-  await expectReady("Phase Shift");
+  await expectReady("Mae Lee");
 
   await page.keyboard.press("ArrowRight");
   await expect(frame("Forma")).toHaveCount(1);
   await page.clock.runFor(499);
-  await expect(frame("Phase Shift")).toHaveCSS("opacity", "1");
-  await expect(frame("Phase Shift")).toHaveJSProperty("inert", true);
+  await expect(frame("Mae Lee")).toHaveCSS("opacity", "1");
+  await expect(frame("Mae Lee")).toHaveJSProperty("inert", true);
   await expect(frame("Forma")).toHaveCSS("opacity", "0");
   await expect(loader).toHaveCount(0);
   await finish("Forma");
   await page.clock.runFor(32);
   await expectReady("Forma");
-  await expect(frame("Phase Shift")).toHaveCount(0);
+  await expect(frame("Mae Lee")).toHaveCount(0);
 
   await page.keyboard.press("ArrowRight");
-  await expect(frame("Noma")).toHaveCount(1);
+  await expect(frame("Kado")).toHaveCount(1);
   await page.clock.runFor(499);
   await expect(loader).toHaveCount(0);
   await page.clock.runFor(1);
-  await expect(loader).toContainText("Noma");
+  await expect(loader).toContainText("Kado");
   await expect(frame("Forma")).toHaveCount(0);
   // Ready at 550 ms. Only the remaining 250 ms of the minimum should elapse.
   await page.clock.runFor(50);
-  await finish("Noma");
+  await finish("Kado");
   await page.clock.runFor(249);
   await expect(loader).toBeVisible();
-  await expect(frame("Noma")).toHaveJSProperty("inert", true);
+  await expect(frame("Kado")).toHaveJSProperty("inert", true);
   await page.clock.runFor(1);
-  await expectReady("Noma");
+  await expectReady("Kado");
 
   // A longer load has already satisfied the minimum.
   await page.keyboard.press("ArrowRight");
-  await expect(frame("Yuki Mori")).toHaveCount(1);
+  await expect(frame("Little Planet")).toHaveCount(1);
   await page.clock.runFor(500);
-  await expect(loader).toContainText("Yuki Mori");
+  await expect(loader).toContainText("Little Planet");
   await page.clock.runFor(600);
-  await finish("Yuki Mori");
+  await finish("Little Planet");
   await page.clock.runFor(32);
-  await expectReady("Yuki Mori");
+  await expectReady("Little Planet");
   await page.clock.fastForward(12000);
   await expect(loader).toHaveCount(0);
 });
@@ -169,7 +169,7 @@ test("abandoning a pending work cancels its loader and retry starts a fresh wait
       body: retry ? "<h1>Ready</h1>" : '<div id="root" inert>Waiting</div>',
     });
   });
-  await page.goto("/sites/phase-shift/");
+  await page.goto("/sites/mae-lee/");
   await expect(page.getByLabel("Open gallery menu")).toBeVisible();
   const loader = page.getByRole("status");
   await page.clock.runFor(400);

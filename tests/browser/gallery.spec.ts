@@ -224,7 +224,8 @@ test("switch between the story, particle waves and sculpture and back", async ({
   await expect(page.locator("#moon")).toHaveAttribute("data-world", "fantasy");
   const nav = page.getByRole("navigation", { name: "Gallery navigation" });
   await nav.getByLabel("Open gallery menu").click();
-  await nav.getByLabel("Next site: Phase Shift").click();
+  await expect(nav.getByLabel("Next site: badass")).toBeVisible();
+  await nav.getByRole("link", { name: "Phase Shift", exact: true }).click();
   await expect(nav.getByLabel("Open gallery menu")).toBeVisible();
   const waves = page.frameLocator("iframe[title='Phase Shift']");
   await waves.getByRole("button", { name: "Orbit" }).click();
@@ -271,7 +272,7 @@ test("the full-screen work keeps its controls and the gallery has a compact keyb
   const current = nav.locator('[aria-current="page"]');
   await expect(current).toHaveAccessibleName("Forma");
   await page.keyboard.press("ArrowLeft");
-  await expect(current).toHaveAccessibleName("Phase Shift");
+  await expect(current).toHaveAccessibleName("Mae Lee");
   await page.keyboard.press("ArrowRight");
   await expect(current).toHaveAccessibleName("Forma");
   await page.keyboard.press("Escape");
@@ -307,21 +308,48 @@ test("compare two interactive pages with reloadable selections", async ({
   ).toHaveCount(0);
 });
 
-test("compact grid shows multiple rows of the collection on arrival", async ({
+test("the home grid features three picks once and lists the rest alphabetically", async ({
   page,
   isMobile,
 }) => {
+  const featured = page.getByRole("region", { name: "Featured" });
+  const titles = page.locator(".site-title");
+  const picks = ["Between Worlds", "badass", "Mae Lee"];
+  const more = [
+    "Forma",
+    "Kado",
+    "Little Planet",
+    "Noma",
+    "Phase Shift",
+    "Poppiq",
+    "Tavola",
+    "Yuki Mori",
+  ];
+  await expect(featured.locator(".site-title")).toHaveText(picks);
+  await expect(titles).toHaveText([...picks, ...more]);
   const cards = page.getByRole("article");
   await expect(cards.first()).not.toContainText("VG-001");
-  const columns = isMobile ? 2 : 4;
-  await expect(cards.nth(isMobile ? 5 : 7)).toBeInViewport({ ratio: 1 });
+  await expect(cards.nth(2)).toBeInViewport({ ratio: 1 });
   const top = await cards.evaluateAll((items) =>
     items.map((item) => item.getBoundingClientRect().top),
   );
-  expect(top.filter((y) => y === top[0])).toHaveLength(columns);
+  expect(top.filter((y) => y === top[0])).toHaveLength(isMobile ? 1 : 3);
+  expect(top[1]).toBe(top[2]);
+  expect(top.filter((y) => y === top[3])).toHaveLength(isMobile ? 2 : 4);
+
+  const alphabetical = [...picks, ...more].sort((a, b) =>
+    a.localeCompare(b, "en"),
+  );
+  await page.getByRole("searchbox").fill("React");
+  await expect(featured).toHaveCount(0);
+  await expect(titles).toHaveText(alphabetical);
+  await page.getByLabel("Clear search").click();
+  await expect(featured).toBeVisible();
   await page.getByRole("button", { name: "List view" }).click();
-  await expect(cards.first()).toContainText("VG-001");
-  await expect(cards.first()).toContainText(
+  await expect(featured).toHaveCount(0);
+  await expect(titles).toHaveText(alphabetical);
+  await expect(cards.nth(1)).toContainText("VG-001");
+  await expect(cards.nth(1)).toContainText(
     "Follow a trail of light from a moonlit lake to a forest.",
   );
 });
@@ -376,22 +404,22 @@ test("site details follow the filtered collection and reopen at the selected wor
   await expect(dialog).toHaveAccessibleName("Little Planet");
   await expect(dialog).toContainText("3 / 4");
   await dialog.getByRole("button", { name: "Next work" }).click();
-  await expect(dialog).toHaveAccessibleName("badass");
-  await page.keyboard.press("ArrowRight");
   await expect(dialog).toHaveAccessibleName("Phase Shift");
+  await page.keyboard.press("ArrowRight");
+  await expect(dialog).toHaveAccessibleName("badass");
   await page.keyboard.press("ArrowRight");
   await expect(dialog).toHaveAccessibleName("Forma");
   await expect(
     dialog.getByRole("link", { name: "Visit site" }),
   ).toHaveAttribute("href", "/sites/forma/");
   await page.keyboard.press("ArrowLeft");
-  await expect(dialog).toHaveAccessibleName("Phase Shift");
+  await expect(dialog).toHaveAccessibleName("badass");
   await expect(dialog.getByRole("link")).toHaveAttribute(
     "href",
-    "/sites/phase-shift/",
+    "/sites/prism/",
   );
   await page.keyboard.press("ArrowLeft");
-  await expect(dialog).toHaveAccessibleName("badass");
+  await expect(dialog).toHaveAccessibleName("Phase Shift");
   await dialog.getByRole("button", { name: "Previous work" }).click();
   await expect(dialog).toHaveAccessibleName("Little Planet");
   await expect(dialog.getByRole("link")).toHaveAttribute(
@@ -416,7 +444,7 @@ test("stack discovery works in the grid, list, notes and comparison", async ({
   page,
 }) => {
   const cards = page.getByRole("article");
-  await expect(cards.nth(3)).toContainText("Noma");
+  await expect(cards.filter({ hasText: "Noma" })).toHaveCount(1);
   await page.getByRole("searchbox").fill("React Vite Tailwind");
   await expect(cards).toHaveCount(11);
   for (const card of await cards.all())
@@ -573,6 +601,13 @@ test("try a work from site details, save it and undo removal in Saved", async ({
     "Click or tap the water, street or trail as the story plays.",
   );
   await dialog.getByLabel("Next work").click();
+  await expect(dialog).toHaveAccessibleName("badass");
+  await dialog.getByLabel("Next work").click();
+  await expect(dialog).toHaveAccessibleName("Mae Lee");
+  await dialog.getByLabel("Next work").click();
+  await expect(dialog).toHaveAccessibleName("Forma");
+  await dialog.getByLabel("Close details").click();
+  await page.getByLabel("Details for Phase Shift").click();
   await dialog.getByRole("button", { name: "Try it here" }).click();
   await expect(dialog).toContainText("Drag Depth to stretch the waves.");
   await page
@@ -583,7 +618,7 @@ test("try a work from site details, save it and undo removal in Saved", async ({
   await expect(dialog.locator("iframe")).toHaveCount(0);
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await dialog.getByLabel("Close details").click();
-  await expect(details).toBeFocused();
+  await expect(page.getByLabel("Details for Phase Shift")).toBeFocused();
   await page.getByRole("button", { name: "Saved", exact: true }).click();
   await expect(page.getByRole("article")).toContainText("Phase Shift");
   await page.getByLabel("Save Phase Shift").click();

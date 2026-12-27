@@ -12,11 +12,20 @@ const live = () =>
 
 test("all eleven works have live routes and local covers", () => {
   const sites = live();
-  assert.deepEqual(sites.slice(0, 2).map(siteId), [
+  assert.deepEqual(sites.map(siteId), [
     "/sites/in-motion/",
+    "/sites/prism/",
+    "/sites/mae-lee/",
+    "/sites/forma/",
+    "/sites/kado/",
+    "/sites/little-planet/",
+    "/sites/noma/",
     "/sites/phase-shift/",
+    "/sites/poppiq/",
+    "/sites/crema/",
+    "/sites/yuki-mori/",
   ]);
-  assert.equal(sites[2].source, "/works/forma/index.html");
+  assert.equal(sites[3].source, "/works/forma/index.html");
   assert.equal(sites.length, 11);
   assert.ok(sites.every((site) => site.href && site.cover));
   assert.equal(new Set(sites.map(siteId)).size, sites.length);
@@ -79,15 +88,15 @@ test("catalogue captions, notes and IDs can be found independently of display or
     new Set(curated.map((item) => item.accession)).size,
     curated.length,
   );
-  assert.ok(matches(curated[3], "S-001 Noma"));
-  assert.ok(matches(curated[9], "VG-011 Tavola"));
-  assert.ok(matches(curated[10], "VG-013 badass"));
+  assert.ok(curated.some((item) => matches(item, "S-001 Noma")));
+  assert.ok(curated.some((item) => matches(item, "VG-011 Tavola")));
+  assert.ok(curated.some((item) => matches(item, "VG-013 badass")));
   assert.ok(
     curated.every((item) => item.accession.startsWith("VG-") && item.reading),
   );
-  assert.ok(matches(curated[0], "VG-001 moonlight"));
-  assert.ok(matches(curated[0], "VG-001 小舟"));
-  assert.ok(matches(curated[1], "vg-002 depth"));
+  assert.ok(curated.some((item) => matches(item, "VG-001 moonlight")));
+  assert.ok(curated.some((item) => matches(item, "VG-001 小舟")));
+  assert.ok(curated.some((item) => matches(item, "vg-002 depth")));
 });
 
 test("search includes runtime, test tools and the original work name", () => {

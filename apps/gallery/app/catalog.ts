@@ -21,6 +21,24 @@ export const samples: Site[] = [];
 export type LiveSite = Site & { href: string };
 type Details = Partial<Omit<Site, "href" | "source">> & { slug?: string };
 
+// Stable routes keep the featured order independent of titles and catalogue IDs.
+const featured = new Map([
+  ["/sites/in-motion/", 0],
+  ["/sites/prism/", 1],
+  ["/sites/mae-lee/", 2],
+]);
+
+export function isFeatured(site: Site) {
+  return !!site.href && featured.has(site.href);
+}
+
+export function byName(a: Site, b: Site) {
+  return a.name.localeCompare(b.name, "en", {
+    sensitivity: "base",
+    numeric: true,
+  });
+}
+
 const nativeSites: LiveSite[] = [
   {
     name: "Between Worlds",
@@ -65,11 +83,11 @@ export function collection(
     paths.add(href);
     sites.push({ name, category, ...overrides, href, source });
   }
-  // Keep the same tour order when a work moves between runtimes.
+  // The full-screen tour follows the homepage, then wraps back to the first pick.
   return sites.sort((a, b) => {
-    if (!a.accession) return b.accession ? 1 : 0;
-    if (!b.accession) return -1;
-    return a.accession.localeCompare(b.accession, "en", { numeric: true });
+    const first = featured.get(a.href) ?? featured.size;
+    const second = featured.get(b.href) ?? featured.size;
+    return first - second || byName(a, b);
   });
 }
 
