@@ -15,6 +15,43 @@ export function cityZoom(age: number) {
   return 1 + .86 * distance / (6600 + distance);
 }
 
+// Build the cornice in the same unrolled space as the windows so that the
+// joints and reflections move with the building, including at the repeat.
+function cornice(layer: CanvasRenderingContext2D) {
+  const { width, height } = layer.canvas;
+  layer.save();
+  const metal = layer.createLinearGradient(0, 0, 0, height);
+  metal.addColorStop(0, "#07131f");
+  metal.addColorStop(.012, "#193445");
+  metal.addColorStop(.018, "#396173");
+  metal.addColorStop(.029, "#122d3e");
+  metal.addColorStop(.044, "#071624");
+  metal.addColorStop(.049, "#030d16");
+  metal.addColorStop(.053, "#193244");
+  metal.addColorStop(.073, "#0b202e");
+  metal.addColorStop(.113, "#071824");
+  metal.addColorStop(.19, "#07182400");
+  layer.fillStyle = metal;
+  layer.fillRect(0, 0, width, height);
+  for (let i = 0; i < width; i += 128) {
+    layer.fillStyle = "#03111abb";
+    layer.fillRect(i, 6, 4, 43);
+    layer.fillStyle = "#46829a77";
+    layer.fillRect(i + 4, 6, 2, 43);
+  }
+  const light = layer.createLinearGradient(0, 0, width, 0);
+  light.addColorStop(0, "#45a7c3");
+  light.addColorStop(.24, "#28677d");
+  light.addColorStop(.62, "#96faff");
+  light.addColorStop(.78, "#6edbf9");
+  light.addColorStop(1, "#45a7c3");
+  layer.fillStyle = light;
+  layer.shadowColor = "#04cfff";
+  layer.shadowBlur = 13;
+  layer.fillRect(0, 13, width, 4);
+  layer.restore();
+}
+
 // Unroll one block of the painting onto each side of the street. A square
 // root falloff keeps the trees and signs from stretching like flat walls.
 function shopfronts(image: HTMLImageElement, side: -1 | 1, W: number, H: number) {
@@ -23,7 +60,7 @@ function shopfronts(image: HTMLImageElement, side: -1 | 1, W: number, H: number)
   // and the slopes of the roof and pavement edges in the painting.
   const near = side < 0 ? 464 : 185;
   const far = side < 0 ? 185 : 82;
-  const roof = side < 0 ? .95 : 1.63;
+  const roof = side < 0 ? .88 : 1.63;
   const ground = side < 0 ? .26 : .96;
   const origin = 1 / Math.sqrt(near);
   const span = 1 / Math.sqrt(far) - origin;
@@ -44,41 +81,52 @@ function shopfronts(image: HTMLImageElement, side: -1 | 1, W: number, H: number)
         col, (roof * r - y) * h, 1, unitY * h);
     }
   }
-  // A common roofline keeps the join with the towers on the same rays
-  // from the vanishing point as each successive block comes into view.
-  if (side < 0) {
-    // Keep tower lights above the left awning out of the repeating strip.
-    const eaves = layer.createLinearGradient(0, 0, 0, height * .24);
-    eaves.addColorStop(.58, "#071a27");
-    eaves.addColorStop(1, "rgba(7,26,39,0)");
-    layer.fillStyle = eaves;
-    layer.fillRect(0, 0, width, height);
-  }
-  const fade = layer.createLinearGradient(0, 0, 0, height * .11);
+  layer.globalAlpha = 1;
+  if (side < 0) cornice(layer);
+  const fade = layer.createLinearGradient(0, 0, 0, height * (side < 0 ? .009 : .11));
   fade.addColorStop(0, "transparent");
   fade.addColorStop(1, "black");
-  layer.globalAlpha = 1;
   layer.globalCompositeOperation = "destination-in";
   layer.fillStyle = fade;
   layer.fillRect(0, 0, width, height);
 
-  // Only the distance travelled changes between frames. Cache the
-  // depth, height and atmospheric falloff of each projected column.
+  // Prefilter distant blocks before projecting them to single-pixel columns.
+  const distant = buffer(width / 4, height / 4);
+  distant.imageSmoothingQuality = "high";
+  distant.drawImage(layer.canvas, 0, 0, width / 4, height / 4);
+
+  // Tint only the shops. The skyline and the suspended rails already
+  // have their own atmospheric perspective in the original painting.
+  distant.globalCompositeOperation = "source-atop";
+  distant.fillStyle = "#37688066";
+  distant.fillRect(0, 0, width / 4, height / 4);
+
   const kx = W / unitX, ky = H / unitY;
-  const start = Math.round((x + side * far * .34) * kx);
+  // Beyond the last full block, keep the width of a tree proportional to
+  // its height. Match the depth and its slope at the change of projection.
+  const logScale = 1 / (2 * span * Math.sqrt(far));
+  const fadeStart = .12;
+  const start = Math.round((x + side * far * fadeStart) * kx);
   const end = side < 0 ? Math.floor(240 * kx) : W;
+  // Cache the projection and blend weights. Only columns in the transition
+  // between near and distant shops need both texture samples.
   const columns = [];
   for (let col = start; col !== end; col += side) {
     const r = side * ((col + .5) / kx - x);
-    columns.push({
+    const projection = {
       col,
-      depth: (1 / Math.sqrt(r) - origin) / span,
+      depth: r < far ? 1 + logScale * Math.log(far / r) : (1 / Math.sqrt(r) - origin) / span,
       top: (y - roof * r) * ky,
       height: (roof + ground) * r * ky,
-      opacity: ease(clamp((r / far - .34) / .45)),
-    });
+    };
+    const detail = ease(clamp((r / far - .55) / .74));
+    if (detail < 1) {
+      const opacity = ease(clamp((r / far - fadeStart) / .21));
+      columns.push({ ...projection, shops: distant.canvas, opacity });
+    }
+    if (detail > 0) columns.push({ ...projection, shops: layer.canvas, opacity: detail });
   }
-  return { columns, shops: layer.canvas };
+  return columns;
 }
 
 export function createStreet(image: HTMLImageElement, W: number, H: number, noise: (x: number, y: number) => number) {
@@ -154,8 +202,8 @@ export function createStreet(image: HTMLImageElement, W: number, H: number, nois
     const kx = W / unitX, ky = H / unitY;
     const offset = (travel - approach) / blockLength;
     ctx.save();
-    for (const { columns, shops } of walls) {
-      for (const { col, depth, top, height, opacity } of columns) {
+    for (const columns of walls) {
+      for (const { col, depth, top, height, shops, opacity } of columns) {
         const u = depth + offset;
         const sx = (u - Math.floor(u)) * (shops.width - 1);
         ctx.globalAlpha = opacity;
@@ -214,12 +262,13 @@ export function createStreet(image: HTMLImageElement, W: number, H: number, nois
       ctx.strokeStyle=rim;
       ctx.stroke();
     }
-    // Haze at the end of the avenue softens the subpixel grout lines.
-    const haze = ctx.createRadialGradient(x, y+5, 0, x, y+5, 79);
-    haze.addColorStop(0, 'rgba(145,228,255,.45)');
+    // Soften the last row of shops and the subpixel grout lines together.
+    const radius = 112;
+    const haze = ctx.createRadialGradient(x, y+5, 0, x, y+5, radius);
+    haze.addColorStop(0, 'rgba(145,228,255,.55)');
     haze.addColorStop(1, 'rgba(71,182,244,0)');
     ctx.fillStyle = haze;
-    ctx.fillRect(x-79, y-74, 158, 158);
+    ctx.fillRect(x - radius, y + 5 - radius, 2 * radius, 2 * radius);
     // Low curb reflectors rush past much faster than the distant
     // windows. Keep their glints and reflected streaks in perspective.
     for (const side of [-1,1]) {
