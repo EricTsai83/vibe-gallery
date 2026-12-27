@@ -1,5 +1,6 @@
 import {
   createRef,
+  useCallback,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -23,7 +24,14 @@ import {
 } from "lucide-react";
 import { cards, cardTitle, sheet, type Card } from "./print";
 import { createReveal, playReveal } from "./reveal";
-import { createDeck, download, ETCH, MATTE, type Finish } from "./renderer";
+import {
+  createDeck,
+  download,
+  ETCH,
+  MATTE,
+  type Finish,
+  type FlatLight,
+} from "./renderer";
 
 export const initialLights = cards.map((card, i) => {
   // Keep the initial reflection below the raised hand and energy sphere.
@@ -398,6 +406,14 @@ function Edition({ card }: { card: (typeof cards)[number] }) {
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
+const matteLight = { x: 0, y: 0, mode: MATTE };
+const sweepDuration = 1250;
+
+function ease(value: number) {
+  const t = clamp(value);
+  return t * t * (3 - 2 * t);
+}
+
 function CardView({
   card,
   index,
@@ -431,47 +447,74 @@ function CardView({
     if (visible && finish) return finish.mount(holder.current!);
   }, [visible, finish, tilt]);
 
+  // The pass never changes the reflection saved for zoom and export.
+  const displayed = useRef<FlatLight>(matteLight);
+  const draw = useCallback((light: FlatLight) => {
+    displayed.current = light;
+    finish?.draw(light);
+  }, [finish]);
+
+  const settle = useCallback((next = MATTE) => {
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
+    const prior = displayed.current;
+    const preview = next !== MATTE;
+    // A second selection can interrupt a pass anywhere along the card.
+    // Let that light die down in place before starting at the left edge.
+    const fade = prior.mode === MATTE ? 0 : preview ? 140 : 240;
+    if ((!fade && !preview) || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      draw(matteLight);
+      return;
+    }
+
+    const start = performance.now();
+    function tick(now: number) {
+      const elapsed = Math.max(0, now - start);
+      if (elapsed < fade) {
+        draw({ ...prior, strength: (prior.strength ?? 1) * ease(1 - elapsed / fade) });
+      } else if (preview && elapsed < fade + sweepDuration) {
+        const t = (elapsed - fade) / sweepDuration;
+        const x = -0.12 + 1.24 * ease(t);
+        const strength = ease(t / 0.2) * ease((1 - t) / 0.42);
+        draw({ x, y: 0.35 + x * 0.3, mode: next, strength });
+      } else {
+        draw(matteLight);
+        frame.current = 0;
+        return;
+      }
+      frame.current = requestAnimationFrame(tick);
+    }
+    tick(start);
+  }, [draw]);
+
   useLayoutEffect(() => {
-    if (!visible) hovering.current = false;
+    if (!visible || tilt) {
+      hovering.current = false;
+      displayed.current = matteLight;
+    }
     if (!visible || !finish || tilt) return;
     const changed = lastMode.current !== mode;
     lastMode.current = mode;
-    const preview =
-      changed &&
-      mode !== MATTE &&
-      !playing &&
-      !("art" in card) &&
-      !hovering.current &&
-      !(card.rarity === "SSR" && mode === ETCH) &&
-      !matchMedia("(prefers-reduced-motion: reduce)").matches;
-    finish.draw(
-      preview || "art" in card || (hovering.current && !playing)
-        ? cardLight(card, index, mode, lightsRef.current)
-        : { ...lightsRef.current[index], mode: MATTE },
-    );
-    // Give the chosen foil one pass under the light. A pointer takes over
-    // immediately, and the pass never moves the user's saved reflection.
-    if (preview) {
-      const start = performance.now();
-      const sweep = (now: number) => {
-        const t = Math.min(1, (now - start) / 950);
-        const x = 0.5 - 0.5 * Math.cos(t * Math.PI);
-        finish.draw({ x, y: 0.35 + x * 0.3, mode: t === 1 ? MATTE : mode });
-        frame.current = t < 1 ? requestAnimationFrame(sweep) : 0;
-      };
-      frame.current = requestAnimationFrame(sweep);
+    if ("art" in card || (hovering.current && !playing)) {
+      draw(cardLight(card, index, mode, lightsRef.current));
+    } else if (changed && !playing) {
+      settle(card.rarity === "SSR" && mode === ETCH ? MATTE : mode);
+    } else {
+      draw(matteLight);
     }
     return () => {
       cancelAnimationFrame(frame.current);
       frame.current = 0;
     };
-  }, [visible, finish, lightsRef, index, mode, tilt, playing, card]);
+  }, [visible, finish, lightsRef, index, mode, tilt, playing, card, draw, settle]);
 
   function illuminate(e: React.PointerEvent) {
     if (playing || ("art" in card && mode === MATTE)) return;
     if (!hovering.current) {
-      cancelAnimationFrame(frame.current);
-      frame.current = 0;
+      if (mode !== MATTE) {
+        cancelAnimationFrame(frame.current);
+        frame.current = 0;
+      }
       hovering.current = true;
     }
     const box = e.currentTarget.getBoundingClientRect();
@@ -482,16 +525,14 @@ function CardView({
     if (!finish || mode === MATTE || frame.current) return;
     frame.current = requestAnimationFrame(() => {
       frame.current = 0;
-      finish.draw(cardLight(card, index, mode, lightsRef.current));
+      draw(cardLight(card, index, mode, lightsRef.current));
     });
   }
 
   function dim() {
     if ("art" in card) return;
     hovering.current = false;
-    cancelAnimationFrame(frame.current);
-    frame.current = 0;
-    finish?.draw({ ...lightsRef.current[index], mode: MATTE });
+    settle();
   }
 
   function printLight() {

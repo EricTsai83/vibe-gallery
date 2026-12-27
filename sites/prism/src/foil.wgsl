@@ -5,6 +5,7 @@
 @group(0) @binding(4) var<uniform> iridescent: f32;
 @group(0) @binding(5) var<uniform> tilted: f32;
 @group(0) @binding(6) var<uniform> strips: vec4f;
+@group(0) @binding(7) var<uniform> foilStrength: f32;
 
 fn hash(p: vec2f) -> f32 {
   var q = fract(p.xyx * vec3f(.1031,.1030,.0973));
@@ -110,5 +111,5 @@ fn tiltedFoil(uv: vec2f, xy: vec2i, base: vec3f) -> vec3f {
     let intensity=1.0-smoothstep(.0,.32,abs(sweep));
     finish=mix(finish,inlay.rgb,inlay.a*intensity*.69);
   }
-  return vec4f(finish,1);
+  return vec4f(mix(base, finish, foilStrength), 1);
 }
