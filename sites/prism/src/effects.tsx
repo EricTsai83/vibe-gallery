@@ -27,25 +27,30 @@ export function EffectSwitch({
 type Controls = {
   finish: number;
   change: (mode: number) => void;
-  etch: boolean;
+  etch?: boolean;
   locked?: boolean;
 };
 
-export function FinishControls({
-  finish,
-  change,
-  etch,
-  locked,
-}: Controls) {
+export function FinishControls({ finish, change, etch, locked }: Controls) {
   function option(name: string, mode: number) {
+    const switchToUR = mode === ETCH && etch === false;
     return (
       <button
+        aria-label={switchToUR ? "Etch on UR" : undefined}
+        title={
+          switchToUR
+            ? "Switch to the UR edition and light up the engraving"
+            : undefined
+        }
         className="finish"
         aria-pressed={finish === mode}
         onClick={() => change(mode)}
       >
         <span className={name.toLowerCase()} />
         {name}
+        {mode === ETCH && etch !== undefined && (
+          <sup aria-hidden="true">UR</sup>
+        )}
       </button>
     );
   }
@@ -60,7 +65,7 @@ export function FinishControls({
       {option("None", MATTE)}
       {option("Prism", 0)}
       {option("Shatter", 1)}
-      {etch && option("Etch", ETCH)}
+      {option("Etch", ETCH)}
     </div>
   );
 }
@@ -68,18 +73,23 @@ export function FinishControls({
 export function Effects({
   tilt,
   setTilt,
+  target,
+  blocked,
   playing,
   reveal,
   locked = playing,
   ...controls
 }: Controls & {
   tilt?: boolean;
+  target?: string;
+  blocked?: boolean;
   setTilt?: (tilt: boolean) => void;
   playing: boolean;
   reveal: () => void;
 }) {
   return (
     <footer className="flex items-center justify-center">
+      {setTilt && <span className="setting">View</span>}
       {setTilt && (
         <div
           className="card-mode flex items-center"
@@ -95,25 +105,32 @@ export function Effects({
           </button>
         </div>
       )}
-      <p className="hint flex items-center">
-        <MousePointer2 />
-        {tilt
-          ? "Move to tilt · Click to switch cards"
-          : controls.finish !== MATTE
-            ? setTilt
-              ? "Hover to catch the light"
-              : "Move across a card to shift the light"
+      {!setTilt && (
+        <p className="hint flex items-center">
+          <MousePointer2 />
+          {controls.finish !== MATTE
+            ? "Move across a card to shift the light"
             : "Matte finish"}
-      </p>
+        </p>
+      )}
+      {setTilt && <span className="setting">Finish</span>}
       <FinishControls {...controls} locked={locked} />
-      <button
-        className="try-reveal"
-        onClick={reveal}
-        disabled={playing}
-        aria-busy={playing}
-      >
-        Reveal
-      </button>
+      <div className="reveal-action">
+        <button
+          aria-describedby={target ? "destination" : undefined}
+          className="try-reveal"
+          onClick={reveal}
+          disabled={playing || blocked}
+          aria-busy={playing}
+        >
+          Reveal
+        </button>
+        {target && (
+          <span className="destination" id="destination">
+            {target}
+          </span>
+        )}
+      </div>
     </footer>
   );
 }

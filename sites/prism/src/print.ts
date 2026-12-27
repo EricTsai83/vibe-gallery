@@ -140,15 +140,30 @@ export function drawFrame(
   return metal;
 }
 
-export async function plate(card: Card): Promise<Print> {
+export async function plate(card: Card, retry = 0): Promise<Print> {
   if ("art" in card) return card.art;
   const art = new Image();
-  art.src = `./${card.id}.webp`;
-  await Promise.all([
-    art.decode(),
-    document.fonts.load("160px Anton"),
-    document.fonts.load('800 34px "DM Sans Variable"'),
-  ]);
+  // A fresh URL keeps a retry from rejoining a stalled browser request.
+  art.src = `./${card.id}.webp` + (retry ? `?retry=${retry}` : "");
+  let timer: number | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = window.setTimeout(() => {
+      art.removeAttribute("src");
+      reject(new Error("Card loading timed out"));
+    }, 10000);
+  });
+  try {
+    await Promise.race([
+      timeout,
+      Promise.all([
+        art.decode(),
+        document.fonts.load("160px Anton"),
+        document.fonts.load('800 34px "DM Sans Variable"'),
+      ]),
+    ]);
+  } finally {
+    window.clearTimeout(timer);
+  }
   const ctx = sheet();
   const gold = card.rarity === "SSR";
   // Keep the metal mask separate so reflections follow the printed edges.

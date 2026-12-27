@@ -9,9 +9,9 @@ main.editor-view {
 }
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 610px) clamp(344px, 30vw, 400px);
+  grid-template-columns: minmax(0, 575px) clamp(344px, 30vw, 400px);
   justify-content: center;
-  gap: clamp(28px, 6vw, 112px);
+  gap: clamp(26px, 3vw, 68px);
   padding: clamp(18px, 4vh, 56px) 4vw;
   background:
     radial-gradient(ellipse 34% 62% at 34% 47%, #27858930, transparent),
@@ -666,4 +666,26 @@ main.editor-view {
   .workspace .segmented button {
     min-width: 44px;
   }
+}
+
+.editor-view .view-link,
+.workbench .modes {
+  border-radius: 12px;
+}
+.workbench .modes .finish {
+  border-radius: 9px;
+}
+.tones button::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fff49f, #ff802b);
+}
+.tones button:last-child::before {
+  background: linear-gradient(135deg, #47e6ff, #be79ff, #ff5797);
+}
+@media (min-width: 350px) and (max-width: 720px) and (min-height: 501px) {
+  .workbench .modes .finish span { display: block }
+  .workbench .modes button { padding-inline: 9px }
 }

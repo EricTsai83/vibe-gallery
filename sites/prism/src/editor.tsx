@@ -449,14 +449,13 @@ export function Editor({
         </div>
         <FinishControls
           finish={finish}
-          etch
           locked={pending}
           change={(finish) => update({ finish })}
         />
       </div>
       <div className="inspector">
         <div className="inspector-heading">
-          <h2>Studio</h2>
+          <h2>{artwork ? "Your card" : "Try the sample"}</h2>
           <button onClick={reset} title="Reset layout and text on this side">
             <RotateCcw /> Reset
           </button>
@@ -690,7 +689,7 @@ export function Editor({
                   </button>
                 )}
               </div>
-              <div className="tones">
+              <div className="tones" role="group" aria-label="Reveal colors">
                 {["Solar", "Neon"].map((name, i) => (
                   <button
                     key={name}
@@ -723,8 +722,8 @@ export function Editor({
           {saveSlot ? createPortal(exportButton, saveSlot) : exportButton}
           <p>
             <LockKeyhole />
-            Images stay on this device
-            {saveSlot && " · " + width + " × " + height + " px"}
+            {saveSlot ? `${width} × ${height} · ` : "Images stay on device · "}
+            Reload clears drafts
           </p>
         </div>
       </div>

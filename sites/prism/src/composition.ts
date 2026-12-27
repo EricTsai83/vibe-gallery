@@ -52,7 +52,7 @@ export const example: Design = {
     {
       text: "N E O   R O N I N    /    0 1",
       placeholder: true,
-      color: "#79ffe7",
+      color: "#acffeb",
       font: "Sans",
       size: 36,
       x: 287,
@@ -171,6 +171,10 @@ export function paintText(ctx: CanvasRenderingContext2D, layer: Lettering) {
   const h = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
   const x = clamp(layer.x, 48 + w / 2, width - 48 - w / 2);
   const y = clamp(layer.y, 48 + h / 2, height - 48 - h / 2);
+  if (layer.placeholder && font === "Sans") {
+    ctx.fillStyle = "#07101ad9";
+    ctx.fillRect(x - w / 2 - 18, y - h / 2 - 12, w + 36, h + 24);
+  }
   ctx.fillStyle = color;
   ctx.shadowBlur = 12;
   ctx.shadowOffsetY = 4;

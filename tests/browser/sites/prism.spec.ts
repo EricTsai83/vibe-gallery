@@ -130,6 +130,7 @@ test("arrows switch editions without thumbnails and Save follows the visible car
     } else {
       await expect(page.locator("article:visible .under button")).toHaveText([
         "Back",
+        "2×",
         "Save",
       ]);
     }
@@ -193,7 +194,7 @@ test("embedded Studio keeps the card and export reachable when changing orientat
     await page.setViewportSize({ width, height });
     await expect(save).toBeInViewport({ ratio: 1 });
     await expect(work.locator(".proof canvas")).toBeInViewport({ ratio: 0.99 });
-    await expect(work.getByRole("link", { name: "Demo" })).toBeInViewport({
+    await expect(work.getByRole("link", { name: "Archive" })).toBeInViewport({
       ratio: 1,
     });
     await expect
@@ -436,7 +437,7 @@ test("Studio keeps a draft and optional custom back across preview and Demo", as
   await page.keyboard.press("ArrowLeft");
   await expect(button("Save Back PNG")).toBeEnabled();
   await studio.click();
-  await page.getByRole("link", { name: "Demo" }).click();
+  await page.getByRole("link", { name: "Archive" }).click();
   await button("FRIEZA").click();
   await studio.click();
   await expect(page.getByText("art.png")).toBeVisible();
@@ -445,7 +446,7 @@ test("Studio keeps a draft and optional custom back across preview and Demo", as
   await expect(button("Neon")).toHaveAttribute("aria-pressed", "true");
   await button("Remove card back").click();
   await expect(page.getByText("back.png")).toHaveCount(0);
-  await page.getByRole("link", { name: "Demo" }).click();
+  await page.getByRole("link", { name: "Archive" }).click();
   await expect(page.locator("article.frieza-ruin canvas")).toBeVisible();
 });
 
@@ -588,6 +589,7 @@ test("a single print loads only its artwork and recovers from slow edition chang
   await request;
   try {
     await expect(button("Save Frieza SSR PNG")).toBeDisabled();
+    await expect(page.getByText("Loading SSR…")).toBeVisible();
     await button("Next card").click();
     await expect(gold).toBeVisible();
     await button("None").click();
@@ -597,6 +599,7 @@ test("a single print loads only its artwork and recovers from slow edition chang
   await button("Previous card").click();
   await expect(button("Save Frieza SSR PNG")).toBeEnabled();
   await expect(page.locator("article canvas")).toHaveCount(1);
+  await expect(page.getByText("Loading SSR…")).toHaveCount(0);
   await expect(button("None")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
@@ -659,7 +662,7 @@ test("Demo keeps the selected card and foil finish across reveal and Studio", as
   await page.keyboard.press("ArrowRight");
   await expect(button("Neon")).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("Escape");
-  await page.getByRole("link", { name: "Demo" }).click();
+  await page.getByRole("link", { name: "Archive" }).click();
   await expect(page).toHaveURL(/card=frieza-gold$/);
   await expect(page.locator("article.frieza-gold canvas")).toBeVisible();
   await expect(button("Shatter")).toHaveAttribute("aria-pressed", "true");
@@ -1043,4 +1046,115 @@ test("both 3D prints tilt independently and swap in place", async ({
     initial[0],
   );
   expect(await page.locator(".hisoka .face").boundingBox()).toEqual(initial[1]);
+});
+
+test("inspect the print at 2× without changing editions or losing focus", async ({
+  page,
+}) => {
+  await page.goto("/works/prism/index.html?card=hisoka-heart");
+  const zoom = page.getByRole("button", { name: "Zoom Hisoka UR" });
+  await zoom.click();
+  const detail = page.getByRole("dialog", { name: "Hisoka UR detail" });
+  await expect(detail).toBeVisible();
+  const area = detail.getByRole("region");
+  await expect(area).toBeFocused();
+  const position = () => area.evaluate((el) => el.scrollLeft);
+  const initial = await position();
+  expect(initial).toBeGreaterThan(0);
+  await area.press("ArrowRight");
+  await expect.poll(position).toBeGreaterThan(initial);
+  await detail.getByRole("button", { name: "Frame" }).click();
+  await expect.poll(position).toBe(0);
+  await detail.getByRole("button", { name: "Seal" }).click();
+  await expect.poll(position).toBeGreaterThan(initial);
+  await page.keyboard.press("Escape");
+  await expect(detail).toBeHidden();
+  await expect(page).toHaveURL(/card=hisoka-heart$/);
+  await expect(zoom).toBeVisible();
+  await page.getByRole("button", { name: "How to use the archive" }).click();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/card=hisoka-heart$/);
+});
+
+test("Etch opens the UR and the first Studio visit carries the chosen finish", async ({
+  page,
+}) => {
+  await page.goto("/works/prism/index.html?card=frieza-ruin");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const studio = page.getByRole("link", { name: "Studio" });
+  const prism = await button("Prism").boundingBox();
+  await button("Etch on UR").click();
+  await expect(page).toHaveURL(/card=frieza-gold$/);
+  await expect(button("Etch")).toHaveAttribute("aria-pressed", "true");
+  expect(await button("Prism").boundingBox()).toEqual(prism);
+  await studio.click();
+  await expect(button("Etch")).toHaveAttribute("aria-pressed", "true");
+  await button("None").click();
+  await page.getByRole("link", { name: "Archive" }).click();
+  await expect(button("Etch")).toHaveAttribute("aria-pressed", "true");
+  await studio.click();
+  await expect(button("None")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("retry a failed print without clearing the Studio draft", async ({
+  page,
+}) => {
+  await page.goto("/works/prism/index.html?studio");
+  await page.getByLabel("Upload image").setInputFiles(await localImage(page));
+  await expect(page.getByText("art.png")).toBeVisible();
+  await page.route("**/prism/hisoka.webp", (route) => route.abort());
+  await page.getByRole("link", { name: "Archive" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Hisoka SSR print unavailable",
+  );
+  await page.unroute("**/prism/hisoka.webp");
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(
+    page.getByRole("button", { name: "Save Hisoka SSR PNG" }),
+  ).toBeEnabled();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.getByRole("link", { name: "Studio" }).click();
+  await expect(page.getByText("art.png")).toBeVisible();
+});
+
+test("character controls receive taps in a landscape header", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.goto("/works/prism/index.html");
+  await page.getByRole("button", { name: "FRIEZA" }).click();
+  await expect(page.locator(".frieza-ruin canvas")).toBeVisible();
+});
+
+test("a stalled image allows retry without reloading", async ({ page }) => {
+  await page.clock.install();
+  let release!: () => void;
+  const stall = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    "**/prism/hisoka.webp",
+    async (route) => {
+      await stall;
+      await route.abort().catch(() => {});
+    },
+    { times: 1 },
+  );
+  try {
+    const started = page.waitForRequest("**/prism/hisoka.webp");
+    await page.goto("/works/prism/index.html?card=hisoka", {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(page.getByText("Loading SSR…")).toBeVisible();
+    await started;
+    await page.clock.fastForward(11000);
+    await expect(page.getByRole("button", { name: "Reveal" })).toBeDisabled();
+    await page.getByRole("button", { name: "Retry" }).click();
+    await expect(page.locator(".hisoka canvas")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Reveal" })).toBeEnabled();
+  } finally {
+    release();
+  }
 });
