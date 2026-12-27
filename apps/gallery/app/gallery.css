@@ -1205,7 +1205,11 @@
   .ink-gallery {
     --edge: 4vw;
   }
+  .dark .scroll-header {
+    --crane: url("/previews/golden-crane-night.webp");
+  }
   .scroll-header {
+    --crane: url("/previews/golden-crane-day.webp");
     height: clamp(84px, 20vw, 144px);
   }
   .scroll-header::before {
@@ -1217,6 +1221,7 @@
     --cloud-fade: 77%, transparent 85%;
   }
   .dark .scroll-header::after {
+    background-image: url("/previews/crane-pine.webp");
     top: 36%;
     width: clamp(16vw, 32vw - 60px, 21vw);
   }

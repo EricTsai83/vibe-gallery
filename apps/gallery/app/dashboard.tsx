@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Cover from "./cover";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Select } from "@base-ui/react/select";
@@ -142,12 +142,23 @@ function CategorySelect({
   );
 }
 
-function SiteImage({ site }: { site: Site }) {
+function SiteImage({
+  site,
+  sizes,
+  lead,
+}: {
+  site: Site;
+  sizes?: string;
+  lead?: boolean;
+}) {
   return site.cover ? (
-    <Image
+    <Cover
       src={site.cover}
       alt=""
-      unoptimized
+      unoptimized={!sizes}
+      sizes={sizes}
+      loading={lead ? "eager" : "lazy"}
+      fetchPriority={lead ? "high" : "auto"}
       width={768}
       height={512}
       className="h-auto w-full object-cover"
@@ -327,6 +338,7 @@ function Exhibit({
 
 function SiteCard({
   site,
+  lead,
   list,
   saved,
   query,
@@ -334,6 +346,7 @@ function SiteCard({
   onDetails,
 }: {
   site: Site;
+  lead: boolean;
   list: boolean;
   saved: boolean;
   query: string;
@@ -351,7 +364,17 @@ function SiteCard({
     <>
       <span className="ink-frame">
         <span>
-          <SiteImage site={site} />
+          <SiteImage
+            site={site}
+            lead={lead}
+            sizes={
+              list
+                ? "28vw"
+                : lead
+                  ? "(max-width: 620px) 92vw, 30vw"
+                  : "(max-width: 800px) 44vw, 30vw"
+            }
+          />
         </span>
       </span>
       <span className="entry-copy">
@@ -556,6 +579,7 @@ export default function Dashboard({ sites }: { sites: Site[] }) {
     <SiteCard
       key={siteId(site)}
       site={site}
+      lead={showPicks && index === 0}
       query={query}
       list={list}
       saved={isSaved(site)}
