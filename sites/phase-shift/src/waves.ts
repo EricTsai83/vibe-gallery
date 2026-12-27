@@ -77,6 +77,7 @@ function paint(
   gradient.addColorStop(1, "#8623e9");
   ctx.fillStyle = gradient;
   const step = Math.max(w / 300, 3);
+  let top = h, bottom = 0;
   for (let row = 0; row < 88; row++) {
     const r = row / 87;
     const angle = r * PI * 2;
@@ -84,6 +85,9 @@ function paint(
     const size = step * (0.22 + 0.125 * (1 + z));
     const offset = sin(angle) * step;
     ctx.globalAlpha = 0.2 + (0.4 + 0.2 * z) * (0.45 + mix * 0.55);
+    // Particles in a row share a gradient and never overlap each other.
+    // Batch them without losing the additive blend between different rows.
+    ctx.beginPath();
     for (let x = 0; x < w; x += step) {
       const u = x / w;
       const y =
@@ -93,13 +97,19 @@ function paint(
             0.28 * cos(u * 8.6 - phase + angle * 0.45) +
             0.2 * sin(u * 13 + phase * 1.6 + r * 5) +
             0.12 * mix * sin(angle * 3 + u * 7 - phase));
-      ctx.fillRect(x + offset, y, size, size);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y + size);
+      ctx.rect(x + offset, y, size, size);
     }
+    ctx.fill();
   }
   // Bloom comes from the same particles, so peaks brighten as they overlap.
   ctx.globalAlpha = 0.88;
   ctx.filter = "blur(6px)";
-  ctx.drawImage(ctx.canvas, 0, 0);
+  // Skip the empty margins, especially on tall phone screens.
+  const start = Math.max(0, Math.floor(top));
+  const rows = Math.min(h, Math.ceil(bottom)) - start;
+  ctx.drawImage(ctx.canvas, 0, start, w, rows, 0, start, w, rows);
   ctx.filter = "none";
   ctx.globalAlpha = 1;
 }

@@ -25,6 +25,13 @@ async function openStory(page: Page) {
   await step(page, 40);
 }
 
+// The lake can start before later scenes have decoded. Advance the virtual
+// animation clock only once the selected destination is ready to paint.
+async function selectScene(page: Page, key: string) {
+  await page.keyboard.press(key);
+  await expect(page.locator("#moon")).toHaveAttribute("aria-busy", "false");
+}
+
 async function sample(page: Page) {
   return page.locator("#air").evaluate((canvas: HTMLCanvasElement) => {
     const ctx = canvas.getContext("2d")!;
@@ -33,11 +40,31 @@ async function sample(page: Page) {
   });
 }
 
+test("the lake starts while the forest loads and a newer selection wins", async ({ page }) => {
+  const forest = Promise.withResolvers<void>();
+  await page.route("**/stag.webp", async route => {
+    await forest.promise;
+    await route.continue();
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openStory(page);
+  const story = page.locator("#moon");
+  await page.keyboard.press("3");
+  await expect(story).toHaveAttribute("aria-busy", "true");
+  await expect(page).toHaveURL(/scene=fantasy/);
+  await selectScene(page, "2");
+  forest.resolve();
+  await page.locator('[data-sprite="broadside"]').evaluate((im: HTMLImageElement) => im.decode());
+  await step(page, 320);
+  await expect(story).toHaveAttribute("data-tone", "tech");
+  await expect(page).toHaveURL(/scene=tech/);
+});
+
 test("pause freezes a cut and the last queued choice follows the landing", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openStory(page);
   const story = page.locator("#moon");
-  await page.keyboard.press("2");
+  await selectScene(page, "2");
   await expect(story).toHaveAttribute("data-world", "tech");
   await expect(story).toContainText("Scene 01");
   await step(page, 1040);
@@ -51,7 +78,7 @@ test("pause freezes a cut and the last queued choice follows the landing", async
   await expect(story).toHaveAttribute("data-tone", "tech");
   expect(await sample(page)).not.toEqual(before);
   await page.keyboard.press("1");
-  await page.keyboard.press("3");
+  await selectScene(page, "3");
   await expect(story).toHaveAttribute("data-world", "fantasy");
   await expect(page).toHaveURL(/scene=fantasy/);
   await step(page, 1600);
@@ -65,7 +92,7 @@ test("reduced motion blends complete stills without an airborne pose", async ({ 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openStory(page);
   await expect(page.locator("#motion")).toHaveText("Play");
-  await page.keyboard.press("3");
+  await selectScene(page, "3");
   await step(page, 160);
   // The character is baked into each plate throughout the dissolve.
   expect((await sample(page)).every(value => value === 0)).toBe(true);
@@ -80,7 +107,7 @@ test("reduced motion blends complete stills without an airborne pose", async ({ 
 test("the runner rises with each stride and reaches the stag without a canoe", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openStory(page);
-  await page.keyboard.press("2");
+  await selectScene(page, "2");
   await step(page, 2560);
 
   // Observe every paint, since a single screenshot can miss an intermittent
@@ -127,7 +154,7 @@ test("the runner rises with each stride and reaches the stag without a canoe", a
       expect(Math.abs(heights[j + 1] - heights[j])).toBeLessThan(3);
     }
   }
-  await page.keyboard.press("3");
+  await selectScene(page, "3");
   await step(page, 2480);
   const { canoe, stag } = await paints.jsonValue();
   expect(stag).toBeGreaterThan(0);
@@ -137,7 +164,7 @@ test("the runner rises with each stride and reaches the stag without a canoe", a
 test("the skyline and both rows of shops keep advancing on a long run", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openStory(page);
-  await page.keyboard.press("2");
+  await selectScene(page, "2");
   await step(page, 15600);
 
   // Sample the two shop rows and the distant tower on the background

@@ -1,4 +1,4 @@
-import { buffer, clamp, cos, ease, mix, runCycles, sin, strideLength, TAU, unitX, unitY } from "./drawing";
+import { buffer, clamp, cos, ease, mix, runCycles, sin, strideLength, TAU, unitX, unitY, yieldToBrowser } from "./drawing";
 
 // A perspective ground plane below the far skyline and the nearby lamp
 // posts. All measurements are in the same world units as the runner.
@@ -54,7 +54,7 @@ function cornice(layer: CanvasRenderingContext2D) {
 
 // Unroll one block of the painting onto each side of the street. A square
 // root falloff keeps the trees and signs from stretching like flat walls.
-function shopfronts(image: HTMLImageElement, side: -1 | 1, W: number, H: number) {
+function shopfronts(image: HTMLCanvasElement, side: -1 | 1, W: number, H: number) {
   const { x, y } = roadOrigin;
   // Horizontal distances from the vanishing point to the block ends,
   // and the slopes of the roof and pavement edges in the painting.
@@ -67,7 +67,7 @@ function shopfronts(image: HTMLImageElement, side: -1 | 1, W: number, H: number)
   const width = side < 0 ? 1024 : 512;
   const height = 880;
   const layer = buffer(width, height);
-  const k = image.naturalWidth / unitX;
+  const k = image.width / unitX;
   const overlap = .10;
   for (let col = 0; col < width; col++) {
     const phase = (col + .5) / width;
@@ -77,7 +77,7 @@ function shopfronts(image: HTMLImageElement, side: -1 | 1, W: number, H: number)
       const w = 2 * span * r * Math.sqrt(r) * k / width;
       const h = height / ((roof + ground) * r);
       layer.globalAlpha = i ? 1 : ease(clamp(phase / overlap));
-      layer.drawImage(image, (x + side * r) * k - w / 2, 0, w, image.naturalHeight,
+      layer.drawImage(image, (x + side * r) * k - w / 2, 0, w, image.height,
         col, (roof * r - y) * h, 1, unitY * h);
     }
   }
@@ -129,9 +129,9 @@ function shopfronts(image: HTMLImageElement, side: -1 | 1, W: number, H: number)
   return columns;
 }
 
-export function createStreet(image: HTMLImageElement, W: number, H: number, noise: (x: number, y: number) => number) {
+export async function createStreet(image: HTMLImageElement, W: number, H: number, noise: (x: number, y: number) => number, signal: AbortSignal) {
   const pavement = buffer(1320, 1024);
-  function buildRoad() {
+  async function buildRoad() {
     // Tile the *material* in world space. The light falloff crosses the
     // boundary continuously and the grout sits on the same opaque surface.
     const { width, height } = pavement.canvas;
@@ -158,26 +158,39 @@ export function createStreet(image: HTMLImageElement, W: number, H: number, nois
       }
       return rgb;
     });
+    // Each course alternates between two sets of paving joints.
+    const columns = Array.from({ length: width }, (_, col) => 111 * mix(west, east, col / width));
+    const joints = [0, 35].map(offset => columns.map(x => wrap(x + offset, 70)));
+    const shade = new Float64Array(width);
+    let course = -1;
+    let slice = performance.now();
     for (let row = 0, k = 0; row < height; row++) {
+      if (performance.now() - slice > 5) {
+        await yieldToBrowser(signal);
+        slice = performance.now();
+      }
       const z = roadPeriod * row / height;
       const seam = z % 40;
       const iz = Math.floor(z / 40);
+      const across = joints[iz % 2];
+      if (course !== iz) {
+        course = iz;
+        for (let col = 0; col < width; col++)
+          shade[col] = noise(Math.floor((columns[col] + (iz % 2) * 35) / 70), iz);
+      }
       const wet = 0.65 + 0.22 * cos(z * TAU / roadPeriod * 3) + 0.13 * sin(z * TAU / roadPeriod);
       for (let col = 0; col < width; col++) {
-        const x = 111 * mix(west, east, col/width);
-        const tile = x + (iz % 2) * 35;
-        const across = wrap(tile, 70);
-        const shade = noise(Math.floor(tile/70), iz);
+        const x = columns[col];
         const grain = noise(col, row);
         const grit = noise(col * .16, row * .29);
         const glint = noise(col * .028, row * .125);
         const sample = Math.round(465 + x + (glint - 0.5) * 12);
         const [r,g,b] = bands[Math.max(0, Math.min(bands.length - 1, sample))];
         const s = (grain + grit + glint - 1.5);
-        const joint = Math.min(seam, across);
-        const light = wet * (0.88 + s * .54 + shade * 0.22);
+        const joint = Math.min(seam, across[col]);
+        const light = wet * (0.88 + s * .54 + shade[col] * 0.22);
         const mortar = joint < 0.74 ? 0.52 : joint < 1.3 ? 1.16 : 1;
-        const stone = 11 + shade * 8 + s * 7;
+        const stone = 11 + shade[col] * 8 + s * 7;
         data[k++] = (stone + light*r) * mortar;
         data[k++] = (stone + 19 + light*g) * mortar;
         data[k++] = (stone + 29 + light*b) * mortar;
@@ -186,8 +199,15 @@ export function createStreet(image: HTMLImageElement, W: number, H: number, nois
     }
     pavement.putImageData(pixels, 0, 0);
   }
-  buildRoad();
-  const walls = [shopfronts(image, -1, W, H), shopfronts(image, 1, W, H)];
+  await buildRoad();
+  // Sample the decoded painting from a single canvas. Drawing narrow
+  // crops from the WebP directly can decode it again for every column.
+  await yieldToBrowser(signal);
+  const plate = buffer(image.naturalWidth, image.naturalHeight);
+  plate.drawImage(image, 0, 0);
+  const left = shopfronts(plate.canvas, -1, W, H);
+  await yieldToBrowser(signal);
+  const walls = [left, shopfronts(plate.canvas, 1, W, H)];
   return function streetShot(ctx: CanvasRenderingContext2D, age: number, scale: number) {
     const {x, y} = roadOrigin;
     const zoom = cityZoom(age);

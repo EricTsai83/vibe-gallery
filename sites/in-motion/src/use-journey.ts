@@ -5,6 +5,7 @@ export function useJourney() {
   const paper = useRef<HTMLSpanElement>(null);
   const scene = useRef<ReturnType<typeof mountScene> | null>(null);
   const [playback, setPlayback] = useState({
+    loading: true,
     chosen: 0,
     running: true,
     touring: true,
