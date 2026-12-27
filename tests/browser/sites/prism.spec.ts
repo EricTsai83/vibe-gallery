@@ -807,18 +807,54 @@ test.describe("high-density phones", () => {
     hasTouch: true,
   });
 
-  test.beforeEach(async ({ page }) => {
+  async function openCard(page: Page) {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.clock.install({ time: new Date(0) });
     await page.clock.pauseAt(new Date(1000));
     await page.goto("/works/prism/index.html?card=hisoka");
     await expect(page.locator(".face canvas")).toHaveJSProperty("width", 1060);
     await page.clock.runFor(64);
+  }
+
+  test("the blended preview is opaque before the first touch", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 666 });
+    // Emulate WebKit consuming the GPU frame on its first copy, even on
+    // test runners with only a 2D canvas available.
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "gpu", { value: undefined });
+      const proto = CanvasRenderingContext2D.prototype;
+      const draw = proto.drawImage;
+      proto.drawImage = function (image: CanvasImageSource, ...args: number[]) {
+        Reflect.apply(draw, this, [image, ...args]);
+        if (
+          image instanceof HTMLCanvasElement &&
+          !image.isConnected &&
+          image.dataset.engine === "canvas"
+        ) {
+          image.getContext("2d")!.clearRect(0, 0, image.width, image.height);
+        }
+      };
+    });
+    await openCard(page);
+    const face = page.locator(".face canvas");
+    const alpha = () =>
+      face.evaluate((c: HTMLCanvasElement) =>
+        c.getContext("2d")!.getImageData(c.width / 2, c.height / 2, 1, 1).data[3],
+      );
+    expect(await alpha()).toBe(255);
+    await face.dispatchEvent("pointerdown", {
+      pointerType: "touch",
+      clientX: 180,
+      clientY: 300,
+    });
+    await page.clock.runFor(32);
+    expect(await alpha()).toBe(255);
   });
 
   test("only sustained slow frames lower the foil resolution, then idle restores it", async ({
     page,
   }) => {
+    await openCard(page);
     const face = page.locator(".face canvas");
     async function drag(intervals: number[]) {
       for (const ms of intervals) {
@@ -847,6 +883,7 @@ test.describe("high-density phones", () => {
   test("3D and Reveal adapt independently and zoom always uses the original", async ({
     page,
   }) => {
+    await openCard(page);
     const button = (name: string) =>
       page.getByRole("button", { name, exact: true });
     await button("3D").dispatchEvent("click");
