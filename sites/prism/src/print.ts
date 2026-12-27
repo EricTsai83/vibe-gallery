@@ -75,8 +75,10 @@ function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
 export function drawFrame(
   ctx: CanvasRenderingContext2D,
   trim: CanvasRenderingContext2D,
-  gold: boolean,
+  frame: "Gold" | "Silver" | "Rainbow",
 ) {
+  const gold = frame === "Gold";
+  const iridescent = frame === "Rainbow";
   const metal = ctx.createLinearGradient(0, 0, width, height * 0.4);
   const finish = gold
     ? [
@@ -122,8 +124,32 @@ export function drawFrame(
     target.stroke();
   }
   rim(ctx, 19, 7, "#17111d");
-  rim(trim, 8, 16, metal);
-  rim(trim, 24, 3, inset);
+  // The UR has a diffractive border even at rest. Keep the lettering,
+  // seal and Studio's plain silver option on the original metal plate.
+  let border = metal;
+  if (iridescent) {
+    border = trim.createLinearGradient(0, 0, width, height * 0.65);
+    const spectrum = [
+      "#bd97ff",
+      "#ff76cd",
+      "#ffb37a",
+      "#fff6a3",
+      "#6affcf",
+      "#67eaff",
+      "#738cff",
+      "#e49fff",
+      "#fff8ff",
+      "#7defff",
+    ];
+    for (let i = 0; i <= 30; i++)
+      border.addColorStop(i / 30, spectrum[i % spectrum.length]);
+  }
+  rim(trim, 8, 16, border);
+  if (iridescent) {
+    rim(trim, 2, 3, "#fffaffbd");
+    rim(trim, 14, 3, "#260b667a");
+  }
+  rim(trim, 24, iridescent ? 5 : 3, iridescent ? border : inset);
   rim(trim, 36, 2, inset + "aa");
   // Engraved corner accents
   for (const x of [0, 1])
@@ -131,7 +157,7 @@ export function drawFrame(
       trim.save();
       trim.translate(x * width, y * height);
       trim.scale(x ? -1 : 1, y ? -1 : 1);
-      trim.fillStyle = metal;
+      trim.fillStyle = border;
       trim.fill(
         new Path2D("M26 215 V52 L52 26 H214 L153 32 L66 36 L36 66 L32 154 Z"),
       );
@@ -173,12 +199,14 @@ export async function plate(card: Card, retry = 0): Promise<Print> {
   fade.addColorStop(0, "#05030990");
   fade.addColorStop(0.14, "#0000");
   fade.addColorStop(0.62, "#0000");
+  // Keep the galaxy visible above the series line.
+  if (card.symbol === "vortex") fade.addColorStop(0.72, "#03020730");
   fade.addColorStop(0.79, "#03020799");
   fade.addColorStop(0.94, "#06030cfa");
   fade.addColorStop(1, "#080611");
   ctx.fillStyle = fade;
   ctx.fillRect(0, 0, width, height);
-  const metal = drawFrame(ctx, trim, gold);
+  const metal = drawFrame(ctx, trim, gold ? "Gold" : "Rainbow");
   function badgePosition(target: CanvasRenderingContext2D) {
     target.translate(70, 72);
     target.transform(1, 0, -0.18, 1, 14, 0);

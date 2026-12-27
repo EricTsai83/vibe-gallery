@@ -69,7 +69,7 @@ export function Archive({
         <p className="edition-note">
           {oneCard
             ? detail
-            : "Compare the gold-framed SSR with the silver-framed UR."}
+            : "Compare the gold-framed SSR with the rainbow-framed UR."}
         </p>
         <div className="guidance" role="status">
           <span className="pointer-tip">

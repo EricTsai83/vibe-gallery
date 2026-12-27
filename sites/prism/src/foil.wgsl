@@ -53,10 +53,13 @@ fn tiltedFoil(uv: vec2f, xy: vec2i, base: vec3f) -> vec3f {
   if (strips.w > 0.) {
     let delta = vec2f(xy) - vec2f(878.,1298.);
     let radius = length(delta);
-    let angle = atan2(delta.y, delta.x) * (104. / 6.283185);
-    let ray = 1. - smoothstep(.02, .16, abs(fract(angle) - .5));
-    let mask = smoothstep(106., 141., radius) * (1. - smoothstep(158., 610., radius));
-    result += (1. - result) * (1. - ink) * mask * strips.w * ray * (.23 + .54 * rainbow);
+    let angle = atan2(delta.y, delta.x) * (72. / 6.283185);
+    // Keep the rays hairline thin as they spread, then fade into the paper.
+    let distanceToRay = abs(fract(angle) - .5) * radius * (6.283185 / 72.);
+    let ray = 1. - smoothstep(.5, 1.9, distanceToRay);
+    let fade = 1. - smoothstep(128., 350., radius);
+    let mask = smoothstep(106., 128., radius) * fade * fade;
+    result += (1. - result) * (1. - ink) * mask * strips.w * ray * (.17 + .44 * rainbow);
   }
   let inlay = textureLoad(ornament, xy, 0);
   let etching = max(0., -strips.w);
@@ -106,10 +109,10 @@ fn tiltedFoil(uv: vec2f, xy: vec2i, base: vec3f) -> vec3f {
       finish=mix(finish,polished*(.36+.79*rainbow),strength);
     }
   }
-  if (light.z==3.0 && abs(sweep)<.32) {
+  if (light.z==3.0 && abs(sweep)<.42) {
     let inlay=textureLoad(ornament,vec2i(coord.xy),0);
-    let intensity=1.0-smoothstep(.0,.32,abs(sweep));
-    finish=mix(finish,inlay.rgb,inlay.a*intensity*.69);
+    let intensity=1.0-smoothstep(.0,.42,abs(sweep));
+    finish=mix(finish,inlay.rgb,inlay.a*intensity*.93);
   }
   return vec4f(mix(base, finish, foilStrength), 1);
 }

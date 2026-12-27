@@ -74,19 +74,26 @@ function facets() {
 function sunburst() {
   const ctx = sheet();
   ctx.translate(878, 1298);
-  const fade = ctx.createRadialGradient(0, 0, 106, 0, 0, 610);
+  // Sample the squared falloff in foil.wgsl. Strokes stay the same width
+  // out to their tips so the faint ends don't fan out over the artwork.
+  const fade = ctx.createRadialGradient(0, 0, 106, 0, 0, 350);
   fade.addColorStop(0, "transparent");
-  fade.addColorStop(0.07, "#fff");
-  fade.addColorStop(1, "transparent");
-  ctx.fillStyle = fade;
-  const step = (Math.PI * 2) / 104;
-  for (let i = 0; i < 104; i++) {
-    ctx.rotate(step);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.arc(0, 0, 610, step * 0.39, step * 0.61);
-    ctx.fill();
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12;
+    const alpha = (1 - t * t * (3 - 2 * t)) ** 2;
+    fade.addColorStop((22 + 222 * t) / 244, `rgba(255,255,255,${alpha})`);
   }
+  ctx.strokeStyle = fade;
+  ctx.lineWidth = 2.4;
+  const step = (Math.PI * 2) / 72;
+  ctx.rotate(step / 2);
+  ctx.beginPath();
+  for (let i = 0; i < 72; i++) {
+    ctx.moveTo(106, 0);
+    ctx.lineTo(350, 0);
+    ctx.rotate(step);
+  }
+  ctx.stroke();
   return ctx.canvas;
 }
 
@@ -151,7 +158,7 @@ export function tiltedFoil(
       const spectrum = ctx.createLinearGradient(320, height, width, 760);
       for (let i = 0; i <= 6; i++)
         spectrum.addColorStop(i / 6, `hsl(${hue * 360 + i * 60}, 90%, 71%)`);
-      overlay(rays, spectrum, pattern * 0.67, true);
+      overlay(rays, spectrum, pattern * 0.53, true);
     }
     if (mode === 1) {
       shards ??= facets();

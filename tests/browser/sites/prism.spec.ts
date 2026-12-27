@@ -838,7 +838,7 @@ test("small previews average fine lines while zoom retains the print", async ({
   expect(await sample(".detail-area canvas")).toEqual([0, 255]);
 });
 
-test("SSR stays gold and UR reflects a rainbow over silver ink", async ({
+test("SSR stays gold and UR keeps a rainbow border at rest and under light", async ({
   page,
 }) => {
   // Sample the printed rim directly without device scaling or screenshot compression.
@@ -882,10 +882,10 @@ test("SSR stays gold and UR reflects a rainbow over silver ink", async ({
       for (const rim of [initial, lit, matte])
         expect(rim.mean, id).toBeGreaterThan(45);
     } else {
-      expect(lit.warmest, id).toBeGreaterThan(40);
-      expect(lit.coolest, id).toBeLessThan(-80);
-      expect(matte.mean, id).toBeLessThan(-5);
-      expect(matte.warmest, id).toBeLessThanOrEqual(1);
+      for (const rim of [initial, lit, matte]) {
+        expect(rim.warmest, id).toBeGreaterThan(40);
+        expect(rim.coolest, id).toBeLessThan(-80);
+      }
     }
   }
 });
