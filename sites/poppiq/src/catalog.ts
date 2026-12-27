@@ -29,6 +29,12 @@ export const flavors = [
 
 export type Flavor = (typeof flavors)[number];
 
+// Each photo also has a 400 px copy for small cards and phone screens.
+export const thumbnail = (flavor: Flavor) =>
+  flavor.image.replace(".webp", "-400.webp");
+export const photoSet = (flavor: Flavor) =>
+  `${thumbnail(flavor)} 400w, ${flavor.image} 615w`;
+
 export const stockists = [
   ["Brooklyn", "Corner Grocer · 11 Wythe Lane"],
   ["Austin", "Peach Market · 52 Rio Walk"],

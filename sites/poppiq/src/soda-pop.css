@@ -87,7 +87,6 @@
   --lift: -9.2cqw;
   --recoil: -2cqw;
   --rim: 89.5% 3.55%;
-  --silhouette: url("/splash/strawberry-can.webp");
   --lean: -17deg;
 }
 .orange-can {
@@ -97,7 +96,6 @@
   --lift: -4.6cqw;
   --recoil: 2.5cqw;
   --rim: 11.5% 4.2%;
-  --silhouette: url("/splash/orange-can.webp");
   --lean: 14deg;
 }
 .splash[data-opening="true"] .can {
@@ -274,6 +272,7 @@
   background: radial-gradient(ellipse 50% 8% at center, white, transparent),
     radial-gradient(circle closest-side, white 8%, #fffbe3b3 28%, transparent);
 }
+/* useSplash sets --silhouette to the can photo the browser chose. */
 .can .cutout::after {
   content: "";
   inset: 0;

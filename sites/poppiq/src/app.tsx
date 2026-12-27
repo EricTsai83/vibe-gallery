@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Search, UserRound, ArrowRight } from "lucide-react";
 import Dialog from "./dialog";
 import SodaPop from "./soda-pop";
-import { bloodOrange, flavors, type Flavor } from "./catalog";
+import { bloodOrange, flavors, photoSet, type Flavor } from "./catalog";
 import { FlavorDetails, SearchFlavors, Stockists, useFavorite } from "./shop";
 import { BagButton, BagDialog, useBag } from "./bag";
 
@@ -30,6 +30,8 @@ function FlavorArt({ flavor }: { flavor: Flavor }) {
   const photo = (
     <img
       src={flavor.image}
+      srcSet={photoSet(flavor)}
+      sizes="(min-width: 768px) 21vw, 44vw"
       width={615}
       height={615}
       loading="lazy"

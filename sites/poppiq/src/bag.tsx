@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Minus, Plus, ShoppingBag } from "lucide-react";
-import { flavors, type Flavor } from "./catalog";
+import { flavors, thumbnail, type Flavor } from "./catalog";
 import Dialog from "./dialog";
 
 const key = "poppiq:cart";
@@ -111,7 +111,7 @@ export function BagDialog({
         >
           <img
             className="size-16 object-cover sm:size-24"
-            src={flavor.image}
+            src={thumbnail(flavor)}
             alt=""
           />
           <div className="flex-1">

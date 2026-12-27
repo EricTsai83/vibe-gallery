@@ -2,14 +2,15 @@ import { memo, type CSSProperties } from "react";
 import { useSplash } from "./use-splash";
 
 // Back to front. Pose is center x/y, width (% of stage) and angle (degrees).
+// Each cutout also comes at half its full pixel width for phones.
 // prettier-ignore
 const layers = [
-  { image: "wedge", kind: "fruit", pose: [45, 9, 20, 44], roll: 5, delay: 89 },
-  { image: "half", kind: "fruit", pose: [86, 42, 18, 14], roll: 5, delay: 151 },
-  { image: "orange-can", kind: "can", pose: [66.5, 41, 30, 12] },
-  { image: "strawberry-can", kind: "can", pose: [32.5, 48, 32, -13] },
-  { image: "strawberry", kind: "fruit", pose: [17, 72, 20, -31], roll: -4, delay: 74 },
-  { image: "slice", kind: "fruit", pose: [79, 75, 28, 9], roll: 3, delay: 115 },
+  { image: "wedge", full: 484, kind: "fruit", pose: [45, 9, 20, 44], roll: 5, delay: 89 },
+  { image: "half", full: 486, kind: "fruit", pose: [86, 42, 18, 14], roll: 5, delay: 151 },
+  { image: "orange-can", full: 464, kind: "can", pose: [66.5, 41, 30, 12] },
+  { image: "strawberry-can", full: 456, kind: "can", pose: [32.5, 48, 32, -13] },
+  { image: "strawberry", full: 362, kind: "fruit", pose: [17, 72, 20, -31], roll: -4, delay: 74 },
+  { image: "slice", full: 532, kind: "fruit", pose: [79, 75, 28, 9], roll: 3, delay: 115 },
 ];
 
 // Repeatable variation keeps the droplets in place across renders.
@@ -19,11 +20,21 @@ function sample(i: number) {
 }
 
 const dropCount = 54;
-const Fizz = memo(function Fizz({ burst }: { burst: number }) {
+const Fizz = memo(function Fizz({
+  burst,
+  atlas,
+}: {
+  burst: number;
+  atlas: boolean;
+}) {
   return (
     <span className="fizz" aria-hidden="true">
       <span className="impact">
-        <img src="./splash/spray.webp" alt="" draggable="false" />
+        <img
+          src={atlas ? "./splash/spray.webp" : undefined}
+          alt=""
+          draggable="false"
+        />
       </span>
       {Array.from({ length: dropCount }, (_, i) => {
         const seed = burst * dropCount + i;
@@ -81,7 +92,7 @@ const bubbles = beads.map(([x, y, width], i) => (
 ));
 
 const pieces = layers.map(
-  ({ image, kind, pose: [x, y, width, angle], roll = 0, delay = 0 }) => (
+  ({ image, full, kind, pose: [x, y, width, angle], roll = 0, delay = 0 }) => (
     <span
       key={image}
       className={`piece ${kind} ${image}`}
@@ -98,7 +109,14 @@ const pieces = layers.map(
       }
     >
       <span className="cutout">
-        <img src={`./splash/${image}.webp`} alt="" draggable="false" />
+        <img
+          src={`./splash/${image}.webp`}
+          srcSet={`./splash/${image}-${Math.round(full / 2)}.webp ${Math.round(full / 2)}w, ./splash/${image}.webp ${full}w`}
+          // The stage spans 97vw on portrait screens and at most 66vw otherwise.
+          sizes={`(max-aspect-ratio: 4/5) ${width * 0.97}vw, ${width * 0.66}vw`}
+          alt=""
+          draggable="false"
+        />
       </span>
     </span>
   ),
@@ -111,6 +129,7 @@ export default memo(function SodaPop() {
     clinking,
     playAtlas,
     loadSpray,
+    fetchAtlas,
     burst,
     splash,
     finish,
@@ -157,7 +176,7 @@ export default memo(function SodaPop() {
             <span className="bubbles" aria-hidden="true">
               {bubbles}
             </span>
-            <Fizz burst={burst} />
+            <Fizz burst={burst} atlas={fetchAtlas} />
           </>
         )}
         {pieces}

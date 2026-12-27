@@ -3,13 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="preload" as="image" href="./splash/strawberry-can.webp" />
-    <link rel="preload" as="image" href="./splash/orange-can.webp" />
+    <!-- Match the srcset and sizes of the cans in soda-pop.tsx. -->
     <link
       rel="preload"
       as="image"
-      href="./splash/spray.webp"
-      media="(prefers-reduced-motion: no-preference)"
+      imagesrcset="./splash/strawberry-can-228.webp 228w, ./splash/strawberry-can.webp 456w"
+      imagesizes="(max-aspect-ratio: 4/5) 31.04vw, 21.12vw"
+    />
+    <link
+      rel="preload"
+      as="image"
+      imagesrcset="./splash/orange-can-232.webp 232w, ./splash/orange-can.webp 464w"
+      imagesizes="(max-aspect-ratio: 4/5) 29.1vw, 19.8vw"
     />
     <title>Poppiq — Sparkling Water</title>
   </head>
