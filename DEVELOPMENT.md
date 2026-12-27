@@ -93,7 +93,7 @@ The script alternates builds in fresh Chromium contexts with 4 Mbps down, 1 Mbps
 
 ## Gallery UI
 
-The gallery pairs Golden Crane artwork with the D4 SVG wordmark. Open **Appearance** with the sun or moon at the right end of the toolbar to choose Light, Dark or System. The browser remembers the color mode for the dashboard, previews and comparison view. Each work keeps its own colors.
+The gallery pairs Golden Crane artwork with the D4 SVG wordmark. The gallery follows the system theme until you click the moon or sun at the right end of the toolbar to switch between light and dark mode. The browser remembers the color mode for the dashboard, previews and comparison view. Each work keeps its own colors.
 
 The dashboard, comparison page and switcher use Tailwind CSS v4 and shadcn/ui with Base UI (`base-nova`). Install components from `apps/gallery` with the official CLI, for example `pnpm exec shadcn add tooltip`. Keep the CLI files in `components/ui` unchanged. Apply local styles with `className` and theme variables in [gallery.css](apps/gallery/app/gallery.css).
 
@@ -111,7 +111,7 @@ The standalone Vite builds use local Fontsource assets. The gallery export adds 
 
 Use a unique slug for each page. The gallery, switcher and comparison tool read the same [catalog](apps/gallery/app/catalog.ts). The dashboard only loads thumbnail images until someone opens a work.
 
-Supply `stack` and `tests` as string arrays for the technologies and test tools used. The grid highlights the first two technologies. Numbered works appear in accession order before unnumbered works. For the collection label, set an optional stable `accession` such as `VG-004` and a one-sentence `caption`. Use `S-` for sample numbers. Captions appear in list view. A live entry with a `reading` gets a book icon that opens the curatorial note. Clicking its cover still goes directly to the work. In a note or sample preview, use the previous and next buttons or the left and right arrow keys to browse the current results. Escape returns focus to the entry that opened the viewer.
+Supply `stack` and `tests` as string arrays for the technologies and test tools used. The grid highlights the first two technologies. The home grid and full-screen tour start with the featured routes in [catalog.ts](apps/gallery/app/catalog.ts), followed by the remaining titles in alphabetical order. List view, search, categories and saved sites use alphabetical order throughout. For the collection label, set an optional stable `accession` such as `VG-004` and a one-sentence `caption`. Use `S-` for sample numbers. Captions appear in list view. A live entry with a `reading` gets a book icon that opens the curatorial note. Clicking its cover still goes directly to the work. In a note or sample preview, use the previous and next buttons or the left and right arrow keys to browse the current results. Escape returns focus to the entry that opened the viewer.
 
 ### React and Next.js
 
