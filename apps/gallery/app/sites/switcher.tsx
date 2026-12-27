@@ -1,30 +1,38 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
+import { Popover } from "@base-ui/react/popover";
 import {
+  Bookmark,
   ChevronLeft,
   ChevronRight,
   LayoutGrid,
-  PanelRightClose,
+  ChevronDown,
+  ChevronUp,
   PanelsTopLeft,
+  X,
 } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { usePreferences } from "../gallery-preferences";
+import type { LiveSite } from "../catalog";
 
-type Entry = { name: string; href: string; compact?: boolean };
+type Entry = Pick<
+  LiveSite,
+  "name" | "href" | "compact" | "cover" | "format" | "category"
+>;
 
-const control = {
-  variant: "ghost",
-  size: "icon-lg",
-  className:
-    "font-semibold hover:bg-white/15 hover:text-white focus-visible:ring-white aria-[current=page]:bg-[#a63826]",
-} as const;
-
-const linkClass = cn(buttonVariants(control));
-
-const subscribe = () => () => {};
+const compact = "(max-width: 760px), (max-height: 450px)";
+function subscribe(notify: () => void) {
+  const media = window.matchMedia(compact);
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+}
+function navigationMode() {
+  if (window.self !== window.top) return "embedded";
+  return window.matchMedia(compact).matches ? "compact" : "wide";
+}
 
 export default function Switcher({ sites }: { sites: Entry[] }) {
   const pathname = usePathname();
@@ -32,91 +40,141 @@ export default function Switcher({ sites }: { sites: Entry[] }) {
     (site) => site.href === pathname.replace(/\/?$/, "/"),
   );
   const [preference, setCollapsed] = useState<boolean | null>(null);
-  const embedded = useSyncExternalStore(
+  const [open, setOpen] = useState(false);
+  const { saved, bookmark } = usePreferences();
+  const mode = useSyncExternalStore(
     subscribe,
-    () => window.self !== window.top,
-    () => true,
+    navigationMode,
+    () => "embedded",
   );
-  if (embedded || index < 0) return null;
-  const collapsed = preference ?? (sites[index].compact ? true : null);
+  if (mode === "embedded" || index < 0) return null;
+  const current = sites[index];
+  const collapsed = preference ?? (current.compact || mode === "compact");
   const previous = sites[(index + sites.length - 1) % sites.length];
   const next = sites[(index + 1) % sites.length];
-
+  const marked = saved.includes(current.href);
   return (
     <nav
-      className="gallery-ui fixed top-[max(16px,env(safe-area-inset-top))] right-3.5 z-[100] rounded-md bg-[#191612ed] p-1 text-[#faf1da] shadow-lg ring-1 ring-[#d6bc81]/50 ring-inset backdrop-blur-lg compact-dock:top-[max(9px,env(safe-area-inset-top))] compact-dock:right-[9px]"
+      className="gallery-ui work-dock"
+      data-expanded={!collapsed || undefined}
       aria-label="Gallery navigation"
     >
-      {collapsed !== false && (
-        <Button
-          {...control}
-          className={cn(
-            control.className,
-            collapsed === null && "hidden compact-dock:inline-flex",
-          )}
+      {collapsed ? (
+        <button
           aria-label="Show gallery controls"
           title="Show gallery controls"
           onClick={() => setCollapsed(false)}
         >
-          <PanelsTopLeft className="size-4.5" />
-        </Button>
-      )}
-      {collapsed !== true && (
-        <div
-          className={cn(
-            "flex flex-col gap-[3px] compact-dock:flex-row",
-            collapsed === null && "compact-dock:hidden",
-          )}
-        >
+          <PanelsTopLeft /> Gallery <span>{current.name}</span> <ChevronUp />
+        </button>
+      ) : (
+        <div>
           <Link
-            className={linkClass}
             href="/"
+            scroll={false}
             aria-label="Back to gallery"
             title="Back to gallery"
           >
-            <LayoutGrid className="size-4.5" />
+            <LayoutGrid />
+            <span className="dock-label">Gallery</span>
           </Link>
           <Link
-            className={linkClass}
             prefetch={false}
             href={previous.href}
             aria-label={`Previous site: ${previous.name}`}
             title={previous.name}
           >
-            <ChevronLeft className="size-4.5" />
+            <ChevronLeft /> Prev
           </Link>
-          <div className="flex max-h-[42dvh] flex-col gap-[3px] overflow-auto border-y border-white/20 py-[3px] [scrollbar-width:thin] compact-dock:max-w-[calc(100vw-190px)] compact-dock:flex-row compact-dock:border-x compact-dock:border-y-0 compact-dock:px-[3px] compact-dock:py-0">
-            {sites.map((site, i) => (
-              <Link
-                key={site.href}
-                className={linkClass}
-                href={site.href}
-                prefetch={false}
-                title={site.name}
-                aria-label={site.name}
-                aria-current={i === index ? "page" : undefined}
+          <Popover.Root open={open} onOpenChange={setOpen}>
+            <Popover.Trigger
+              className="work-index"
+              aria-label="Browse all sites"
+              title={`${current.name} · Browse all sites`}
+            >
+              <span>
+                {index + 1} / {sites.length}
+              </span>
+              <span>
+                {mode === "wide" ? current.name : "Sites"} <ChevronUp />
+              </span>
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Positioner
+                className="z-[101]"
+                side="top"
+                align="center"
+                collisionPadding={10}
+                sideOffset={8}
               >
-                {i + 1}
-              </Link>
-            ))}
-          </div>
+                <Popover.Popup className="gallery-ui work-menu">
+                  <div>
+                    <Popover.Title>All {sites.length} sites</Popover.Title>
+                    <Popover.Close aria-label="Close site list">
+                      <X />
+                    </Popover.Close>
+                  </div>
+                  <div className="work-options">
+                    {sites.map((site, i) => (
+                      <Link
+                        key={site.href}
+                        href={site.href}
+                        prefetch={false}
+                        aria-label={site.name}
+                        aria-current={i === index ? "page" : undefined}
+                        onClick={() => setOpen(false)}
+                      >
+                        {site.cover && (
+                          <Image
+                            src={site.cover}
+                            unoptimized
+                            alt=""
+                            width={66}
+                            height={44}
+                          />
+                        )}
+                        <span>
+                          {site.name}
+                          <small>
+                            {site.category}
+                            {site.format && ` · ${site.format}`}
+                          </small>
+                        </span>
+                        {i === index && <span>Now</span>}
+                      </Link>
+                    ))}
+                  </div>
+                </Popover.Popup>
+              </Popover.Positioner>
+            </Popover.Portal>
+          </Popover.Root>
           <Link
-            className={linkClass}
             prefetch={false}
             href={next.href}
             aria-label={`Next site: ${next.name}`}
             title={next.name}
           >
-            <ChevronRight className="size-4.5" />
+            <ChevronRight />{" "}
+            <span>
+              Next <span className="next-title">{next.name}</span>
+            </span>
           </Link>
-          <Button
-            {...control}
+          <button
+            aria-pressed={marked}
+            aria-label={`Save ${current.name}`}
+            title={marked ? "Remove from saved" : "Save site"}
+            onClick={() => bookmark(current.href, !marked)}
+          >
+            <Bookmark fill={marked ? "currentColor" : "none"} />
+            {marked ? "Saved" : "Save"}
+          </button>
+          <button
             aria-label="Hide gallery controls"
             title="Hide gallery controls"
             onClick={() => setCollapsed(true)}
           >
-            <PanelRightClose className="size-4.5" />
-          </Button>
+            <ChevronDown /> Hide
+          </button>
         </div>
       )}
     </nav>

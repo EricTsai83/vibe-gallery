@@ -1,0 +1,175 @@
+.gallery-ui.chooser {
+  max-width: min(800px, calc(100% - 24px));
+  max-height: 90dvh;
+  padding: 0 24px;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 0;
+  background: var(--background);
+  box-shadow: 0 20px 80px #11090438;
+}
+.chooser h2 {
+  font: 500 29px/1 var(--serif);
+  letter-spacing: -0.03em;
+}
+.chooser h2 small {
+  margin-left: 6px;
+  font:
+    500 13px var(--font-dm-sans),
+    sans-serif;
+  letter-spacing: normal;
+  color: var(--muted-foreground);
+}
+.chooser .exhibit-head {
+  padding-block: 14px;
+}
+.chooser .exhibit-head button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.chooser p {
+  padding: 16px 0 10px;
+  font-size: 15px;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 5px;
+  margin-inline: -5px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.choices button {
+  display: flex;
+  align-items: center;
+  text-align: start;
+  gap: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  font: 500 20px/1.2 var(--serif);
+  letter-spacing: -0.02em;
+  padding: 8px;
+}
+.choices img,
+.chosen img {
+  border-radius: 4px;
+}
+.choices small {
+  display: block;
+  margin-top: 2px;
+  font:
+    450 13px var(--font-dm-sans),
+    sans-serif;
+  color: var(--muted-foreground);
+  letter-spacing: 0;
+}
+.choices .choice-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  font:
+    650 13px var(--font-dm-sans),
+    sans-serif;
+  border-radius: 50%;
+  border: 1px solid var(--mount);
+  margin-left: auto;
+  margin-right: 6px;
+}
+.choices button:hover {
+  border-color: var(--fillet);
+}
+.choices button[aria-pressed="true"] {
+  background: var(--secondary);
+  border-color: var(--primary);
+}
+.choices button[aria-pressed="true"] .choice-check,
+.chosen a {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}
+.chosen {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+  font-weight: 550;
+}
+.chosen button {
+  position: relative;
+}
+.chosen button:not(:disabled) svg {
+  position: absolute;
+  padding: 2px;
+  box-sizing: content-box;
+  top: -6px;
+  right: -6px;
+  border-radius: 100%;
+  background: var(--foreground);
+  color: var(--background);
+}
+.chosen button:disabled,
+.chosen a {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-left: auto;
+  border-radius: 6px;
+  height: 44px;
+  padding-inline: 18px;
+}
+.chosen button:disabled {
+  color: var(--muted-foreground);
+  background: var(--muted);
+  cursor: default;
+}
+.chosen a:hover {
+  background: var(--foreground);
+  color: var(--background);
+}
+@media (max-width: 720px) {
+  .gallery-ui.chooser {
+    padding: 0 16px;
+  }
+  .choices {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .choices button {
+    font-size: 18px;
+  }
+  .choices img {
+    width: 69px;
+    height: 46px;
+  }
+  .chooser .exhibit-head {
+    padding-block: 6px;
+  }
+  .chooser h2 {
+    font-size: 24px;
+  }
+  .chooser p {
+    font-size: 14px;
+    min-height: 38px;
+    padding: 8px 0 4px;
+  }
+  .chosen {
+    gap: 10px;
+  }
+  .chosen img {
+    width: 48px;
+    height: 36px;
+    object-fit: cover;
+  }
+  .chosen button:disabled,
+  .chosen a {
+    padding-inline: 10px;
+    gap: 4px;
+  }
+}

@@ -26,7 +26,7 @@ export async function generateMetadata(props: PageProps<"/sites/[slug]">) {
 export default async function StaticWork(props: PageProps<"/sites/[slug]">) {
   const site = await resolveSite(props);
   return (
-    <div style={{ height: "100dvh" }}>
+    <div className="work-viewport">
       <WorkFrame key={site.href} src={site.source} title={site.name} />
     </div>
   );

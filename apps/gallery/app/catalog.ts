@@ -4,8 +4,12 @@ export type Site = {
   cover?: string;
   keywords?: string;
   href?: string;
+  source?: string;
   compact?: boolean;
   accession?: string;
+  format?: string;
+  detail?: string;
+  cue?: string;
   caption?: string;
   reading?: string;
   stack?: string[];
@@ -15,25 +19,22 @@ export type Site = {
 // A site without a URL is a preview only. Samples never enter the live work list.
 export const samples: Site[] = [];
 
-export type LiveSite = Site & { href: string; source?: string };
-type Details = Partial<Omit<Site, "href">> & { slug?: string };
+export type LiveSite = Site & { href: string };
+type Details = Partial<Omit<Site, "href" | "source">> & { slug?: string };
 
 const nativeSites: LiveSite[] = [
   {
     name: "Between Worlds",
-    stack: [
-      "React",
-      "Vite",
-      "TypeScript",
-      "Tailwind CSS",
-      "Canvas 2D",
-      "Next.js (Gallery)",
-    ],
+    stack: ["React", "Vite", "TypeScript", "Tailwind CSS", "Canvas 2D"],
     tests: ["Node.js test runner", "Playwright"],
     accession: "VG-001",
+    format: "Light trail",
+    cue: "Click or tap the lake to make ripples.",
+    detail:
+      "A single trail of light connects three scenes, even as the palette shifts from ink blue to neon.",
     caption: "Follow a trail of light from a moonlit lake to a forest.",
     reading:
-      "Watch the lantern’s reflection ripple in the moonlight. In the city, the same light traces the runner’s path. Follow it into the forest to find a white stag. Tap the water, street or trail as the story plays.",
+      "Watch the lantern’s reflection ripple in the moonlight. In the city, the same light traces the runner’s path. Follow it into the forest to find a white stag. Click or tap the water, street or trail as the story plays.",
     category: "Animation",
     keywords:
       "In Motion interactive story canvas ink wash tech fantasy 互動 故事 月色 小舟 水墨 霓虹 白鹿",
@@ -85,6 +86,7 @@ const categoryAliases: Record<string, string> = {
   "E-commerce": "電商",
   Experimental: "實驗",
   Editorial: "刊物",
+  Games: "遊戲",
   Tools: "工具",
 };
 
@@ -95,6 +97,9 @@ export function matches(site: Site, query: string) {
     categoryAliases[site.category],
     site.keywords,
     site.accession,
+    site.format,
+    site.detail,
+    site.cue,
     site.caption,
     site.reading,
     site.stack?.join(" "),
