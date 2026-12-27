@@ -1,3 +1,5 @@
+import { shadeOrb } from "./orb";
+
 export const rarities = ["SSR", "UR"] as const;
 
 export const cards = [
@@ -195,6 +197,7 @@ export async function plate(card: Card, retry = 0): Promise<Print> {
   // Keep the metal mask separate so reflections follow the printed edges.
   const trim = sheet();
   ctx.drawImage(art, 0, 0, width, height);
+  if (card.symbol === "vortex") shadeOrb(ctx);
   const fade = ctx.createLinearGradient(0, 0, 0, height);
   fade.addColorStop(0, "#05030990");
   fade.addColorStop(0.14, "#0000");
@@ -307,6 +310,8 @@ export async function plate(card: Card, retry = 0): Promise<Print> {
       ),
     );
   } else if (card.symbol === "heart") {
+    // The two lobes put the filled centre 10 px above the bounding-box centre.
+    trim.translate(0, 10);
     trim.fill(
       new Path2D(
         "M0 54 C-10 40 -60 9 -60 -22 C-60 -57 -18 -65 0 -35 C18 -65 60 -57 60 -22 C60 9 10 40 0 54Z",

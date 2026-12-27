@@ -26,6 +26,7 @@ import { cards, cardTitle, sheet, type Card } from "./print";
 import { createReveal, playReveal } from "./reveal";
 import {
   createDeck,
+  usesContour,
   download,
   ETCH,
   MATTE,
@@ -34,7 +35,7 @@ import {
 } from "./renderer";
 
 export const initialLights = cards.map((card, i) => {
-  // Keep the initial reflection below the raised hand and energy sphere.
+  // Keep the initial reflection below the raised hand and ki blast.
   if (card.id === "frieza-gold") return { x: 0.91, y: 0.84 };
   return i % 2 ? { x: 0.74, y: 0.53 } : { x: 0.23, y: 0.6 };
 });
@@ -279,7 +280,7 @@ function Transition({
       print.draw(
         tilt
           ? { mode: finish.mode, pose }
-          : preview
+          : preview || usesContour(prints[index], mode)
             ? finish
             : { ...finish, mode: MATTE },
       );
@@ -449,12 +450,13 @@ function CardView({
 
   // The pass never changes the reflection saved for zoom and export.
   const displayed = useRef<FlatLight>(matteLight);
+  const contour = usesContour(card, mode);
   const draw = useCallback((light: FlatLight) => {
     displayed.current = light;
     finish?.draw(light);
   }, [finish]);
 
-  const settle = useCallback((next = MATTE) => {
+  const settle = useCallback((next = MATTE, rest = matteLight) => {
     cancelAnimationFrame(frame.current);
     frame.current = 0;
     const prior = displayed.current;
@@ -463,7 +465,7 @@ function CardView({
     // Let that light die down in place before starting at the left edge.
     const fade = prior.mode === MATTE ? 0 : preview ? 140 : 240;
     if ((!fade && !preview) || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      draw(matteLight);
+      draw(rest);
       return;
     }
 
@@ -474,11 +476,22 @@ function CardView({
         draw({ ...prior, strength: (prior.strength ?? 1) * ease(1 - elapsed / fade) });
       } else if (preview && elapsed < fade + sweepDuration) {
         const t = (elapsed - fade) / sweepDuration;
-        const x = -0.12 + 1.24 * ease(t);
-        const strength = ease(t / 0.2) * ease((1 - t) / 0.42);
-        draw({ x, y: 0.35 + x * 0.3, mode: next, strength });
+        if (rest.mode === ETCH) {
+          // Sweep across the relief, then hold the saved light.
+          const travel = 1 - ease(t);
+          draw({
+            x: rest.x + ((rest.x < 0.5 ? 1.05 : -0.05) - rest.x) * travel,
+            y: rest.y + (0.15 - rest.y) * travel,
+            mode: next,
+            strength: ease(t / 0.2),
+          });
+        } else {
+          const x = -0.12 + 1.24 * ease(t);
+          const strength = ease(t / 0.2) * ease((1 - t) / 0.42);
+          draw({ x, y: 0.35 + x * 0.3, mode: next, strength });
+        }
       } else {
-        draw(matteLight);
+        draw(rest);
         frame.current = 0;
         return;
       }
@@ -495,7 +508,9 @@ function CardView({
     if (!visible || !finish || tilt) return;
     const changed = lastMode.current !== mode;
     lastMode.current = mode;
-    if ("art" in card || (hovering.current && !playing)) {
+    if (contour && changed && !playing && !hovering.current) {
+      settle(mode, cardLight(card, index, mode, lightsRef.current));
+    } else if ("art" in card || (hovering.current && !playing) || contour) {
       draw(cardLight(card, index, mode, lightsRef.current));
     } else if (changed && !playing) {
       settle(card.rarity === "SSR" && mode === ETCH ? MATTE : mode);
@@ -506,7 +521,10 @@ function CardView({
       cancelAnimationFrame(frame.current);
       frame.current = 0;
     };
-  }, [visible, finish, lightsRef, index, mode, tilt, playing, card, draw, settle]);
+  }, [
+    visible, finish, lightsRef, index, mode, tilt, playing, card,
+    contour, draw, settle,
+  ]);
 
   function illuminate(e: React.PointerEvent) {
     if (playing || ("art" in card && mode === MATTE)) return;
@@ -532,7 +550,7 @@ function CardView({
   function dim() {
     if ("art" in card) return;
     hovering.current = false;
-    settle();
+    if (!contour) settle();
   }
 
   function printLight() {

@@ -6,6 +6,30 @@
 @group(0) @binding(5) var<uniform> tilted: f32;
 @group(0) @binding(6) var<uniform> strips: vec4f;
 @group(0) @binding(7) var<uniform> foilStrength: f32;
+@group(0) @binding(8) var<uniform> contourLight: vec4f;
+
+fn contourRelief(xy: vec2i, color: vec3f) -> vec3f {
+  // In Contour, the ornament texture stores signed slopes instead of ink.
+  let map = textureLoad(ornament, xy, 0);
+  if (map.a == 0.) { return color; }
+  let slope = (map.rg * 255. - 128.) / 127.;
+  let facing = dot(slope, contourLight.xy);
+  var value: f32;
+  var tint: vec3f;
+  if (contourLight.w > .5 && map.b > .5) {
+    value = .86 * facing - .24 * dot(slope, slope);
+    tint = select(vec3f(15., 0., 47.), vec3f(194., 72., 252.), value > 0.);
+  } else if (contourLight.w > .5) {
+    value = facing * 1.16;
+    tint = select(vec3f(47., 5., 106.), vec3f(221., 243., 255.), value > 0.);
+  } else {
+    let glint = pow(max(0., facing), 4.);
+    value = facing * 1.02 + glint * 1.3;
+    let hair = mix(vec3f(255.,128.,180.),vec3f(139.,216.,255.),map.b) + vec3f(0.,290.,120.) * glint;
+    tint = select(vec3f(16.,1.,30.), min(hair, vec3f(255.)), value > 0.);
+  }
+  return mix(color, tint / 255., map.a * min(.94, abs(value)));
+}
 
 fn hash(p: vec2f) -> f32 {
   var q = fract(p.xyx * vec3f(.1031,.1030,.0973));
@@ -49,6 +73,7 @@ fn tiltedFoil(uv: vec2f, xy: vec2i, base: vec3f) -> vec3f {
     vec3f(1., .91, .78) * satin * (.14 + .5 * ink));
   result = mix(result, vec3f(.086,.043,.17), shade * .67);
   result = mix(result, vec3f(1.,.99,.93), glint * .87);
+  if (light.z == 3. && contourLight.z > 0.) { return contourRelief(xy, result); }
   // The second plate radiates out of the seal on the bottom right.
   if (strips.w > 0.) {
     let delta = vec2f(xy) - vec2f(878.,1298.);
@@ -109,7 +134,9 @@ fn tiltedFoil(uv: vec2f, xy: vec2i, base: vec3f) -> vec3f {
       finish=mix(finish,polished*(.36+.79*rainbow),strength);
     }
   }
-  if (light.z==3.0 && abs(sweep)<.42) {
+  if (light.z == 3. && contourLight.z > 0.) {
+    finish = contourRelief(vec2i(coord.xy), finish);
+  } else if (light.z==3.0 && abs(sweep)<.42) {
     let inlay=textureLoad(ornament,vec2i(coord.xy),0);
     let intensity=1.0-smoothstep(.0,.42,abs(sweep));
     finish=mix(finish,inlay.rgb,inlay.a*intensity*.93);

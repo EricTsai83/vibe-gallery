@@ -117,7 +117,11 @@ function App() {
     setCurrent((index) =>
       cards[index].name === name
         ? index
-        : cards.findIndex((card) => card.name === name),
+        : cards.findIndex(
+            (card) =>
+              card.name === name &&
+              (!oneCard || activeFinish !== ETCH || card.rarity === "UR"),
+          ),
     );
   }
 

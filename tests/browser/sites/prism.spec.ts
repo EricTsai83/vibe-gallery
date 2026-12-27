@@ -66,11 +66,11 @@ test("move the reflection, inspect a single print and save its finish", async ({
   }
 });
 
-test("flat finishes sweep in and fade back to the print without a flash", async ({ page }) => {
+test("Shatter and Prism sweep in and fade back to the print without a flash", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.clock.install({ time: new Date(0) });
   await page.clock.pauseAt(new Date(1000));
-  await page.goto("/works/prism/index.html?card=hisoka-heart");
+  await page.goto("/works/prism/index.html?card=frieza-gold");
   const card = page.locator(".face canvas");
   await expect(card).toBeVisible();
 
@@ -97,7 +97,7 @@ test("flat finishes sweep in and fade back to the print without a flash", async 
   }
   const select = (name: string) =>
     page.getByRole("button", { name, exact: true }).dispatchEvent("click");
-  for (const name of ["Shatter", "Etch", "Prism"]) {
+  for (const name of ["Shatter", "Prism"]) {
     await select(name);
     expect(await after(0)).toBe(0);
     const peak = await after(600);
@@ -890,7 +890,7 @@ test("SSR stays gold and UR keeps a rainbow border at rest and under light", asy
   }
 });
 
-test("Prism starts clean and UR Etch only changes the surrounding artwork", async ({
+test("Contour raises only the hair, ki blast and lightning over Prism", async ({
   page,
   isMobile,
 }) => {
@@ -919,13 +919,34 @@ test("Prism starts clean and UR Etch only changes the surrounding artwork", asyn
           height: 40,
         },
       });
+    // Compare the same print at the same light angle. Each sample is a
+    // 96 px square. Sample the two slopes of the blast and two lightning
+    // branches separately, keeping the self-lit centre out of the slopes.
+    const regions = slug === "frieza-gold"
+      ? [[605, 380], [777, 380], [559, 161], [931, 382], [644, 639], [339, 851]]
+      : [[660, 118], [901, 288], [523, 891], [302, 1022]];
+    const sample = () =>
+      card.evaluate((canvas: HTMLCanvasElement, points) => {
+        const k = canvas.width / 1060;
+        const ctx = canvas.getContext("2d")!;
+        return points.map(([cx, cy]) =>
+          Array.from(ctx.getImageData((cx - 48) * k, (cy - 48) * k, 96 * k, 96 * k).data),
+        );
+      }, regions);
     const plain = await card.screenshot();
+    const original = await sample();
     const portrait = await face();
     await button("Etch").click();
     await expect(button("Etch")).toHaveAttribute("aria-pressed", "true");
     await illuminate();
     expect((await card.screenshot()).equals(plain)).toBe(false);
     expect((await face()).equals(portrait)).toBe(true);
+    const changes = (await sample()).map((pixels, i) =>
+      pixels.reduce((sum, v, p) => sum + Math.abs(v - original[i][p]), 0) / pixels.length,
+    );
+    // Last two patches cover the hand and clothing, outside the relief.
+    for (const delta of changes.slice(0, -2)) expect(delta).toBeGreaterThan(2);
+    for (const delta of changes.slice(-2)) expect(delta).toBeLessThan(0.25);
     await button("Prism").click();
     await illuminate();
     expect((await card.screenshot()).equals(plain)).toBe(true);
@@ -1257,3 +1278,127 @@ test("a stalled image allows retry without reloading", async ({ page }) => {
     release();
   }
 });
+
+test("Etch applies Contour directly across characters and views", async ({
+  page,
+  isMobile,
+}) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/works/prism/index.html?card=hisoka-heart");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const card = page.locator("article.hisoka-heart .face canvas");
+  await expect(card).toBeVisible();
+  await button("Etch").click();
+  await expect(button("Etch")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("group", { name: "UR engraving" })).toHaveCount(0);
+  for (const name of ["Contour", "Filigree", "Deco", "Classic"]) {
+    await expect(button(name)).toHaveCount(0);
+  }
+  await button("3D").click();
+  await button("FRIEZA").click();
+  await expect(button("Save Frieza UR PNG")).toBeEnabled();
+  await expect(button("Etch")).toHaveAttribute("aria-pressed", "true");
+  await button("Flat").click();
+  await expect(button("Etch")).toHaveAttribute("aria-pressed", "true");
+  await expect(button("Etch")).toBeInViewport({ ratio: 1 });
+});
+
+test("Hisoka's silver heart is optically centered inside the ring", async ({
+  page,
+}) => {
+  await page.goto("/works/prism/index.html?card=hisoka-heart");
+  await page.getByRole("button", { name: "None", exact: true }).click();
+  await page.getByRole("button", { name: "Zoom Hisoka UR" }).click();
+  // Read the matte print at export resolution, inside the 72 px inner rim.
+  const offset = await page.locator(".detail-area canvas").evaluate(
+    (canvas: HTMLCanvasElement) => {
+      const { data } = canvas.getContext("2d")!.getImageData(878 - 70, 1298 - 70, 140, 140);
+      let dx = 0, dy = 0, count = 0;
+      for (let i = 0; i < data.length / 4; i++) {
+        const x = (i % 140) - 69.5;
+        const y = Math.floor(i / 140) - 69.5;
+        if (x * x + y * y >= 70 * 70 || data[i * 4 + 2] < 100) continue;
+        dx += x;
+        dy += y;
+        count++;
+      }
+      return Math.hypot(dx, dy) / count;
+    },
+  );
+  expect(offset).toBeLessThan(1);
+});
+
+for (const { id, motif, region, pointerX } of [
+  { id: "hisoka-heart", motif: "locks", region: [585, 55, 225, 125], pointerX: 0.85 },
+  { id: "frieza-gold", motif: "ki blast", region: [553, 242, 276, 276], pointerX: 0.35 },
+]) {
+  test(`Contour holds after the sweep and relights the ${motif}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.clock.install({ time: new Date(0) });
+    await page.clock.pauseAt(new Date(1000));
+    await page.goto(`/works/prism/index.html?card=${id}`);
+    const card = page.locator(".face canvas");
+    await expect(card).toBeVisible();
+    const sample = () =>
+      card.evaluate((c: HTMLCanvasElement, [x, y, w, h]) => {
+        const k = c.width / 1060;
+        const tile = document.createElement("canvas");
+        tile.width = tile.height = 64;
+        const ctx = tile.getContext("2d")!;
+        ctx.drawImage(c, x * k, y * k, w * k, h * k, 0, 0, 64, 64);
+        return Array.from(ctx.getImageData(0, 0, 64, 64).data);
+      }, region);
+    const difference = (a: number[], b: number[]) =>
+      a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length;
+    const plain = await sample();
+    const button = (name: string) => page.getByRole("button", { name, exact: true });
+    await button("Etch").dispatchEvent("click");
+    await expect(button("Etch")).toHaveAttribute("aria-pressed", "true");
+    // WebKit rounds some channels by one level when reducing to 64 × 64.
+    expect(difference(await sample(), plain)).toBeLessThan(0.25);
+    await page.clock.fastForward(600);
+    const sweep = await sample();
+    await page.clock.fastForward(900);
+    const held = await sample();
+    expect(difference(sweep, held)).toBeGreaterThan(1);
+    expect(difference(held, plain)).toBeGreaterThan(5);
+    const box = (await card.boundingBox())!;
+    await card.dispatchEvent("pointermove", {
+      clientX: box.x + box.width * pointerX,
+      clientY: box.y + box.height * 0.2,
+    });
+    await page.clock.fastForward(40);
+    const moved = await sample();
+    await card.dispatchEvent("pointerout");
+    await page.clock.fastForward(500);
+    expect(difference(moved, held)).toBeGreaterThan(8);
+    expect(difference(await sample(), moved)).toBeLessThan(1);
+    if (motif === "ki blast") {
+      // Opposite sides of the raised blast respond to the change of light.
+      function violet(tile: number[], x: number) {
+        let sum = 0;
+        for (let y = 17; y < 36; y++) {
+          for (let i = x; i < x + 13; i++) {
+            const p = (y * 64 + i) * 4;
+            sum += (tile[p] + tile[p + 2]) / 2;
+          }
+        }
+        return sum / (19 * 13);
+      }
+      expect(violet(moved, 9)).toBeGreaterThan(violet(held, 9) + 10);
+      expect(violet(held, 42)).toBeGreaterThan(violet(moved, 42) + 10);
+      // A white specular spot would lift green in the violet upper shell.
+      // The pale centre should remain the brightest part of the charge.
+      for (const tile of [held, moved]) {
+        const centre = tile[(32 * 64 + 32) * 4 + 1];
+        let peak = 0;
+        for (let y = 7; y < 16; y++) {
+          for (let x = 19; x < 45; x++) peak = Math.max(peak, tile[(y * 64 + x) * 4 + 1]);
+        }
+        expect(peak).toBeLessThan(centre);
+      }
+    }
+  });
+}
