@@ -1,23 +1,34 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, ArrowLeftRight } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { Card } from "@/components/ui/card";
+import { useState } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowLeftRight,
+  Bookmark,
+  Columns2,
+} from "lucide-react";
 import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
-
 import WorkFrame from "../work-frame";
+import { usePreferences } from "../gallery-preferences";
 import type { LiveSite } from "../catalog";
 
-type Entry = Pick<LiveSite, "name" | "href" | "stack" | "tests" | "source">;
+type Entry = Pick<
+  LiveSite,
+  "name" | "href" | "stack" | "tests" | "source" | "cover" | "cue" | "detail"
+>;
 
 export default function Pair({ sites }: { sites: Entry[] }) {
   const params = useSearchParams();
+  const { saved, bookmark } = usePreferences();
+  const [active, setActive] = useState(0);
+  const [details, setDetails] = useState(false);
   // Only allow known local gallery pages as frame sources.
   const left =
     sites.find((site) => site.href === params.get("left")) ?? sites[0];
@@ -33,78 +44,171 @@ export default function Pair({ sites }: { sites: Entry[] }) {
     window.history.replaceState(null, "", "?" + search);
   }
   return (
-    <main className="gallery-ui ink-compare grid grid-cols-1 grid-rows-[auto_repeat(2,minmax(460px,72svh))] gap-3 bg-muted px-2 pb-2.5 min-[761px]:h-dvh min-[761px]:grid-cols-2 min-[761px]:grid-rows-[auto_minmax(0,1fr)] min-[761px]:px-3.5 min-[761px]:pb-3.5">
-      <header className="sticky top-0 z-10 col-span-full flex items-center justify-between bg-muted py-2.5 min-[761px]:static min-[761px]:pt-3.5 min-[761px]:pb-0.5">
-        <Link
-          className={cn(
-            buttonVariants({ variant: "ghost" }),
-            "font-semibold hover:text-primary",
-          )}
-          href="/"
-          aria-label="Back to gallery"
-        >
-          <ArrowLeft /> Back
+    <main className="gallery-ui ink-compare">
+      <header>
+        <Link href="/" scroll={false} aria-label="Back to gallery">
+          <ArrowLeft /> Gallery
         </Link>
-        <h1 className="text-lg font-medium tracking-wide sm:text-2xl">
-          Compare
-        </h1>
-        <Button
-          variant="ghost"
-          className="font-semibold hover:text-primary"
-          onClick={() => update(right, left)}
-          aria-label="Swap sides"
-        >
-          <ArrowLeftRight /> Swap
-        </Button>
+        <h1>Compare</h1>
+        <div>
+          <button
+            aria-pressed={details}
+            title="Compare design, technology and tests"
+            aria-label="Details about design, technology and tests"
+            onClick={() => setDetails(!details)}
+          >
+            <Columns2 />
+            <span>Details</span>
+          </button>
+          <button onClick={() => update(right, left)} aria-label="Swap sides">
+            <ArrowLeftRight /> Swap
+          </button>
+        </div>
       </header>
-      {pair.map((site, i) => (
-        <Card
-          key={site.href}
-          className="grid grid-rows-[auto_auto_minmax(0,1fr)] gap-0 p-0"
-        >
-          <div className="flex items-center justify-between border-b px-2 py-1.5">
-            <NativeSelect
-              className="min-w-0 max-w-[84%] [&>select]:truncate [&>select]:border-0 [&>select]:font-semibold"
-              aria-label={i === 0 ? "First site" : "Second site"}
-              value={site.href}
-              onChange={(event) => {
-                const selected = sites.find(
-                  (s) => s.href === event.target.value,
-                )!;
-                if (selected === pair[1 - i]) update(right, left);
-                else if (i === 0) update(selected, right);
-                else update(left, selected);
-              }}
-            >
-              {sites.map((s) => (
-                <NativeSelectOption key={s.href} value={s.href}>
-                  {s.name}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-            <Link
-              className={cn(
-                buttonVariants({ variant: "ghost", size: "icon" }),
-                "hover:text-primary",
-              )}
-              href={site.href}
-              aria-label={`Open ${site.name}`}
-              prefetch={false}
-            >
-              <ArrowUpRight />
-            </Link>
-          </div>
-          <div className="px-4 py-2 text-xs leading-relaxed">
-            {site.stack?.join(" · ")}
-            {site.tests && (
-              <div className="text-muted-foreground">
-                Tested with {site.tests.join(" · ")}
-              </div>
+      <div className="pair-tabs" role="group" aria-label="Live preview">
+        {pair.map((site, i) => (
+          <button
+            key={i}
+            aria-pressed={active === i}
+            aria-label={`Preview ${site.name}`}
+            onClick={() => setActive(i)}
+          >
+            <span>{i === 0 ? "A" : "B"}</span>
+            {site.cover && (
+              <Image
+                src={site.cover}
+                alt=""
+                unoptimized
+                width={42}
+                height={28}
+              />
             )}
+            {site.name}
+          </button>
+        ))}
+      </div>
+      {pair.map((site, i) => {
+        const marked = saved.includes(site.href);
+        return (
+          <section
+            key={i}
+            className="pair-controls"
+            data-active={active === i}
+            aria-label={site.name}
+          >
+            <div className="pair-picker">
+              <b className="pair-letter" aria-hidden="true">
+                {i === 0 ? "A" : "B"}
+              </b>
+              <div className="pair-switch">
+                <span aria-hidden="true">Change {i === 0 ? "A" : "B"}</span>
+                <NativeSelect
+                  aria-label={
+                    i === 0 ? "Change A · First site" : "Change B · Second site"
+                  }
+                  value={site.href}
+                  onChange={(event) => {
+                    const selected = sites.find(
+                      (s) => s.href === event.target.value,
+                    )!;
+                    setActive(i);
+                    if (selected === pair[1 - i]) update(right, left);
+                    else if (i === 0) update(selected, right);
+                    else update(left, selected);
+                  }}
+                >
+                  {sites.map((s) => (
+                    <NativeSelectOption key={s.href} value={s.href}>
+                      {s.name}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </div>
+              <button
+                aria-label={`Save ${site.name}`}
+                title={marked ? "Remove from saved" : "Save site"}
+                aria-pressed={marked}
+                onClick={() => bookmark(site.href, !marked)}
+              >
+                <Bookmark fill={marked ? "currentColor" : "none"} />
+                <span>{marked ? "Saved" : "Save"}</span>
+              </button>
+              <Link
+                href={site.href}
+                aria-label={`Open ${site.name}`}
+                title={`Open ${site.name}`}
+                prefetch={false}
+              >
+                <span>Visit site</span> <ArrowRight />
+              </Link>
+              {!details && site.cue && <p className="pair-cue">{site.cue}</p>}
+            </div>
+          </section>
+        );
+      })}
+      {details && (
+        <div className="pair-details">
+          <div className="detail-heading">
+            <h2>Design &amp; technology</h2>
+            <span>
+              <strong>Bold</strong> means only one site uses it.
+            </span>
           </div>
-          <WorkFrame title={site.name} src={site.source ?? site.href} />
-        </Card>
-      ))}
+          {pair.map((site, i) => {
+            const letter = i === 0 ? "A" : "B";
+            function tools(group: "stack" | "tests") {
+              const names = site[group] ?? [];
+              return names.map((name, j) => (
+                <span key={name}>
+                  {pair[1 - i][group]?.includes(name) ? (
+                    name
+                  ) : (
+                    <strong>{name}</strong>
+                  )}
+                  {j < names.length - 1 && "\u00a0· "}
+                </span>
+              ));
+            }
+            return (
+              <section
+                key={site.href}
+                aria-label={letter + " details for " + site.name}
+                className="pair-tech"
+              >
+                <h3>
+                  <b>{letter}</b>
+                  {site.name}
+                </h3>
+                <p>{site.detail}</p>
+                <div>
+                  <h4>Built with</h4>
+                  {tools("stack")}
+                </div>
+                <div>
+                  <h4>Tested with</h4>
+                  {tools("tests")}
+                </div>
+              </section>
+            );
+          })}
+          <button onClick={() => setDetails(false)}>
+            Back to live preview
+          </button>
+        </div>
+      )}
+      {/* Keep the frame DOM order stable when swapping so interactions survive. */}
+      {sites
+        .filter((site) => pair.includes(site))
+        .map((site) => (
+          <div
+            className="pair-work"
+            key={site.href}
+            data-side={site === left ? "left" : "right"}
+            data-active={site === pair[active]}
+          >
+            <WorkFrame title={site.name} src={site.source ?? site.href} />
+          </div>
+        ))}
     </main>
   );
 }

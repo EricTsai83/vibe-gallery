@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="36" fill="none" stroke="#bc872e" stroke-width=".85">
+  <defs>
+    <g id="ripple">
+      <path d="M-36 36a36 36 0 0 1 72 0M-31 36a31 31 0 0 1 62 0M-26 36a26 26 0 0 1 52 0M-21 36a21 21 0 0 1 42 0M-16 36a16 16 0 0 1 32 0M-11 36a11 11 0 0 1 22 0M-6 36a6 6 0 0 1 12 0"/>
+    </g>
+    <clipPath id="band"><path d="M-36 0H36V18A36 36 0 0 0 0 54 36 36 0 0 0-36 18Z"/></clipPath>
+    <g id="wave" clip-path="url(#band)"><use href="#ripple"/></g>
+  </defs>
+  <use href="#wave" x="36" y="-36"/>
+  <use href="#wave" y="-18"/>
+  <use href="#wave" x="72" y="-18"/>
+  <use href="#wave" x="36"/>
+  <use href="#wave" y="18"/>
+  <use href="#wave" x="72" y="18"/>
+</svg>

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Select } from "@base-ui/react/select";
 import {
   ArrowUpRight,
@@ -11,14 +11,17 @@ import {
   ChevronLeft,
   ChevronRight,
   Bookmark,
-  BookOpen,
+  Info,
   BriefcaseBusiness,
   Clapperboard,
   CodeXml,
   Compass,
-  Columns2,
+  ArrowRight,
+  Play,
   FlaskConical,
   Grid2X2,
+  Gamepad2,
+  Wrench,
   List,
   Newspaper,
   PenTool,
@@ -29,7 +32,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogTrigger,
@@ -46,12 +49,12 @@ import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { matches, samples, siteId, type Site } from "./catalog";
+import Chooser from "./compare/chooser";
+import WorkFrame from "./work-frame";
 import Appearance from "./appearance";
 import CraneWordmark from "./crane-wordmark";
 import { usePreferences } from "./gallery-preferences";
-
-const ALL = "All sites";
-const SAVED = "Saved";
+import { ALL, SAVED, useGallerySession } from "./gallery-session";
 
 const categoryIcons: Record<string, LucideIcon> = {
   Animation: Clapperboard,
@@ -59,6 +62,8 @@ const categoryIcons: Record<string, LucideIcon> = {
   "E-commerce": ShoppingBag,
   Portfolio: BriefcaseBusiness,
   Studio: PenTool,
+  Games: Gamepad2,
+  Tools: Wrench,
   Editorial: Newspaper,
 };
 
@@ -151,8 +156,13 @@ function SiteImage({ site }: { site: Site }) {
 function CatalogueLine({ site }: { site: Site }) {
   return (
     <span className="catalogue-line">
-      {site.accession && <span className="accession">{site.accession}</span>}
+      {site.accession && (
+        <span className="accession" title="Collection ID">
+          {site.accession}
+        </span>
+      )}
       {site.category}
+      {site.format && <span className="work-format">{site.format}</span>}
       {!site.href && <span className="sample-type">Sample</span>}
     </span>
   );
@@ -160,16 +170,23 @@ function CatalogueLine({ site }: { site: Site }) {
 
 function Exhibit({
   sites,
+  collection,
   index,
   onSelect,
 }: {
   sites: Site[];
+  collection: Site[];
   index: number;
   onSelect: (index: number) => void;
 }) {
   const site = sites[index];
+  const { saved, bookmark } = usePreferences();
+  const id = siteId(site);
+  const marked = saved.includes(id);
+  const [live, setLive] = useState(false);
   const textRef = useRef<HTMLDivElement>(null);
   function step(by: number) {
+    setLive(false);
     textRef.current?.scrollTo(0, 0);
     onSelect((index + by + sites.length) % sites.length);
   }
@@ -177,8 +194,10 @@ function Exhibit({
     <DialogContent
       showCloseButton={false}
       className="gallery-ui exhibit"
+      data-live={live || undefined}
       onKeyDown={(event) => {
         if (
+          !event.currentTarget.contains(event.target as Node) ||
           event.altKey ||
           event.ctrlKey ||
           event.metaKey ||
@@ -192,97 +211,135 @@ function Exhibit({
         }
       }}
     >
-      <DialogClose
-        render={
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            className="absolute right-3 top-3"
-          />
-        }
-        aria-label="Close preview"
-      >
-        <X className="size-5" />
-      </DialogClose>
-      <span className="ink-frame">
+      <div className="exhibit-head">
         <span>
-          <SiteImage site={site} />
-        </span>
-      </span>
-      <div className="exhibit-text" aria-live="polite" ref={textRef}>
-        <DialogHeader>
-          <CatalogueLine site={site} />
-          <DialogTitle>{site.name}</DialogTitle>
-        </DialogHeader>
-        <DialogDescription>
-          {site.reading ?? site.caption ?? "Sample preview"}
-        </DialogDescription>
-        {site.stack && (
-          <dl className="stack-details">
-            <dt>Built with</dt>
-            <dd>{site.stack.join(" · ")}</dd>
-            {site.tests && (
-              <>
-                <dt>Tested with</dt>
-                <dd>{site.tests.join(" · ")}</dd>
-              </>
-            )}
-          </dl>
-        )}
-      </div>
-      {(site.href || sites.length > 1) && (
-        <div className="exhibit-bar">
-          {site.href && (
-            <Link className="enter-work" href={site.href} prefetch={false}>
-              Visit site <ArrowUpRight size={16} />
-            </Link>
+          {live ? (
+            <>
+              <b className="live-label">Live</b>
+              {site.name}
+            </>
+          ) : (
+            "Site details"
           )}
-          {sites.length > 1 && (
-            <div className="exhibit-pages">
-              <Button
-                variant="ghost"
-                size="icon-lg"
-                aria-label="Previous work"
-                onClick={() => step(-1)}
-              >
-                <ChevronLeft />
-              </Button>
+        </span>
+        {sites.length > 1 && (
+          <div className="exhibit-pages">
+            <button aria-label="Previous work" onClick={() => step(-1)}>
+              <ChevronLeft />
+            </button>
+            <span>
+              {index + 1} / {sites.length}
+            </span>
+            <button aria-label="Next work" onClick={() => step(1)}>
+              <ChevronRight />
+            </button>
+          </div>
+        )}
+        <DialogClose aria-label="Close details">
+          <X />
+        </DialogClose>
+      </div>
+      <div className="exhibit-body" ref={textRef}>
+        {live && site.href ? (
+          <>
+            {" "}
+            {site.cue && <p className="live-cue">{site.cue}</p>}
+            <div className="live-work">
+              <WorkFrame title={site.name} src={site.source ?? site.href} />
+            </div>
+          </>
+        ) : (
+          <div className="preview-art" key={id}>
+            <span className="ink-frame">
               <span>
-                {index + 1} / {sites.length}
+                <SiteImage site={site} />
               </span>
-              <Button
-                variant="ghost"
-                size="icon-lg"
-                aria-label="Next work"
-                onClick={() => step(1)}
-              >
-                <ChevronRight />
-              </Button>
+            </span>
+            {site.href && (
+              <button className="try-live" onClick={() => setLive(true)}>
+                <Play size={15} fill="currentColor" /> Try it here
+              </button>
+            )}
+          </div>
+        )}
+        <div className="exhibit-text" aria-live="polite">
+          <DialogHeader>
+            <CatalogueLine site={site} />
+            <DialogTitle>{site.name}</DialogTitle>
+          </DialogHeader>
+          <DialogDescription>
+            {site.reading ?? site.caption ?? "Sample preview"}
+          </DialogDescription>
+          {site.detail && (
+            <div className="design-detail">
+              <strong>Design notes</strong>
+              {site.detail}
             </div>
           )}
+          {site.stack && (
+            <details key={id} className="build-details">
+              <summary>
+                Technology &amp; tests <ChevronDown size={16} />
+              </summary>
+              <dl className="stack-details">
+                <dt>Built with</dt>
+                <dd>{site.stack.join(" · ")}</dd>
+                {site.tests && (
+                  <>
+                    <dt>Tested with</dt>
+                    <dd>{site.tests.join(" · ")}</dd>
+                  </>
+                )}
+              </dl>
+            </details>
+          )}
         </div>
-      )}
+      </div>
+      <div className="exhibit-bar">
+        <button aria-pressed={marked} onClick={() => bookmark(id, !marked)}>
+          <Bookmark size={17} fill={marked ? "currentColor" : "none"} />
+          {marked ? "Saved" : "Save"}
+        </button>
+        {!live && site.href && (
+          <Chooser sites={collection} visible={[site]} fromDetails />
+        )}
+        {live && (
+          <button className="return-notes" onClick={() => setLive(false)}>
+            <Info size={17} /> Details
+          </button>
+        )}
+        {site.href && (
+          <Link className="enter-work" href={site.href} prefetch={false}>
+            Visit site <ArrowRight size={17} />
+          </Link>
+        )}
+      </div>
     </DialogContent>
   );
 }
 
 function SiteCard({
-  sites,
-  index,
+  site,
   list,
   saved,
+  query,
   onSave,
+  onDetails,
 }: {
-  sites: Site[];
-  index: number;
+  site: Site;
   list: boolean;
   saved: boolean;
+  query: string;
   onSave: (pressed: boolean) => void;
+  onDetails: () => void;
 }) {
-  const site = sites[index];
-  const [page, setPage] = useState(index);
-  const openClass =
-    "entry-link group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const technologies = [...(site.stack ?? []), ...(site.tests ?? [])].filter(
+    (name) =>
+      terms.some(
+        (term) => term.length > 1 && name.toLowerCase().includes(term),
+      ),
+  );
   const content = (
     <>
       <span className="ink-frame">
@@ -290,90 +347,86 @@ function SiteCard({
           <SiteImage site={site} />
         </span>
       </span>
-      {list && <CatalogueLine site={site} />}
       <span className="entry-copy">
+        {list && <CatalogueLine site={site} />}
         <strong className="site-title">
           {site.name}
-          {site.href && <ArrowUpRight aria-hidden="true" />}
+          {site.href && <ArrowRight aria-hidden="true" />}
         </strong>
-        {!list && !site.stack && (
-          <span className="entry-category">
-            {site.href ? site.category : "Preview only"}
-          </span>
-        )}
-        {site.stack && (
-          <span className="entry-category stack-line">
-            {(list ? site.stack : site.stack.slice(0, 2)).join(" · ")}
-          </span>
-        )}
-        {list && site.tests && (
-          <span className="entry-category">
-            Tested with {site.tests.join(" · ")}
-          </span>
-        )}
         {list && site.caption && (
           <span className="caption">{site.caption}</span>
         )}
+        {!list && (
+          <span className="entry-category">
+            {technologies.length ? (
+              technologies.join(" · ")
+            ) : site.href ? (
+              <>
+                {site.format && (
+                  <span className="grid-category">{site.category}</span>
+                )}
+                {site.format ?? site.category}
+              </>
+            ) : (
+              "Preview only"
+            )}
+          </span>
+        )}
       </span>
+      {list && site.stack && (
+        <span className="entry-tech">
+          <span>{site.stack.join(" · ")}</span>
+          {site.tests && <span>Tested with {site.tests.join(" · ")}</span>}
+        </span>
+      )}
     </>
   );
   return (
     <article className={list ? "entry-row" : "entry-card"}>
-      <Dialog
-        onOpenChange={(open) => {
-          if (open) setPage(index);
-        }}
-      >
-        {site.href ? (
-          <Link
-            className={openClass}
-            href={site.href}
-            prefetch={false}
-            title="Visit site"
-          >
-            {content}
-          </Link>
-        ) : (
+      {site.href ? (
+        <Link className="entry-link group" href={site.href} prefetch={false}>
+          {content}
+        </Link>
+      ) : (
+        <DialogTrigger
+          className="entry-link group"
+          onClick={onDetails}
+          aria-label={`Preview ${site.name} sample`}
+        >
+          {content}
+        </DialogTrigger>
+      )}
+      <div className="entry-actions">
+        {site.href && (site.reading || site.stack) && (
           <DialogTrigger
-            className={openClass}
-            aria-label={`Preview ${site.name} sample`}
-            title="Preview sample"
+            className="reading"
+            aria-label={`Details for ${site.name}`}
+            onClick={onDetails}
           >
-            {content}
+            <Info size={18} strokeWidth={1.65} />
+            <span>Details</span>
           </DialogTrigger>
         )}
-        <div className="entry-actions">
-          {site.href && (site.reading || site.stack) && (
-            <DialogTrigger
-              className="reading"
-              aria-label={`Curator’s note for ${site.name}`}
-              title="Notes, tech stack and tests"
-            >
-              <BookOpen size={16} strokeWidth={1.5} />
-              <span>Notes</span>
-            </DialogTrigger>
-          )}
-          <Toggle
-            title={saved ? "Remove from saved" : "Save site"}
-            aria-label={`Save ${site.name}`}
-            pressed={saved}
-            onPressedChange={onSave}
-            className="size-9 p-0 text-muted-foreground hover:text-primary aria-pressed:bg-transparent aria-pressed:text-primary"
-          >
-            <Bookmark
-              strokeWidth={1.55}
-              className={cn("size-[17px]", saved && "fill-current")}
-            />
-          </Toggle>
-        </div>
-        <Exhibit
-          sites={sites}
-          index={sites[page] ? page : index}
-          onSelect={setPage}
-        />
-      </Dialog>
+        <Toggle
+          title={saved ? "Remove from saved" : "Save site"}
+          aria-label={`Save ${site.name}`}
+          pressed={saved}
+          onPressedChange={onSave}
+        >
+          <Bookmark
+            strokeWidth={1.65}
+            className={cn("size-[18px]", saved && "fill-current")}
+          />
+          <span>{saved ? "Saved" : "Save"}</span>
+        </Toggle>
+      </div>
     </article>
   );
+}
+
+function showFirstResult() {
+  const top = document.getElementById("collection")?.offsetHeight ?? 0;
+  if (window.scrollY > top) window.scrollTo(0, top);
 }
 
 function SearchBar({
@@ -402,7 +455,7 @@ function SearchBar({
   }, [onQuery]);
   function change(value: string) {
     onQuery(value);
-    window.scrollTo(0, 0);
+    showFirstResult();
   }
   function clear() {
     change("");
@@ -415,7 +468,7 @@ function SearchBar({
         ref={search}
         aria-label="Search sites"
         title="Search sites, technologies or test tools"
-        placeholder="Sites or tech"
+        placeholder="Search sites"
         type="search"
         value={query}
         className="h-10 pr-9 pl-9 text-foreground shadow-xs placeholder:text-sm focus-visible:ring-2 [&::-webkit-search-cancel-button]:appearance-none"
@@ -445,9 +498,31 @@ const layoutButton =
   "h-8.5 w-8 px-0 text-muted-foreground aria-pressed:bg-transparent aria-pressed:text-primary sm:w-9.5";
 
 export default function Dashboard({ sites }: { sites: Site[] }) {
-  const { saved, list, showSamples, update } = usePreferences();
-  const [selection, setSection] = useState(ALL);
-  const [query, setQuery] = useState("");
+  const { list, showSamples, update, saved, bookmark } = usePreferences();
+  const { selection, setSection, query, setQuery, scroll } =
+    useGallerySession();
+  const [exhibit, setExhibit] = useState<{
+    sites: Site[];
+    index: number;
+  }>();
+  const [notice, setNotice] = useState<{ site: Site; pressed: boolean }>();
+  useLayoutEffect(() => {
+    const position = scroll.current;
+    const restore = requestAnimationFrame(() => window.scrollTo(0, position));
+    function remember() {
+      scroll.current = window.scrollY;
+    }
+    window.addEventListener("scroll", remember);
+    return () => {
+      cancelAnimationFrame(restore);
+      window.removeEventListener("scroll", remember);
+    };
+  }, [scroll]);
+  useEffect(() => {
+    if (!notice) return;
+    const timeout = window.setTimeout(() => setNotice(undefined), 4500);
+    return () => window.clearTimeout(timeout);
+  }, [notice]);
   const collection = showSamples ? [...sites, ...samples] : sites;
   const categories = [...new Set(collection.map((site) => site.category))];
   const section =
@@ -461,10 +536,10 @@ export default function Dashboard({ sites }: { sites: Site[] }) {
         (name === SAVED ? isSaved(site) : site.category === name),
     );
   const visible = inSection(section);
-  const emptySaved = section === SAVED && !query;
+  const emptySaved = section === SAVED && !query.trim();
   function choose(name: string) {
     setSection(name);
-    window.scrollTo(0, 0);
+    showFirstResult();
   }
 
   function filter(name: string) {
@@ -478,8 +553,9 @@ export default function Dashboard({ sites }: { sites: Site[] }) {
         onClick={() => choose(name)}
         className="ink-filter"
       >
+        {name === SAVED && <Bookmark size={16} />}
         {name}
-        {(name === ALL || count > 0) && <small>{count}</small>}
+        <small>{count}</small>
       </Button>
     );
   }
@@ -496,6 +572,7 @@ export default function Dashboard({ sites }: { sites: Site[] }) {
             <CraneWordmark />
           </span>
         </h1>
+        <p>{sites.length} interactive sites built with AI</p>
       </header>
       <main>
         <div className="ink-toolbar">
@@ -534,19 +611,7 @@ export default function Dashboard({ sites }: { sites: Site[] }) {
           </nav>
           <div className="ink-actions">
             <SearchBar query={query} onQuery={setQuery} />
-            <Link
-              className={cn(
-                buttonVariants({ variant: "secondary" }),
-                "h-9.5 gap-2 px-2.5 font-medium hover:bg-accent min-[1240px]:px-3",
-              )}
-              href="/compare/"
-              prefetch={false}
-              title="Compare sites"
-              aria-label="Compare sites"
-            >
-              <Columns2 className="size-[17px]" />
-              <span className="hidden min-[1060px]:inline">Compare</span>
-            </Link>
+            <Chooser sites={sites} visible={visible} />
             <ToggleGroup
               value={[list ? "list" : "grid"]}
               onValueChange={([value]) => {
@@ -573,33 +638,83 @@ export default function Dashboard({ sites }: { sites: Site[] }) {
                 <List className="size-[17px]" />
               </ToggleGroupItem>
             </ToggleGroup>
-            <Appearance />
           </div>
+          <Appearance />
         </div>
-        <span className="sr-only" aria-live="polite">
-          {section}, {visible.length} {visible.length === 1 ? "site" : "sites"}
-        </span>
-        <div className={cn("grid", list ? "grid-cols-1" : "ink-grid")}>
-          {visible.map((site, index) => {
-            const id = siteId(site);
-            return (
+        <div
+          className={query.trim() ? "results-line" : "sr-only"}
+          role="status"
+        >
+          <span>
+            {visible.length} {visible.length === 1 ? "site" : "sites"} in{" "}
+            {section}
+          </span>
+          {query.trim() && (
+            <button
+              onClick={() => {
+                setQuery("");
+                choose(ALL);
+              }}
+            >
+              Reset filters <X size={14} />
+            </button>
+          )}
+        </div>
+        <Dialog
+          onOpenChangeComplete={(open) => {
+            if (!open) setExhibit(undefined);
+          }}
+          onOpenChange={(open) => {
+            if (open) setNotice(undefined);
+          }}
+        >
+          <div className={cn("grid", list ? "grid-cols-1" : "ink-grid")}>
+            {visible.map((site, index) => (
               <SiteCard
-                key={id}
-                sites={visible}
-                index={index}
+                key={siteId(site)}
+                site={site}
+                query={query}
                 list={list}
                 saved={isSaved(site)}
-                onSave={(pressed) =>
-                  update({
-                    saved: pressed
-                      ? [...saved, id]
-                      : saved.filter((item) => item !== id),
-                  })
-                }
+                onDetails={() => setExhibit({ sites: visible, index })}
+                onSave={(pressed) => {
+                  bookmark(siteId(site), pressed);
+                  setNotice({ site, pressed });
+                }}
               />
-            );
-          })}
-        </div>
+            ))}
+          </div>
+          {exhibit && (
+            <Exhibit
+              collection={sites}
+              sites={exhibit.sites}
+              index={exhibit.index}
+              onSelect={(index) => setExhibit({ ...exhibit, index })}
+            />
+          )}
+        </Dialog>
+        {notice && (
+          <div className="bookmark-notice" role="status">
+            <Bookmark
+              size={16}
+              fill={notice.pressed ? "currentColor" : "none"}
+            />
+            <span>
+              {notice.pressed ? "Saved" : "Removed"} {notice.site.name}
+            </span>
+            <button
+              onClick={() => {
+                bookmark(siteId(notice.site), !notice.pressed);
+                setNotice(undefined);
+              }}
+            >
+              Undo
+            </button>
+            <button aria-label="Dismiss" onClick={() => setNotice(undefined)}>
+              <X size={16} />
+            </button>
+          </div>
+        )}
         {!visible.length && (
           <div className="empty-collection grid justify-items-center gap-2.5 py-[14vh] text-center">
             {emptySaved ? (
@@ -612,8 +727,8 @@ export default function Dashboard({ sites }: { sites: Site[] }) {
             </h2>
             <p className="text-muted-foreground">
               {emptySaved
-                ? "Use the bookmark on a site to save it here."
-                : "Try another keyword or category."}
+                ? "Bookmark a site to keep it here on this device."
+                : "Try a name, a category or a tool like WebGL."}
             </p>
             <Button
               onClick={() => {
@@ -632,7 +747,7 @@ export default function Dashboard({ sites }: { sites: Site[] }) {
         <a href="#collection" className="back-top">
           Back to top <ArrowUpRight size={15} className="-rotate-45" />
         </a>
-        <a href="https://github.com/EricTsai83">
+        <a href="https://github.com/EricTsai83/vibe-gallery">
           GitHub <ArrowUpRight size={15} />
         </a>
       </footer>

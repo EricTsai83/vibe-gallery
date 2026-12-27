@@ -9,7 +9,8 @@
   --secondary: #1b293b;
   --ring: #a0def6;
   background: var(--background);
-  min-height: 100svh;
+  --scene-height: calc(100svh - var(--dock-space, 0px));
+  min-height: var(--scene-height);
   display: grid;
   align-content: center;
   grid-template-columns: minmax(0, 1fr);
@@ -395,7 +396,7 @@
 
   @container (min-width: 611px) {
     #moon {
-      height: clamp(47cqw, calc(100svh - var(--bar)), 57cqw);
+      height: clamp(47cqw, calc(var(--scene-height) - var(--bar)), 57cqw);
     }
     .paper {
       left: auto;
@@ -405,11 +406,11 @@
     }
   }
   @media (min-width: 960px) and (min-aspect-ratio: 16/9) {
-    main { max-width: clamp(920px, calc((100svh - var(--bar)) / .47), 1550px); }
+    main { max-width: clamp(920px, calc((var(--scene-height) - var(--bar)) / .47), 1550px); }
   }
-  @media (max-aspect-ratio: 10/11) {
+  @media (max-aspect-ratio: 6/5) {
     @container (min-width: 611px) and (max-width: 1024px) {
-      #moon { height: clamp(95cqw, calc(100svh - var(--bar)), 140cqw); }
+      #moon { height: clamp(70cqw, calc(var(--scene-height) - var(--bar)), 140cqw); }
       .painting { top: 17%; height: 73%; mask-image: linear-gradient(transparent,black 24%,black 81%,transparent 98%); }
       .paper {height: 100%; width:auto; left: 78%; right:auto; transform: translateX(-78%); mask-image: none; }
       .night-copy, .scene-note { width: 85cqw; }
@@ -421,7 +422,7 @@
     }
   }
   @container (max-width:610px) {
-    #moon { height: clamp(135cqw, calc(100svh - 76px), 190cqw); }
+    #moon { height: clamp(135cqw, calc(var(--scene-height) - 76px), 190cqw); }
     .night-copy, .scene-note { width: 85cqw; }
     .night-copy { top: 7%; }
     .night-copy h1 { font-size: 11.2cqw; margin: 4cqw 0 0; }
@@ -442,13 +443,13 @@
     .worlds button { padding-left: .58em;gap: .35em; }
   }
   @container (min-width:611px) and (max-width: 900px) {
-    @media (aspect-ratio > 10/11) {
-      #moon { height: max(55cqw, min(calc(100svh - var(--bar)),57cqw)); }
+    @media (aspect-ratio > 6/5) {
+      #moon { height: max(55cqw, min(calc(var(--scene-height) - var(--bar)),57cqw)); }
     }
   }
   @media (min-aspect-ratio: 3/2) and (max-height: 600px) {
     @container (min-width: 611px) {
-      #moon { height: clamp(38cqw, calc(100svh - 60px), 55cqw); }
+      #moon { height: clamp(38cqw, calc(var(--scene-height) - 60px), 55cqw); }
       .night-copy { top: 9%; }
       .night-copy h1 { font-size: 8.5cqw; margin: 2cqw 0 0; }
       .scene-note { bottom: 6%; }
@@ -471,6 +472,11 @@
     .worlds button { letter-spacing: 0; padding-inline: 1px; }
     .worlds button::after { display: none; }
     .worlds { gap: 7px; }
+  }
+  @container (max-width: 299px) {
+    .tools { gap: 3px; padding-inline: 4px; }
+    .worlds { gap: 4px; }
+    .worlds button { font-size: 11px; }
   }
 }
 
@@ -507,7 +513,7 @@
 @container (max-width: 610px) {
   .in-motion .scene-actions { top: 23%; bottom: auto; right: 5%; }
 }
-@media (max-aspect-ratio: 10/11) {
+@media (max-aspect-ratio: 6/5) {
   @container (min-width: 611px) and (max-width: 1024px) {
     .in-motion .scene-actions { top: 22%; bottom: auto; }
   }

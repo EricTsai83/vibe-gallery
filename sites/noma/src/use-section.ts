@@ -16,7 +16,9 @@ export function useSection(rootMargin: string) {
       ([entry]) => {
         if (entry.isIntersecting) setNear(true);
       },
-      { rootMargin },
+      // Measure from the showroom viewport even when the gallery reserves
+      // space below its frame for navigation.
+      { root: document, rootMargin },
     );
     observer.observe(section.current!);
     return () => observer.disconnect();

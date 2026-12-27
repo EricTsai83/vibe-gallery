@@ -72,5 +72,12 @@ export function usePreferences() {
     }
     window.dispatchEvent(new Event(storageKey));
   }
-  return { ...preferences, update };
+  function bookmark(id: string, pressed: boolean) {
+    const next = new Set(preferences.saved);
+    if (pressed) next.add(id);
+    else next.delete(id);
+    update({ saved: [...next] });
+  }
+
+  return { ...preferences, update, bookmark };
 }

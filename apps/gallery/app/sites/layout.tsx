@@ -1,3 +1,4 @@
+import "./switcher.css";
 import { liveSites } from "../live-sites";
 import Switcher from "./switcher";
 
@@ -11,11 +12,16 @@ export default function WorkLayout({
   return (
     <>
       <Switcher
-        sites={liveSites().map(({ name, href, compact }) => ({
-          name,
-          href,
-          compact,
-        }))}
+        sites={liveSites().map(
+          ({ name, href, compact, cover, format, category }) => ({
+            name,
+            href,
+            compact,
+            cover,
+            format,
+            category,
+          }),
+        )}
       />
       {children}
     </>

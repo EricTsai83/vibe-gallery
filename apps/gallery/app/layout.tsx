@@ -1,5 +1,6 @@
 import { DM_Sans, Newsreader } from "next/font/google";
 import { ThemeProvider } from "next-themes";
+import { GallerySession } from "./gallery-session";
 import "./globals.css";
 
 const dmSans = DM_Sans({
@@ -33,7 +34,7 @@ export default function RootLayout({
           defaultTheme="system"
           enableColorScheme={false}
         >
-          {children}
+          <GallerySession>{children}</GallerySession>
         </ThemeProvider>
       </body>
     </html>
