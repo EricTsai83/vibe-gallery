@@ -18,6 +18,7 @@ main {
   --tone: #ffd772;
   --header-height: clamp(76px, 10dvh, 102px);
   --footer-height: clamp(72px, 9dvh, 96px);
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: var(--header-height) minmax(0, 1fr) var(--footer-height);
   background:
     radial-gradient(ellipse 38% 63% at 33% 45%, #ff005121, transparent 95%),
@@ -616,12 +617,11 @@ footer {
 }
 .try-reveal {
   flex: none;
-  min-width: 106px;
+  min-width: 110px;
   border-radius: 26px;
   min-height: 46px;
   background: var(--tone);
   box-shadow: 0 0 22px color-mix(in srgb, var(--tone) 16%, transparent);
-  padding-inline: 22px;
   color: #190e19;
   font-weight: 800;
 }
@@ -648,11 +648,9 @@ footer {
     gap: 8px;
   }
   .try-reveal {
-    min-width: 80px;
+    min-width: 88px;
     min-height: 42px;
     font-size: 12px;
-    padding-inline: 14px;
-    gap: 6px;
   }
   footer .modes {
     width: 320px;
@@ -676,7 +674,7 @@ footer {
     padding-inline: 4px 8px;
   }
   .try-reveal {
-    padding-inline: 12px;
+    min-width: 84px;
   }
   .modes .finish span {
     width: 11px;
@@ -705,8 +703,7 @@ footer {
     padding-inline: 3px;
   }
   footer .try-reveal {
-    min-width: 72px;
-    padding-inline: 9px;
+    min-width: 77px;
   }
 }
 @media (max-height: 500px) and (min-width: 540px) and (max-width: 660px) {

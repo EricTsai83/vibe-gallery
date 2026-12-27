@@ -365,6 +365,7 @@ test("a single upload has live Demo finishes, two metals and exportable reflecti
   await button("Preview").click();
   await button("Reveal").click();
   await expect(button("Reveal").locator("svg")).toHaveCount(0);
+  const revealBox = await button("Reveal").boundingBox();
   const front = page.locator(".custom-front canvas");
   await expect(front).toBeInViewport({ ratio: 0.99 });
   if (!isMobile) {
@@ -383,6 +384,7 @@ test("a single upload has live Demo finishes, two metals and exportable reflecti
     ratio: 0.99,
   });
   expect(await metal()).toBeGreaterThan(0);
+  expect(await button("Reveal").boundingBox()).toEqual(revealBox);
   await button("Prism").click();
   const save = page.waitForEvent("download");
   await button("Save Back PNG").click();
@@ -677,11 +679,13 @@ test("Reveal keeps its label and character in both directions", async ({
       const overlay = page.locator(".edition-reveal canvas");
       await expect(overlay).toHaveAttribute("data-engine", /^(vgpu|canvas)$/);
       await expect(reveal).toBeDisabled();
+      await expect(reveal).toHaveText("Reveal");
       const source = page.locator("article:visible canvas");
       expect(await overlay.boundingBox()).toEqual(await source.boundingBox());
       await expect(page.locator(".playback")).toHaveCount(0);
       await expect(page).toHaveURL(new RegExp("card=" + target + "$"));
       await expect(overlay).toHaveCount(0);
+      await expect(reveal).toBeEnabled();
       expect(await reveal.boundingBox()).toEqual(box);
       await expect(page.locator("article." + target + " canvas")).toBeVisible();
       await expect(button(scene.toUpperCase())).toHaveAttribute(
