@@ -320,6 +320,36 @@ test("the full-screen work keeps its controls and the gallery has a compact keyb
   await expect(page).toHaveURL(/\/sites\/forma\/?$/);
 });
 
+test("comparison starts only visible works and keeps them on resize", async ({
+  page,
+  isMobile,
+}) => {
+  const loads: string[] = [];
+  page.on("request", (request) => {
+    if (request.resourceType() === "document" && request.url().includes("/works/"))
+      loads.push(new URL(request.url()).pathname);
+  });
+  await page.goto("/compare/?left=/sites/phase-shift/&right=/sites/forma/");
+  const waves = page.frameLocator('iframe[title="Phase Shift"]');
+  await waves.getByRole("button", { name: "Orbit" }).click();
+  const forma = page.locator('iframe[title="Forma"]');
+  if (isMobile) {
+    await expect(forma).toHaveCount(0);
+    expect(loads).toEqual(["/works/phase-shift/index.html"]);
+    await page.setViewportSize({ width: 900, height: 540 });
+  }
+  await expect(forma).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByLabel("Preview Forma").click();
+  await expect(forma).toBeVisible();
+  await page.getByLabel("Preview Phase Shift").click();
+  await expect(waves.getByLabel("rate", { exact: true })).toHaveValue("76");
+  expect(loads.sort()).toEqual([
+    "/works/forma/index.html",
+    "/works/phase-shift/index.html",
+  ]);
+});
+
 test("compare two interactive pages with reloadable selections", async ({
   page,
 }) => {
