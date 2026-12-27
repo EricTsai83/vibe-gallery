@@ -298,6 +298,7 @@ test("the full-screen work keeps its controls and the gallery has a compact keyb
   expect(bounds.width).toBeCloseTo(page.viewportSize()!.width, 0);
   expect(bounds.height).toBeCloseTo(page.viewportSize()!.height, 0);
 
+  await expect(nav.locator("a")).toHaveCount(0);
   await page.keyboard.press("?");
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   const current = nav.locator('[aria-current="page"]');
