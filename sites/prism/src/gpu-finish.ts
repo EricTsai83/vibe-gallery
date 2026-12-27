@@ -55,7 +55,7 @@ function updateTexture(
 
 export async function hologram(
   gpu: Gpu,
-  { image, trim, silver }: Print,
+  { image, trim, silver, relief }: Print,
   index: number,
   card?: Card,
 ) {
@@ -71,6 +71,7 @@ export async function hologram(
       linear: sampler(gpu, { minFilter: "linear", magFilter: "linear" }),
       ornament: printLayer,
       contourLight: [0, 0, 0, 0],
+      studio: [0, 0, 0],
       metalInk,
       strips: [0, 0, 0, 0],
       foilStrength: 1,
@@ -80,6 +81,7 @@ export async function hologram(
   const vortex = card?.id === "frieza-gold";
   let ink: ReturnType<typeof upload> | undefined;
   let normals: ReturnType<typeof upload> | undefined;
+  let dirty = true;
   let small: Finish | undefined;
   await stamp.compile(output);
   return {
@@ -95,6 +97,9 @@ export async function hologram(
     },
     refresh(print: Print, side: number) {
       index = side;
+      image = print.image;
+      relief = print.relief;
+      dirty = true;
       updateTexture(gpu, printLayer, print.image);
       if (print.silver) updateTexture(gpu, metalInk, print.silver);
       stamp.set({ iridescent: print.silver ? 1 : 0 });
@@ -102,7 +107,19 @@ export async function hologram(
     draw(input: Light, target = output) {
       const { mode } = input;
       const lighting = "pose" in input ? reflection(input.pose) : input;
-      if (usesContour(card, mode)) {
+      if (mode === ETCH && relief) {
+        if (!normals || dirty) {
+          const map = contourTexture(image, false, relief);
+          if (normals) updateTexture(gpu, normals, map);
+          else normals = upload(gpu, map);
+          dirty = false;
+        }
+        stamp.set({
+          ornament: normals,
+          contourLight: contourLight(lighting, false),
+          studio: [1, relief.depth, relief.shine],
+        });
+      } else if (usesContour(card, mode)) {
         normals ??= upload(gpu, contourTexture(image, vortex));
         stamp.set({ ornament: normals, contourLight: contourLight(lighting, vortex) });
       } else if (mode === ETCH || ("pose" in input && mode !== MATTE)) {
