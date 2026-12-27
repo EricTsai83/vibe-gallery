@@ -2,6 +2,7 @@ export type Site = {
   name: string;
   category: string;
   cover?: string;
+  themeColor?: string;
   keywords?: string;
   href?: string;
   source?: string;
@@ -42,6 +43,7 @@ export function byName(a: Site, b: Site) {
 const nativeSites: LiveSite[] = [
   {
     name: "Between Worlds",
+    themeColor: "#070f1c",
     stack: ["React", "Vite", "TypeScript", "Tailwind CSS", "Canvas 2D"],
     tests: ["Node.js test runner", "Playwright"],
     accession: "VG-001",

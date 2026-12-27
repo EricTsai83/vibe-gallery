@@ -11,10 +11,11 @@ export default function WorkLayout({
   return (
     <>
       <SiteViewer
-        sites={liveSites().map(({ name, href, source }) => ({
+        sites={liveSites().map(({ name, href, source, themeColor }) => ({
           name,
           href,
           source,
+          themeColor,
         }))}
       />
       {children}

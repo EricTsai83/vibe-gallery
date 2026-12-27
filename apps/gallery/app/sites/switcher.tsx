@@ -17,7 +17,7 @@ import { usePreferences } from "../gallery-preferences";
 import WorkFrame from "../work-frame";
 import type { LiveSite } from "../catalog";
 
-type Entry = Pick<LiveSite, "name" | "href" | "source">;
+type Entry = Pick<LiveSite, "name" | "href" | "source" | "themeColor">;
 
 const subscribe = () => () => {};
 const stepClass = cn(
@@ -39,9 +39,16 @@ export default function SiteViewer({ sites }: { sites: Entry[] }) {
   if (!site) return null;
   return (
     <>
+      {/* Safari extends the outer page's background beyond the iframe. */}
+      {site.themeColor && (
+        <>
+          <style>{`:root { --work-background: ${site.themeColor}; }`}</style>
+          <meta name="theme-color" content={site.themeColor} />
+        </>
+      )}
       {!embedded && <Navigation sites={sites} index={index} />}
       {site.source && (
-        <div style={{ height: "100dvh" }}>
+        <div className="site-viewport">
           <WorkFrame src={site.source} title={site.name} />
         </div>
       )}

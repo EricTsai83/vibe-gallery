@@ -53,11 +53,20 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Applied on the dashboard, comparison view, navigation and dialog portal only. */
 @layer base {
+  :root {
+    --gallery-background: #fcfaf5;
+    background-color: var(--work-background, var(--gallery-background));
+  }
+
+  :root.dark {
+    --gallery-background: #141310;
+  }
+
+  /* Applied on the dashboard, comparison view, navigation and dialog portal only. */
   .gallery-ui {
     color-scheme: light;
-    --background: #fcfaf5;
+    --background: var(--gallery-background);
     --mat: #fffcf4;
     --mount: #d2c3a6;
     --fillet: #ab8b4c;
@@ -86,10 +95,9 @@
     @apply font-sans text-foreground;
   }
 
-  /* Keep color-scheme and all theme tokens local to the gallery, including portals. */
+  /* Keep color-scheme and component colors local to the gallery and portals. */
   .dark .gallery-ui {
     color-scheme: dark;
-    --background: #141310;
     --mat: #26231c;
     --mount: #5b4c35;
     --fillet: #b9975a;
@@ -145,6 +153,13 @@
 
 .gallery-ui {
   --serif: var(--font-newsreader), Georgia, serif;
+}
+
+.site-viewport {
+  box-sizing: border-box;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
 .site-switcher {

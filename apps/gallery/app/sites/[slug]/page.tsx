@@ -1,7 +1,9 @@
+import type { Viewport } from "next";
 import { notFound } from "next/navigation";
 import { liveSites } from "../../live-sites";
 
 export const dynamicParams = false;
+export const viewport: Viewport = { viewportFit: "cover" };
 
 export function generateStaticParams() {
   return liveSites()
