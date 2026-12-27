@@ -1,6 +1,5 @@
-import "./switcher.css";
 import { liveSites } from "../live-sites";
-import Switcher from "./switcher";
+import SiteViewer from "./switcher";
 
 export const metadata = { icons: { icon: "/gallery/mark.svg" } };
 
@@ -11,17 +10,12 @@ export default function WorkLayout({
 }) {
   return (
     <>
-      <Switcher
-        sites={liveSites().map(
-          ({ name, href, compact, cover, format, category }) => ({
-            name,
-            href,
-            compact,
-            cover,
-            format,
-            category,
-          }),
-        )}
+      <SiteViewer
+        sites={liveSites().map(({ name, href, source }) => ({
+          name,
+          href,
+          source,
+        }))}
       />
       {children}
     </>

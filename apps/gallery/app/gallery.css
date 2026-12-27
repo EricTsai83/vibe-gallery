@@ -147,6 +147,88 @@
   --serif: var(--font-newsreader), Georgia, serif;
 }
 
+.site-switcher {
+  --top: max(1rem, env(safe-area-inset-top));
+  --right: max(1rem, env(safe-area-inset-right));
+  --toggle: 2.625rem;
+  --menu-width: min(17rem, 100vw - var(--right) - 1rem);
+  --menu-height: min(
+    22rem,
+    100dvh - var(--top) - max(1rem, env(safe-area-inset-bottom))
+  );
+  top: var(--top);
+  right: var(--right);
+  width: calc(var(--toggle) + 2px);
+  height: calc(var(--toggle) + 2px);
+  background: url("/gallery/crane-paper.svg"), var(--mat);
+  border-color: var(--fillet);
+  box-shadow: 0 2px 5px #2417061f, 0 6px 18px #24170618;
+}
+.site-switcher[data-open="true"] {
+  width: var(--menu-width);
+  height: var(--menu-height);
+  box-shadow: 0 8px 32px #16130826, 0 2px 6px #16130812;
+}
+.site-switcher .site-toggle {
+  color: var(--primary);
+  background: transparent;
+}
+.site-toggle[aria-expanded="true"] {
+  height: 2.75rem;
+}
+.site-toggle:is(:hover, :focus-visible) {
+  background: var(--secondary);
+}
+.site-menu-label {
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.site-menu {
+  width: calc(var(--menu-width) - 2px);
+  height: calc(var(--menu-height) - 2px);
+}
+.site-menu[inert] {
+  opacity: 0;
+}
+.site-number {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1em;
+  color: var(--brass);
+}
+.site-number::after {
+  content: "";
+  width: 16px;
+  height: 1px;
+  background: var(--fillet);
+}
+.site-name {
+  font: 500 17px/1.2 var(--serif);
+  letter-spacing: -0.015em;
+  padding-top: 3px;
+}
+@media (max-width: 760px), (max-height: 450px) {
+  .site-switcher {
+    --top: max(0.625rem, env(safe-area-inset-top));
+    --right: max(0.625rem, env(safe-area-inset-right));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .site-switcher {
+    transition: width 240ms ease-out, height 240ms ease-out;
+  }
+  .site-menu {
+    transition: opacity 150ms ease-out;
+  }
+}
+
 .ink-gallery {
   --edge: max(4.5vw, (100vw - 1560px) / 2);
   line-height: 1.5;
