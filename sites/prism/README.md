@@ -1,12 +1,16 @@
 # Badass Studio
 
-Run `pnpm --dir sites/prism dev` from the repository root and open `/?studio` on the printed Vite URL. The gallery opens the collection first. Select **Studio** in its header to edit a card.
+Run `pnpm --dir sites/prism dev` from the repository root and open `/?studio` on the printed Vite URL. The gallery opens the Holo Archive first. Choose **Create in Studio** (**Studio** on small screens) to design a card with the current finish. Later visits in the same tab preserve Studio’s own settings.
 
 ## Card modes
 
 - **Flat** keeps the artwork still. Hover or drag across a print to see the selected foil. Moving away restores the unlit print.
-- **3D** keeps the same layout as **Flat**. In the two-card view, each print tilts independently. Choose **Inspect** to enlarge one card. Tilt left to bring out the engraved motifs, right for a burst of fine rays around the seal, and up or down to catch the metallic sheen. Choose **Etch** on a UR card to catch the engraved details.
+- **3D** keeps the same layout as **Flat**. In the two-card view, each print tilts independently. Choose **Inspect** to focus on one card. Tilt left to bring out the engraved motifs, right for a burst of fine rays around the seal, and up or down to catch the metallic sheen. Choose **Etch** on a UR card to catch the engraved details.
 - In 3D, click, tap or press Enter or Space on the card to reveal the other edition. In the two-card view the prints swap in place. Repeat to reverse the transition. With reduced motion enabled, the print stays level and the editions change instantly.
+- On a single card, choose **2×** to examine the print with its selected finish. Drag to pan or use the arrow keys. **Portrait**, **Frame**, **Title** and **Seal** jump straight to each detail. Press Escape to close. A second Escape leaves inspection.
+- **Etch** highlights the UR engraving. In a pair the SSR retains Prism. On a single SSR, **Etch UR** switches to the UR. In Flat mode, choosing a foil previews the light once unless reduced motion is enabled.
+- The side arrows change editions instantly. **Reveal** names the target edition and plays the light transition. The **?** button explains controls and keyboard shortcuts.
+- During loading, a thumbnail stands in for the finished print. If the image fails or stalls for 10 seconds, use **Retry** to reload it without clearing the Studio draft.
 
 ## Studio
 
@@ -15,6 +19,6 @@ Run `pnpm --dir sites/prism dev` from the repository root and open `/?studio` on
 - Choose **None** for a matte print. With **Prism**, **Shatter** or **Etch** selected, move a pointer or finger across the print to shift the light. For a cropped image, use the Preview tab to move the light without reframing the image.
 - Choose **Preview** and then **Reveal**. A framed upload gets a second version in the other metal. Other layouts use a generated back. You can also upload a back and edit each side independently. Use the arrows to switch sides, or compare the pair on desktop. Reveal works in both directions.
 - **Export PNG** saves the displayed side at 1060 × 1484 pixels with rounded corners, text and the current reflection.
-- Files stay in memory in the current tab. Switching between Demo and Studio keeps the draft. Reloading clears it. Reset keeps the uploaded pictures, clears the edits on the current side and restores the default effects.
+- Files stay in memory in the current tab. Switching between Archive and Studio keeps the draft. Reloading clears it. Reset keeps the uploaded pictures, clears the edits on the current side and restores the default effects.
 
 The editable example uses an original AI-generated portrait in [reika.webp](src/reika.webp). Its text and frame are rendered separately. [composition.ts](src/composition.ts) defines the print geometry. The collection and transition use vgpu when available with a Canvas 2D fallback.

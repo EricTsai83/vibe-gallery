@@ -206,11 +206,15 @@ export function liveFinish() {
 // Cache each requested print, including in-flight work, until leaving the collection.
 export function createDeck(cards: readonly Card[]) {
   const cache = new Map<number, Promise<Finish>>();
+  const retries = cards.map(() => 0);
   let device: ReturnType<typeof openGpu> | undefined;
 
   async function render(index: number) {
     device ??= openGpu();
-    const [gpu, print] = await Promise.all([device, plate(cards[index])]);
+    const [gpu, print] = await Promise.all([
+      device,
+      plate(cards[index], retries[index]),
+    ]);
     if (gpu) {
       try {
         return await hologram(gpu, print, index, cards[index]);
@@ -226,7 +230,11 @@ export function createDeck(cards: readonly Card[]) {
     load(index: number) {
       let pending = cache.get(index);
       if (!pending) {
-        pending = render(index);
+        pending = render(index).catch((error) => {
+          retries[index]++;
+          cache.delete(index);
+          throw error;
+        });
         cache.set(index, pending);
       }
       return pending;

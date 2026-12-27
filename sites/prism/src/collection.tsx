@@ -7,10 +7,19 @@ import {
   useRef,
   useState,
 } from "react";
+import { Detail } from "./detail";
 import { TiltCard } from "./tilt-card";
 import { level, type Pose } from "./reflection";
 import { createPortal } from "react-dom";
-import { Download, Maximize, Minimize } from "lucide-react";
+import {
+  Download,
+  Maximize,
+  Minimize,
+  Spade,
+  Heart,
+  Star,
+  Orbit,
+} from "lucide-react";
 import { cards, cardTitle, sheet, type Card } from "./print";
 import { createReveal, playReveal } from "./reveal";
 import { createDeck, download, ETCH, MATTE, type Finish } from "./renderer";
@@ -45,6 +54,7 @@ type CollectionProps = {
   scrub?: Scrub;
   tilt?: boolean;
   reveal?: () => void;
+  onBlocked?: (blocked: boolean) => void;
   current: number;
   playing: boolean;
   single: boolean;
@@ -68,6 +78,7 @@ export function Collection({
   cycle,
   tilt = false,
   reveal = cycle,
+  onBlocked,
   saveSlot,
   inspect,
 }: CollectionProps) {
@@ -83,6 +94,7 @@ export function Collection({
     })),
   );
 
+  const [attempt, retry] = useState(0);
   const [loaded, setLoaded] = useState<
     Record<number, { deck: Deck; finish: Finish | null }>
   >({});
@@ -100,8 +112,16 @@ export function Collection({
     return () => {
       active = false;
     };
-  }, [current, deck, oneCard, playing, prints]);
+  }, [current, deck, oneCard, playing, prints, attempt]);
 
+  const unavailable = (i: number) =>
+    loaded[i]?.deck === deck && loaded[i].finish === null;
+  const blocked =
+    unavailable(current) ||
+    (!oneCard && unavailable(otherEdition(current, prints)));
+  useEffect(() => {
+    onBlocked?.(blocked);
+  }, [blocked, onBlocked]);
   const order = prints.map((_, i) => i);
   if (!scrub) {
     // Preserve swapped positions when returning to Flat.
@@ -136,9 +156,17 @@ export function Collection({
               lightsRef={lightsRef}
               mode={mode}
               single={single}
+              retry={() => {
+                setLoaded((old) => {
+                  const next = { ...old };
+                  delete next[i];
+                  return next;
+                });
+                retry((value) => value + 1);
+              }}
               inspect={inspect}
               tilt={tilt}
-              reveal={reveal}
+              reveal={blocked ? () => {} : reveal}
               pose={slot.pose}
               overlay={slot.overlay}
             />
@@ -165,6 +193,7 @@ export function Collection({
               key={direction}
               className={`card-arrow ${direction.toLowerCase()}`}
               aria-label={direction + " card"}
+              title={`Show ${cardTitle(prints[otherEdition(current, prints)])} instantly`}
               onClick={cycle}
             >
               <span className="arrow-plate" aria-hidden="true">
@@ -340,6 +369,7 @@ type CardProps = Pick<
   "tilt" | "mode" | "single" | "inspect" | "lightsRef" | "saveSlot" | "playing"
 > & {
   card: Card;
+  retry: () => void;
   reveal: () => void;
   index: number;
   visible: boolean;
@@ -347,6 +377,23 @@ type CardProps = Pick<
   pose: React.RefObject<Pose>;
   overlay: React.RefObject<HTMLSpanElement | null>;
 };
+
+function Edition({ card }: { card: (typeof cards)[number] }) {
+  const [Icon, name] = (
+    {
+      spade: [Spade, "Gold Spade"],
+      heart: [Heart, "Silver Heart"],
+      star: [Star, "Gold Star"],
+      vortex: [Orbit, "Silver Vortex"],
+    } as const
+  )[card.symbol];
+  return (
+    <span className="edition" data-rarity={card.rarity}>
+      <Icon />
+      {name}
+    </span>
+  );
+}
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
@@ -365,11 +412,18 @@ function CardView({
   mode,
   single,
   inspect,
+  retry,
 }: CardProps) {
   const title = cardTitle(card);
+  const inspectLabel = single
+    ? "art" in card
+      ? "Compare cards"
+      : "Back to collection"
+    : "Inspect " + title;
   const holder = useRef<HTMLSpanElement>(null);
   const frame = useRef(0);
   const hovering = useRef(false);
+  const lastMode = useRef(mode);
 
   useLayoutEffect(() => {
     if (!visible || !finish) return;
@@ -378,12 +432,35 @@ function CardView({
   }, [visible, finish, tilt]);
 
   useLayoutEffect(() => {
+    if (!visible) hovering.current = false;
     if (!visible || !finish || tilt) return;
+    const changed = lastMode.current !== mode;
+    lastMode.current = mode;
+    const preview =
+      changed &&
+      mode !== MATTE &&
+      !playing &&
+      !("art" in card) &&
+      !hovering.current &&
+      !(card.rarity === "SSR" && mode === ETCH) &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches;
     finish.draw(
-      "art" in card || (hovering.current && !playing)
+      preview || "art" in card || (hovering.current && !playing)
         ? cardLight(card, index, mode, lightsRef.current)
         : { ...lightsRef.current[index], mode: MATTE },
     );
+    // Give the chosen foil one pass under the light. A pointer takes over
+    // immediately, and the pass never moves the user's saved reflection.
+    if (preview) {
+      const start = performance.now();
+      const sweep = (now: number) => {
+        const t = Math.min(1, (now - start) / 950);
+        const x = 0.5 - 0.5 * Math.cos(t * Math.PI);
+        finish.draw({ x, y: 0.35 + x * 0.3, mode: t === 1 ? MATTE : mode });
+        frame.current = t < 1 ? requestAnimationFrame(sweep) : 0;
+      };
+      frame.current = requestAnimationFrame(sweep);
+    }
     return () => {
       cancelAnimationFrame(frame.current);
       frame.current = 0;
@@ -392,7 +469,11 @@ function CardView({
 
   function illuminate(e: React.PointerEvent) {
     if (playing || ("art" in card && mode === MATTE)) return;
-    hovering.current = true;
+    if (!hovering.current) {
+      cancelAnimationFrame(frame.current);
+      frame.current = 0;
+      hovering.current = true;
+    }
     const box = e.currentTarget.getBoundingClientRect();
     lightsRef.current[index] = {
       x: clamp((e.clientX - box.left) / box.width),
@@ -413,27 +494,41 @@ function CardView({
     finish?.draw({ ...lightsRef.current[index], mode: MATTE });
   }
 
+  function printLight() {
+    const light = cardLight(card, index, mode, lightsRef.current);
+    return tilt ? { pose: pose.current, mode: light.mode } : light;
+  }
+
+  const zoom = visible && !("art" in card) && (single || saveSlot) && (
+    <Detail
+      title={title}
+      disabled={!finish || playing}
+      capture={(canvas) => {
+        if (!finish) return;
+        finish.draw(printLight());
+        canvas.getContext("2d")!.drawImage(finish.canvas, 0, 0);
+        if (!tilt) dim();
+      }}
+    />
+  );
+
   const save = (
     <button
       aria-label={"Save " + title + " PNG"}
-      title="Save PNG"
+      title="Save PNG · 1060 × 1484"
       disabled={!finish || playing}
       onClick={() => {
         if (!finish) return;
         download(
           finish,
-          tilt
-            ? {
-                pose: pose.current,
-                mode: cardLight(card, index, mode, lightsRef.current).mode,
-              }
-            : cardLight(card, index, mode, lightsRef.current),
+          printLight(),
           "art" in card ? card.id : title.toLowerCase().replace(" ", "-"),
         );
         if (!tilt) dim();
       }}
     >
-      <Download /> {!saveSlot && "Save"}
+      <Download />{" "}
+      {saveSlot ? <span className="download-type">PNG</span> : "Save"}
     </button>
   );
 
@@ -447,10 +542,13 @@ function CardView({
       onPointerCancel={tilt ? undefined : dim}
       ref={holder}
       role="img"
+      aria-busy={visible && finish === undefined}
       aria-label={!("art" in card) ? title + " · " + card.series : title}
       style={
-        visible && !("art" in card)
-          ? { backgroundImage: `url(./${card.id}.webp)` }
+        visible && !finish && !("art" in card)
+          ? {
+              backgroundImage: `url(./thumbs/${card.id}.webp)`,
+            }
           : undefined
       }
     />
@@ -477,27 +575,46 @@ function CardView({
         face
       )}
       {saveSlot ? (
-        visible && createPortal(save, saveSlot)
+        visible && (
+          <>
+            {createPortal(save, saveSlot)}
+            {!("art" in card) && (
+              <div className="mobile-edition" role="status">
+                <Edition card={card} />
+                <span className="edition-count">
+                  {card.rarity} · {card.rarity === "SSR" ? "1" : "2"} of 2
+                </span>
+                {zoom}
+              </div>
+            )}
+          </>
+        )
       ) : (
         <div className="under flex items-center justify-between">
+          {!("art" in card) && <Edition card={card} />}
           <button
-            aria-label={
-              single
-                ? "art" in card
-                  ? "Compare cards"
-                  : "Back to collection view"
-                : "Inspect " + title
-            }
+            aria-label={inspectLabel}
+            title={inspectLabel}
+            disabled={(!finish && !single) || playing}
             onClick={() => inspect(index)}
           >
             {single ? <Minimize /> : <Maximize />}{" "}
             {single ? ("art" in card ? "Compare" : "Back") : "Inspect"}
           </button>
+          {zoom}
           {save}
         </div>
       )}
-      {finish === null && (
-        <p role="alert">Card finish unavailable. Reload to retry.</p>
+      {visible && finish === undefined && !("art" in card) && (
+        <span className="preparing" role="status">
+          Loading {card.rarity}…
+        </span>
+      )}
+      {visible && finish === null && (
+        <div className="print-error" role="alert">
+          <span>{title} print unavailable</span>
+          <button onClick={retry}>Retry</button>
+        </div>
       )}
     </article>
   );

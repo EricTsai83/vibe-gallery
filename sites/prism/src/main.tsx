@@ -7,28 +7,20 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  SlidersHorizontal,
-  ChevronLeft,
-  Maximize,
-  Minimize,
-  X,
-} from "lucide-react";
+import { PenTool, ChevronLeft, Maximize, Minimize } from "lucide-react";
 import { cards } from "./print";
 import { Collection, otherEdition, initialLights } from "./collection";
 import { ETCH, MATTE } from "./renderer";
 import { Effects } from "./effects";
 import type { Setup } from "./studio";
+import { Archive, characters, Guide } from "./archive";
 import "./style.css";
+import "./archive.css";
 
 const Studio = lazy(() => import("./studio"));
 type View = "demo" | "reveal" | "studio";
 const narrow = window.matchMedia("(max-width: 720px)");
 
-const characters = [
-  { name: "Hisoka", portrait: "hisoka" },
-  { name: "Frieza", portrait: "frieza-gold" },
-] as const;
 const params = new URLSearchParams(location.search);
 const start = cards.findIndex((card) => card.id === params.get("card"));
 const initialScene = cards.findIndex(
@@ -43,6 +35,7 @@ function App() {
   const [single, setInspecting] = useState(start >= 0);
   const [tilt, setTilt] = useState(params.get("mode") === "3d");
   const [playing, setPlaying] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const [compact, setCompact] = useState(narrow.matches);
   const oneCard = single || compact;
   const character = cards[current].name;
@@ -62,6 +55,7 @@ function App() {
     animate: true,
     finish: MATTE,
   });
+  const visitedStudio = useRef(inStudioOrReveal);
   const gold = inStudioOrReveal ? setup.gold : character === "Frieza";
   const [saveSlot, setSaveSlot] = useState<HTMLSpanElement | null>(null);
   const [full, setFull] = useState(false);
@@ -128,7 +122,7 @@ function App() {
   }
 
   const keys = useEffectEvent((e: KeyboardEvent) => {
-    if (e.isComposing) return;
+    if (e.isComposing || document.querySelector("dialog[open]")) return;
     if (e.key === "Escape") {
       if (view === "reveal" && setup.result) setView("studio");
       else if (inStudioOrReveal) setView("demo");
@@ -197,29 +191,17 @@ function App() {
         <h1 className="flex items-center">
           <img src="./badass.svg" alt="Badass" width="136" height="31" />
           <span className="view-name" aria-hidden="true">
-            {view === "reveal" ? "Preview" : editing ? "Studio" : "Demo"}
+            {view === "reveal"
+              ? "Preview"
+              : editing
+                ? "Studio"
+                : "Holo Archive"}
           </span>
         </h1>
-        {!inStudioOrReveal && (
-          <div className="characters" role="group" aria-label="Character">
-            {characters.map(({ name, portrait }) => (
-              <button
-                key={name}
-                className={name.toLowerCase()}
-                aria-pressed={character === name}
-                onClick={() => selectCharacter(name)}
-              >
-                <span
-                  className="portrait"
-                  style={{ backgroundImage: `url(./thumbs/${portrait}.webp)` }}
-                />
-                {name.toUpperCase()}
-              </button>
-            ))}
-          </div>
-        )}
         <div className="actions flex items-center">
+          {!inStudioOrReveal && <Guide />}
           <a
+            title={editing ? "Return to the archive" : "Design your own card"}
             href={
               editing ? `?${tilt ? "mode=3d&" : ""}${link}=${slug}` : "?studio"
             }
@@ -228,23 +210,32 @@ function App() {
               if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
               e.preventDefault();
               setPlaying(false);
+              if (!visitedStudio.current) {
+                updateSetup({ finish: activeFinish });
+                visitedStudio.current = true;
+              }
               setView(editing ? "demo" : "studio");
             }}
           >
-            {editing ? <ChevronLeft /> : <SlidersHorizontal />}
-            {editing ? "Demo" : "Studio"}
+            {editing ? <ChevronLeft /> : <PenTool />}
+            {editing ? (
+              "Archive"
+            ) : (
+              <>
+                {!inStudioOrReveal && (
+                  <span className="create-label">Create in </span>
+                )}
+                Studio
+              </>
+            )}
           </a>
           {compact ? (
             <span className="mobile-save" ref={setSaveSlot} />
-          ) : single && !inStudioOrReveal ? (
-            <button aria-label="Back to collection" onClick={backToCollection}>
-              <X />
-            </button>
           ) : (
             document.fullscreenEnabled && (
               <button
                 aria-label={full ? "Exit fullscreen" : "Fullscreen"}
-                title="Fullscreen"
+                title={full ? "Exit fullscreen" : "Fullscreen"}
                 onClick={() =>
                   full
                     ? document.exitFullscreen()
@@ -278,10 +269,19 @@ function App() {
         </Suspense>
       ) : (
         <>
+          <Archive
+            blocked={blocked}
+            card={cards[current]}
+            select={selectCharacter}
+            finish={activeFinish}
+            tilt={tilt}
+            oneCard={oneCard}
+          />
           <Collection
             current={current}
             tilt={tilt}
             reveal={revealEdition}
+            onBlocked={setBlocked}
             playing={playing}
             single={single}
             oneCard={oneCard}
@@ -296,12 +296,23 @@ function App() {
             }}
           />
           <Effects
+            blocked={blocked}
+            target={
+              tilt && !oneCard
+                ? "Swap editions"
+                : oneCard && cards[current].rarity === "UR"
+                  ? "Gold SSR"
+                  : "Silver UR"
+            }
             tilt={tilt}
             setTilt={setTilt}
             playing={playing}
             finish={activeFinish}
             etch={hasUR}
-            change={setFinish}
+            change={(mode) => {
+              if (mode === ETCH && !hasUR) cycleEdition();
+              setFinish(mode);
+            }}
             reveal={revealEdition}
           />
         </>

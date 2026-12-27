@@ -177,7 +177,6 @@ function Preview({ setup, update, compact, saveSlot, lightsRef }: StudioProps) {
         playing={running}
         locked={transitioning}
         finish={finish}
-        etch
         change={(finish) => update({ finish })}
         reveal={reveal}
       />
