@@ -20,7 +20,7 @@ async function openStory(page: Page) {
   const start = new Date("2026-01-01T00:00:00Z");
   await page.clock.install({ time: start });
   await page.clock.pauseAt(new Date(start.getTime() + 1000));
-  await page.goto("/sites/in-motion/");
+  await page.goto("/sites/between-worlds/");
   await expect(page.locator("#pigment")).toBeVisible();
   await step(page, 40);
 }

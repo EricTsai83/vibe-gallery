@@ -19,7 +19,7 @@ export function targets(sites, changes) {
     const slug = href.split("/")[2];
     const entry = source ?? href + "index.html";
     const path = decodeURIComponent(entry).replace(/\/index\.html$/, "/");
-    const folder = path.split("/")[2];
+    const folder = slug === "between-worlds" ? "in-motion" : path.split("/")[2];
     const inputs = [
       "sites/" + folder + "/",
       "apps/gallery" + path,
@@ -69,11 +69,11 @@ async function capture(browser, { entry, slug, cover }, sharp) {
     });
     await page.goto(origin + entry, { waitUntil: "networkidle" });
     await page.locator("#root[inert], #opening").first().waitFor({ state: "hidden" });
-    if (slug === "prism") {
+    if (slug === "badass") {
       await page.locator("article.hisoka .face canvas").waitFor();
       await page.locator("article.hisoka-heart .face canvas").waitFor();
     }
-    if (slug === "in-motion") await page.locator("#pigment").waitFor();
+    if (slug === "between-worlds") await page.locator("#pigment").waitFor();
     await page.evaluate(async () => {
       await document.fonts.ready;
       const visible = Array.from(document.images).filter((img) => {

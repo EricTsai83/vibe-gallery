@@ -17,7 +17,13 @@ while IFS= read -r -d '' file; do
   git ls-files --error-unmatch -- "$target" >/dev/null
 
   # Another push may have updated this site or its cover during capture.
-  if ! git diff --quiet "$source_commit" HEAD -- "sites/$slug/" \
+  case "$slug" in
+    between-worlds) folder=in-motion ;;
+    badass) folder=prism ;;
+    tavola) folder=crema ;;
+    *) folder=$slug ;;
+  esac
+  if ! git diff --quiet "$source_commit" HEAD -- "sites/$folder/" \
       "apps/gallery/works/$slug/" "apps/gallery/works/$slug.html" \
       "apps/gallery/app/sites/$slug/" apps/gallery/app/work-details.json "$target"; then
     echo "Skipping superseded capture for $slug"

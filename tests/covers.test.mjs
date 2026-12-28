@@ -13,9 +13,9 @@ const sites = collection(Object.keys(details).map((path) => ["", "", path]), det
 const selected = (...files) => targets(sites, files).map(({ slug }) => slug);
 
 test("select only live works touched by a push, never generated covers", () => {
-  assert.deepEqual(selected("sites/prism/src/main.tsx", "sites/prism/public/hisoka.webp"), ["prism"]);
-  assert.deepEqual(selected("sites/crema/src/app.tsx", "sites/in-motion/src/home.tsx"), ["in-motion", "crema"]);
-  assert.deepEqual(selected("apps/gallery/app/sites/in-motion/page.tsx"), ["in-motion"]);
+  assert.deepEqual(selected("sites/prism/src/main.tsx", "sites/prism/public/hisoka.webp"), ["badass"]);
+  assert.deepEqual(selected("sites/crema/src/app.tsx", "sites/in-motion/src/home.tsx"), ["between-worlds", "tavola"]);
+  assert.deepEqual(selected("apps/gallery/app/sites/between-worlds/page.tsx"), ["between-worlds"]);
   assert.deepEqual(selected("apps/gallery/works/noma/photo.webp"), ["noma"]);
   assert.deepEqual(selected("apps/gallery/public/gallery/prism.webp", "sites/prism-2/index.html"), []);
   assert.deepEqual(selected("README.md", "tests/browser/sites/prism.spec.ts"), []);
@@ -44,30 +44,30 @@ test("publish to a local remote without replacing newer work or making empty com
   git("config", "user.email", "tests@example.invalid");
   git("remote", "add", "origin", remote);
   const prism = "apps/gallery/public/gallery/prism.webp";
-  const noma = "apps/gallery/public/gallery/samples/noma.webp";
+  const tavola = "apps/gallery/public/gallery/samples/crema.webp";
   write(join(repo, prism), "old");
-  write(join(repo, noma), "old");
+  write(join(repo, tavola), "old");
   git("add", ".");
   git("commit", "-m", "Gallery");
   const capturedAt = git("rev-parse", "HEAD");
-  write(join(captures, "prism/gallery/prism.webp"), "new");
-  write(join(captures, "noma/gallery/samples/noma.webp"), "stale");
+  write(join(captures, "badass/gallery/prism.webp"), "new");
+  write(join(captures, "tavola/gallery/samples/crema.webp"), "stale");
 
-  write(join(repo, "sites/noma/index.html"), "newer site");
+  write(join(repo, "sites/crema/index.html"), "newer site");
   git("add", ".");
   git("commit", "-m", "Another push during capture");
   git("push", "origin", "main");
   git("switch", "--detach", capturedAt);
   publish();
   assert.equal(run(remote, "git", "show", "main:" + prism), "new");
-  assert.equal(run(remote, "git", "show", "main:" + noma), "old");
+  assert.equal(run(remote, "git", "show", "main:" + tavola), "old");
   const published = run(remote, "git", "rev-parse", "main");
   git("switch", "--detach", capturedAt);
   publish();
   assert.equal(run(remote, "git", "rev-parse", "main"), published);
 
   // Artifacts cannot introduce a new file outside the tracked cover set.
-  write(join(captures, "prism/gallery/unknown.webp"), "unexpected");
+  write(join(captures, "badass/gallery/unknown.webp"), "unexpected");
   assert.throws(publish, /did not match any file/);
   assert.equal(run(remote, "git", "rev-parse", "main"), published);
 });

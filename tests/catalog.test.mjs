@@ -13,8 +13,8 @@ const live = () =>
 test("all eleven works have live routes and local covers", () => {
   const sites = live();
   assert.deepEqual(sites.map(siteId), [
-    "/sites/in-motion/",
-    "/sites/prism/",
+    "/sites/between-worlds/",
+    "/sites/badass/",
     "/sites/mae-lee/",
     "/sites/forma/",
     "/sites/kado/",
@@ -22,14 +22,15 @@ test("all eleven works have live routes and local covers", () => {
     "/sites/noma/",
     "/sites/phase-shift/",
     "/sites/poppiq/",
-    "/sites/crema/",
+    "/sites/tavola/",
     "/sites/yuki-mori/",
   ]);
   assert.equal(sites[3].source, "/works/forma/index.html");
   assert.equal(sites.length, 11);
   assert.ok(sites.every((site) => site.href && site.cover));
   assert.equal(new Set(sites.map(siteId)).size, sites.length);
-  for (const { cover } of sites) {
+  for (const { name, href, cover } of sites) {
+    assert.equal(href, `/sites/${name.toLowerCase().replaceAll(" ", "-")}/`);
     if (cover)
       assert.ok(
         existsSync(new URL("../apps/gallery/public" + cover, import.meta.url)),
@@ -74,7 +75,7 @@ test("standalone files and bundles get stable, distinct internal routes", () => 
   assert.deepEqual(a, b.reverse());
   assert.notEqual(a[0].href, a[1].href);
   for (const site of a) assert.match(site.href, /^\/sites\/[\w-]+\/$/);
-  for (const slug of ["in-motion", "../", ""]) {
+  for (const slug of ["between-worlds", "../", ""]) {
     assert.throws(
       () => collection([file], { [file[2]]: { slug } }),
       /Invalid or duplicate/,
@@ -104,12 +105,12 @@ test("search includes runtime, test tools and the original work name", () => {
     live()
       .filter((site) => matches(site, query))
       .map(siteId);
-  assert.deepEqual(find("react in motion"), ["/sites/in-motion/"]);
+  assert.deepEqual(find("react in motion"), ["/sites/between-worlds/"]);
   assert.deepEqual(find("vite canvas vitest 粒子"), ["/sites/phase-shift/"]);
   assert.deepEqual(find("webgl 雕塑"), ["/sites/forma/"]);
   assert.deepEqual(find("react vite typescript tailwind"), live().map(siteId));
-  assert.deepEqual(find("vgpu 卡片設計"), ["/sites/prism/"]);
-  assert.deepEqual(find("vgpu 佛利沙"), ["/sites/prism/"]);
+  assert.deepEqual(find("vgpu 卡片設計"), ["/sites/badass/"]);
+  assert.deepEqual(find("vgpu 佛利沙"), ["/sites/badass/"]);
   assert.deepEqual(find("vanilla"), []);
   assert.equal(find("playwright").length, live().length);
 });

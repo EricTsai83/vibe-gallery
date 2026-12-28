@@ -24,8 +24,8 @@ type Details = Partial<Omit<Site, "href" | "source">> & { slug?: string };
 
 // Stable routes keep the featured order independent of titles and catalogue IDs.
 const featured = new Map([
-  ["/sites/in-motion/", 0],
-  ["/sites/prism/", 1],
+  ["/sites/between-worlds/", 0],
+  ["/sites/badass/", 1],
   ["/sites/mae-lee/", 2],
 ]);
 
@@ -58,7 +58,7 @@ const nativeSites: LiveSite[] = [
     keywords:
       "In Motion interactive story canvas ink wash tech fantasy 互動 故事 月色 小舟 水墨 霓虹 白鹿",
     cover: "/gallery/in-motion.webp",
-    href: "/sites/in-motion/",
+    href: "/sites/between-worlds/",
   },
 ];
 

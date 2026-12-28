@@ -198,7 +198,7 @@
   "/works/crema/index.html": {
     "name": "Tavola",
     "category": "Editorial",
-    "slug": "crema",
+    "slug": "tavola",
     "themeColor": "#fff7e6",
     "cover": "/gallery/samples/crema.webp",
     "keywords": "trattoria restaurant Italian Rome pasta magazine recipes cookbook olive oil ceramics 義式餐廳 小餐館 羅馬 義大利麵 食譜 雜誌 橄欖油 餐盤 S-009",
@@ -221,7 +221,7 @@
   },
   "/works/prism/index.html": {
     "name": "Badass",
-    "slug": "prism",
+    "slug": "badass",
     "themeColor": "#09090c",
     "category": "Tools",
     "cover": "/gallery/prism.webp",
