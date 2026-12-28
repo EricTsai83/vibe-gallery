@@ -104,7 +104,7 @@ test("a previous Landscape preference keeps saved works and layout on Golden Cra
       "vibe-gallery:preferences",
       JSON.stringify({
         artwork: "landscape",
-        saved: ["/sites/in-motion/"],
+        saved: ["/sites/in-motion/", "/sites/prism/", "/sites/crema/", "sample:Crema"],
         list: true,
         showSamples: false,
       }),
@@ -131,7 +131,7 @@ test("a previous Landscape preference keeps saved works and layout on Golden Cra
     JSON.parse(localStorage.getItem("vibe-gallery:preferences")!),
   );
   expect(preferences).toEqual({
-    saved: ["/sites/in-motion/"],
+    saved: ["/sites/between-worlds/", "/sites/badass/", "/sites/tavola/"],
     list: false,
     showSamples: false,
   });
@@ -218,7 +218,7 @@ test("switch between the story, particle waves and sculpture and back", async ({
   page,
 }) => {
   await page.getByRole("link", { name: /Between Worlds/ }).click();
-  await expect(page).toHaveURL(/\/sites\/in-motion\/?$/);
+  await expect(page).toHaveURL(/\/sites\/between-worlds\/?$/);
   await expect(page.locator("#pigment")).toBeVisible();
   await page.getByRole("button", { name: "Fantasy" }).click();
   await expect(page.locator("#moon")).toHaveAttribute("data-world", "fantasy");
@@ -503,7 +503,7 @@ test("site details follow the filtered collection and reopen at the selected wor
   await expect(dialog).toHaveAccessibleName("Badass");
   await expect(dialog.getByRole("link")).toHaveAttribute(
     "href",
-    "/sites/prism/",
+    "/sites/badass/",
   );
   await page.keyboard.press("ArrowLeft");
   await expect(dialog).toHaveAccessibleName("Phase Shift");
@@ -600,7 +600,7 @@ test("the next arrow uses the route just committed by the switcher", async ({
 });
 
 test("pin a scene, reload, then resume touring", async ({ page }) => {
-  await page.goto("/sites/in-motion/?ref=gallery");
+  await page.goto("/sites/between-worlds/?ref=gallery");
   await expect(page.locator("#pigment")).toBeVisible();
   await page.keyboard.press("3");
   await expect(page).toHaveURL(/ref=gallery&scene=fantasy/);
@@ -608,7 +608,7 @@ test("pin a scene, reload, then resume touring", async ({ page }) => {
   await expect(page.locator("#moon")).toHaveAttribute("data-world", "fantasy");
   await expect(page.getByLabel("Copy scene link")).toBeVisible();
   await page.getByLabel("Automatically switch scenes").click();
-  await expect(page).toHaveURL(/in-motion\/?\?ref=gallery$/);
+  await expect(page).toHaveURL(/between-worlds\/?\?ref=gallery$/);
 });
 
 test("Phase Shift controls only the wave and can reset its shape", async ({
@@ -674,7 +674,7 @@ test("Between Worlds tells a three-scene story without personal links", async ({
     "Canvas transitions can take longer on Linux WebKit",
   );
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/sites/in-motion/");
+  await page.goto("/sites/between-worlds/");
   await expect(page).toHaveTitle("Between Worlds · Vibe Gallery");
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     "content",
@@ -821,6 +821,16 @@ test("returning from a site keeps search, layout and reading position", async ({
     .toBeLessThan(3);
 });
 
+test("existing comparisons use the renamed works", async ({ page }) => {
+  await page.goto("/compare/?left=/sites/crema/&right=/sites/prism/");
+  await expect(page.getByLabel("First site")).toHaveValue("/sites/tavola/");
+  await expect(page.getByLabel("Second site")).toHaveValue("/sites/badass/");
+  await page.getByLabel("Swap sides").click();
+  const query = new URL(page.url()).searchParams;
+  expect(query.get("left")).toBe("/sites/badass/");
+  expect(query.get("right")).toBe("/sites/tavola/");
+});
+
 test("start a comparison from site details", async ({ page }) => {
   await page
     .getByRole("button", { name: "Details for Between Worlds" })
@@ -836,7 +846,7 @@ test("start a comparison from site details", async ({ page }) => {
   await picker.getByLabel("Kado", { exact: true }).click();
   await picker.getByRole("link", { name: "Compare" }).click();
   await expect(page.getByLabel("Second site")).toHaveValue("/sites/kado/");
-  await expect(page.getByLabel("First site")).toHaveValue("/sites/in-motion/");
+  await expect(page.getByLabel("First site")).toHaveValue("/sites/between-worlds/");
 });
 
 test("games and creative tools have dedicated categories", async ({ page }) => {

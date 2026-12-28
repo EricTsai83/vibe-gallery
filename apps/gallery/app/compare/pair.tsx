@@ -16,7 +16,7 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import WorkFrame from "../work-frame";
-import { usePreferences } from "../gallery-preferences";
+import { currentSiteId, usePreferences } from "../gallery-preferences";
 import type { LiveSite } from "../catalog";
 
 type Entry = Pick<
@@ -53,10 +53,11 @@ export default function Pair({ sites }: { sites: Entry[] }) {
   const [active, setActive] = useState(0);
   const [details, setDetails] = useState(false);
   // Only allow known local gallery pages as frame sources.
-  const left =
-    sites.find((site) => site.href === params.get("left")) ?? sites[0];
+  const leftId = currentSiteId(params.get("left") ?? "");
+  const rightId = currentSiteId(params.get("right") ?? "");
+  const left = sites.find((site) => site.href === leftId) ?? sites[0];
   const right =
-    sites.find((site) => site.href === params.get("right") && site !== left) ??
+    sites.find((site) => site.href === rightId && site !== left) ??
     sites.find((site) => site !== left)!;
   const pair = [left, right];
   function update(first: Entry, second: Entry) {

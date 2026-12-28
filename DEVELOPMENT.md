@@ -16,7 +16,7 @@ Start at `src/main.tsx` to find the page component and stylesheet. Most template
 - [Yuki Mori’s setup guide](sites/yuki-mori/README.md) explains how to replace the artwork, update print options and keep the day and night illustrations aligned.
 - To compare Kado’s covers, append `?edition=print`, `?edition=engawa` (default) or `?edition=shade` to its standalone Vite URL.
 
-For Tavola, edit the time-of-day scenes, opening hours, menu, stories and shop products in [content.ts](sites/crema/src/content.ts). Each story names its image so you can reorder stories freely. If you replace the morning image, update the preload in [index.html](sites/crema/index.html) too. The shared type and colors live in `src/style.css`, with separate styles for the postcard, page sections and dialogs. The `crema` folder and route keep existing links working.
+For Tavola, edit the time-of-day scenes, opening hours, menu, stories and shop products in [content.ts](sites/crema/src/content.ts). Each story names its image so you can reorder stories freely. If you replace the morning image, update the preload in [index.html](sites/crema/index.html) too. The shared type and colors live in `src/style.css`, with separate styles for the postcard, page sections and dialogs. The public route is `/sites/tavola/` and the workspace remains in `sites/crema`.
 
 Checkout is simulated in the browser. Replace sample products, store listings and `.example` email addresses before launch. Connect your own checkout service for real orders.
 
@@ -30,7 +30,7 @@ Checkout is simulated in the browser. Replace sample products, store listings an
 
 React manages controls and playback. The hooks connect the page to TypeScript renderers and release resources on unmount. Keep the accompanying CSS for masks, keyframes and responsive layout. These three demos use Tailwind utilities without Preflight.
 
-- **Between Worlds** keeps the original In Motion route and search alias. Select a scene to pin it and share its URL, such as [the forest](https://vg.ericts.com/sites/in-motion/?scene=fantasy). Choose **Auto** to resume the tour.
+- **Between Worlds** keeps In Motion as a search alias. Select a scene to pin it and share its URL, such as [the forest](https://vg.ericts.com/sites/between-worlds/?scene=fantasy). Choose **Auto** to resume the tour.
 - **Phase Shift** starts with the Drift preset. Try Orbit or Still, then adjust **Rate** for speed, **Depth** for wave height and **Mix** for ripple strength. Reduced motion holds the wave still.
 - **Forma** lets you pick a sculpture from **Objects**, rotate it with the arrow keys or choose **Spin**. Change the backdrop to see the reflections shift. Reduced motion skips the entrance, drift and transitions.
 
@@ -86,12 +86,12 @@ On a push to `main`, [Gallery CI](.github/workflows/ci.yml) compares the whole p
 
 A separate job uses the workflow token to push just the changed cover images to `main`. The branch must allow that write. The job skips a cover when its site or image has changed again. A cover-only commit selects no sites. The next deployment builds responsive previews from the new originals. Pull requests never push images.
 
-To refresh a cover without changing a site, run **Gallery CI** on **main** with its slug (for example, `prism`) or `--all`. To inspect the same screenshots locally, run the following from the repo root.
+To refresh a cover without changing a site, run **Gallery CI** on **main** with its slug (for example, `badass`) or `--all`. To inspect the same screenshots locally, run the following from the repo root.
 
 ```sh
 pnpm build
 pnpm exec playwright install chromium
-node apps/gallery/capture.mjs prism
+node apps/gallery/capture.mjs badass
 ```
 
 Changed files go to the ignored `apps/gallery/.captures/<slug>/gallery/` directory. The local capture command never edits the original or pushes to GitHub.

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 const out = new URL("./out/", import.meta.url);
 export const html = readFileSync(
-  new URL("sites/in-motion/index.html", out),
+  new URL("sites/between-worlds/index.html", out),
   "utf8",
 );
 export const licenses = readFileSync(new URL("font-licenses.txt", out), "utf8");

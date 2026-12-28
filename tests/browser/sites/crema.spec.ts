@@ -17,7 +17,7 @@ test("Tavola fits the whole opening scene and time controls in one viewport", as
           [1024, 768],
           [768, 1024],
         ];
-  const site = await open(page, "crema");
+  const site = await open(page, "tavola");
   const visit = site.locator(".visit");
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
@@ -42,7 +42,7 @@ test("Tavola fits the whole opening scene and time controls in one viewport", as
 test("Tavola changes the trattoria scene and menu pairing by time of day", async ({
   page,
 }) => {
-  const site = await open(page, "crema");
+  const site = await open(page, "tavola");
   const trigger = site.getByRole("button", { name: "View menu" });
   const menu = site.getByRole("dialog", { name: "Trattoria menu" });
   for (const [time, pairing] of [
@@ -66,7 +66,7 @@ test("Tavola changes the trattoria scene and menu pairing by time of day", async
 });
 
 test("Tavola opens a recipe and adds a cookbook", async ({ page }) => {
-  const site = await open(page, "crema");
+  const site = await open(page, "tavola");
   await site.getByRole("link", { name: "Recipes" }).click();
   await site.getByText("Cacio e pepe").click();
   await expect(site.getByRole("dialog")).toContainText(
@@ -80,7 +80,7 @@ test("Tavola opens a recipe and adds a cookbook", async ({ page }) => {
 test("Tavola keeps the story and product illustrations in the dialogs", async ({
   page,
 }) => {
-  const site = await open(page, "crema");
+  const site = await open(page, "tavola");
   const dialog = site.getByRole("dialog");
   await site.getByRole("button", { name: "Search stories" }).click();
   const search = dialog.getByRole("searchbox");
@@ -115,7 +115,7 @@ test("Tavola keeps the story and product illustrations in the dialogs", async ({
 });
 
 test("Tavola adds the olive oil and updates its subtotal", async ({ page }) => {
-  const site = await open(page, "crema");
+  const site = await open(page, "tavola");
   const oil = site.getByRole("article").filter({ hasText: "Olive oil" });
   await expect(oil).toContainText("Extra virgin · 500 ml");
   await oil.getByRole("button", { name: "Add to bag · €18" }).click();
@@ -152,7 +152,7 @@ test("Tavola loads only requested scenes and ignores superseded requests", async
     await delayed;
     await route.continue();
   });
-  const site = await open(page, "crema");
+  const site = await open(page, "tavola");
   const time = site.getByRole("group", { name: "Time of day" });
   const title = site.getByRole("heading", { level: 1 });
   await expect.poll(() => requested).toContain("morning.webp");
@@ -180,7 +180,7 @@ test("Tavola retains the last scene after an image error and allows retry", asyn
   await page.route("**/evening{,-1280}.webp", (route) => route.abort(), {
     times: 1,
   });
-  const site = await open(page, "crema");
+  const site = await open(page, "tavola");
   const time = site.getByRole("group", { name: "Time of day" });
   const evening = time.getByText("Evening");
   const failed = page.waitForEvent("requestfailed", (request) =>
@@ -217,7 +217,7 @@ test("Tavola ignores invalid quantities and keeps the bag usable without storage
       },
     });
   });
-  const site = await open(page, "crema");
+  const site = await open(page, "tavola");
   await site.getByLabel("Shopping bag, 2").click();
   const bag = site.getByRole("dialog");
   await expect(bag).toContainText("Subtotal €36");
@@ -232,7 +232,7 @@ test("Tavola ignores invalid quantities and keeps the bag usable without storage
 test("Tavola keeps the first screen in place after closing search", async ({
   page,
 }) => {
-  const site = await open(page, "crema");
+  const site = await open(page, "tavola");
   const windowImage = site.locator("#about img");
   await windowImage.scrollIntoViewIfNeeded();
   await expect
@@ -251,7 +251,7 @@ test("Tavola keeps the first screen in place after closing search", async ({
 test("Tavola fetches the journal art as the reader reaches the stories", async ({
   page,
 }) => {
-  const site = await open(page, "crema");
+  const site = await open(page, "tavola");
   const art = site.locator(".story img").first();
   await expect(art).toBeAttached();
   await expect(art).not.toHaveAttribute("src");

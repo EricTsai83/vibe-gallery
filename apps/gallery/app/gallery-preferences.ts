@@ -28,16 +28,23 @@ function snapshot() {
   }
 }
 
-// Keep bookmarks made before these works had live routes.
-const formerSamples = new Map([
+// Saved works and comparison links can still contain earlier site IDs.
+const formerIds = new Map([
+  ["/sites/in-motion/", "/sites/between-worlds/"],
+  ["/sites/prism/", "/sites/badass/"],
+  ["/sites/crema/", "/sites/tavola/"],
   ["sample:Noma", "/sites/noma/"],
   ["sample:Yuki Mori", "/sites/yuki-mori/"],
   ["sample:Poppiq", "/sites/poppiq/"],
   ["sample:Mae Lee", "/sites/mae-lee/"],
   ["sample:Kado", "/sites/kado/"],
   ["sample:Little Planet", "/sites/little-planet/"],
-  ["sample:Crema", "/sites/crema/"],
+  ["sample:Crema", "/sites/tavola/"],
 ]);
+
+export function currentSiteId(id: string) {
+  return formerIds.get(id) ?? id;
+}
 
 function parsePreferences(raw: string | null): typeof defaults {
   if (!raw) return defaults;
@@ -45,11 +52,7 @@ function parsePreferences(raw: string | null): typeof defaults {
     const data = JSON.parse(raw);
     return {
       saved: Array.isArray(data.saved)
-        ? [
-            ...new Set<string>(
-              data.saved.map((id: string) => formerSamples.get(id) ?? id),
-            ),
-          ]
+        ? [...new Set<string>(data.saved.map(currentSiteId))]
         : [],
       showSamples: data.showSamples !== false,
       list: data.list === true,

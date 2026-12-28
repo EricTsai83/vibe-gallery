@@ -31,7 +31,7 @@ test("gallery and works serve their fonts without Google requests", async ({
   await expectFace(page.locator(".site-title").first(), "Newsreader");
   await expectFace(page.locator(".ink-filter").first(), "DM Sans");
 
-  await page.goto("/sites/in-motion/");
+  await page.goto("/sites/between-worlds/");
   await expectFace(
     page.locator(".night-copy h1 span").last(),
     "Newsreader",
