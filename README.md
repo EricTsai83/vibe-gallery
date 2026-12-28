@@ -6,23 +6,23 @@ A gallery of interactive React projects built with AI.
 
 <p>
   <a href="https://vg.ericts.com/sites/between-worlds/"><img src="apps/gallery/public/gallery/in-motion.webp" width="32%" alt="Between Worlds — a lantern on a moonlit lake"></a>
-  <a href="https://vg.ericts.com/sites/forma/"><img src="apps/gallery/public/gallery/forma.jpg" width="32%" alt="Forma — a chrome sculpture against vermilion"></a>
-  <a href="https://vg.ericts.com/sites/noma/"><img src="apps/gallery/public/gallery/samples/noma.webp" width="32%" alt="Noma — a sunlit furniture showroom by the sea"></a>
+  <a href="https://vg.ericts.com/sites/badass/"><img src="apps/gallery/public/gallery/prism.webp" width="32%" alt="Badass — two holographic trading cards in gold and rainbow frames"></a>
+  <a href="https://vg.ericts.com/sites/mae-lee/"><img src="apps/gallery/public/gallery/samples/mae-lee.webp" width="32%" alt="Mae Lee — a K-pop album cover against a blue sky"></a>
 </p>
 
 | Live demo | Project | Source |
 | --- | --- | --- |
 | [Between Worlds](https://vg.ericts.com/sites/between-worlds/) | Three-scene Canvas story | [Code](sites/in-motion) |
-| [Phase Shift](https://vg.ericts.com/sites/phase-shift/) | Particle waves | [Code](sites/phase-shift) |
-| [Forma](https://vg.ericts.com/sites/forma/) | WebGL sculpture | [Code](sites/forma) |
-| [Noma](https://vg.ericts.com/sites/noma/) | Furniture showroom | [Code](sites/noma) |
-| [Yuki Mori](https://vg.ericts.com/sites/yuki-mori/) | Illustration portfolio | [Code](sites/yuki-mori) |
-| [Poppiq](https://vg.ericts.com/sites/poppiq/) | Soda shop | [Code](sites/poppiq) |
+| [Badass](https://vg.ericts.com/sites/badass/) | Holographic cards and custom card studio | [Code](sites/prism) |
 | [Mae Lee](https://vg.ericts.com/sites/mae-lee/) | K-pop mini album | [Code](sites/mae-lee) |
+| [Forma](https://vg.ericts.com/sites/forma/) | WebGL sculpture | [Code](sites/forma) |
 | [Kado](https://vg.ericts.com/sites/kado/) | Architecture studio | [Code](sites/kado) |
 | [Little Planet](https://vg.ericts.com/sites/little-planet/) | Island puzzle game | [Code](sites/little-planet) |
+| [Noma](https://vg.ericts.com/sites/noma/) | Furniture showroom | [Code](sites/noma) |
+| [Phase Shift](https://vg.ericts.com/sites/phase-shift/) | Particle waves | [Code](sites/phase-shift) |
+| [Poppiq](https://vg.ericts.com/sites/poppiq/) | Soda shop | [Code](sites/poppiq) |
 | [Tavola](https://vg.ericts.com/sites/tavola/) | Roman trattoria | [Code](sites/crema) |
-| [Badass](https://vg.ericts.com/sites/badass/) | Holographic cards and custom card studio | [Code](sites/prism) |
+| [Yuki Mori](https://vg.ericts.com/sites/yuki-mori/) | Illustration portfolio | [Code](sites/yuki-mori) |
 
 ## Run locally
 
