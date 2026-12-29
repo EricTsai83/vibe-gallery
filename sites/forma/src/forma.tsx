@@ -9,7 +9,7 @@ const objects = ["Loop", "Orbit", "Knot"].map((name, index) => ({
 const colors = { Vermilion: "#ff4b16", Citron: "#d6fc3e", Iris: "#ae9aff" };
 
 export default function Forma() {
-  const { surface, canvas, shadow, sculpture, spinning } = useSculpture(
+  const { surface, canvas, shadow, sculpture, spinning, webgl } = useSculpture(
     colors.Vermilion,
   );
   const [shape, setShape] = useState(0);
@@ -121,6 +121,7 @@ export default function Forma() {
             className="sculpture-shadow pointer-events-none absolute mix-blend-multiply"
           ></div>
           <canvas
+            key={webgl ? "webgl" : "2d"}
             ref={canvas}
             className="block w-full touch-none cursor-grab active:cursor-grabbing"
             width="960"
