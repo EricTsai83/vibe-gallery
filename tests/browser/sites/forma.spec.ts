@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 test("Forma can change direction mid-transition and settle with reduced motion", async ({
   page,
@@ -33,19 +33,7 @@ test("Forma can change direction mid-transition and settle with reduced motion",
   expect((await canvas.screenshot()).equals(rotated)).toBe(true);
 });
 
-test("the Canvas 2D fallback pauses behind dialogs and resumes spinning", async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    const canvas = HTMLCanvasElement.prototype;
-    canvas.getContext = new Proxy(canvas.getContext, {
-      apply(target, element, args) {
-        return args[0] === "webgl2"
-          ? null
-          : Reflect.apply(target, element, args);
-      },
-    });
-  });
+async function expectFallback(page: Page) {
   await page.goto("/works/forma/index.html");
   const moving = () =>
     page.locator("canvas").evaluate(async (canvas: HTMLCanvasElement) => {
@@ -63,6 +51,31 @@ test("the Canvas 2D fallback pauses behind dialogs and resumes spinning", async 
   await expect.poll(moving).toBe(false);
   await page.getByRole("button", { name: "Close" }).click();
   await expect.poll(moving).toBe(true);
+}
+
+test("the Canvas 2D fallback pauses behind dialogs and resumes spinning", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const canvas = HTMLCanvasElement.prototype;
+    canvas.getContext = new Proxy(canvas.getContext, {
+      apply(target, element, args) {
+        return args[0] === "webgl2"
+          ? null
+          : Reflect.apply(target, element, args);
+      },
+    });
+  });
+  await expectFallback(page);
+});
+
+test("Forma falls back to Canvas 2D when its shaders fail to link", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    WebGL2RenderingContext.prototype.getProgramParameter = () => false;
+  });
+  await expectFallback(page);
 });
 
 test("dragging the sculpture takes over from automatic rotation", async ({

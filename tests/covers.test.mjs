@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
@@ -66,8 +66,25 @@ test("publish to a local remote without replacing newer work or making empty com
   publish();
   assert.equal(run(remote, "git", "rev-parse", "main"), published);
 
+  // Lose one race: a push that changes Tavola lands after the script fetched main.
+  write(join(captures, "badass/gallery/prism.webp"), "newest");
+  git("switch", "--detach", published);
+  write(join(repo, "sites/crema/index.html"), "newest site");
+  git("add", ".");
+  git("commit", "-m", "Push during publication");
+  git("push", "origin", "HEAD:refs/heads/other");
+  const hook = join(repo, ".git/hooks/pre-push");
+  write(hook, `#!/bin/sh\nrm "$0"\ngit --git-dir='${remote}' update-ref refs/heads/main refs/heads/other\n`);
+  chmodSync(hook, 0o755);
+  git("switch", "--detach", published);
+  publish();
+  assert.equal(run(remote, "git", "show", "main:" + prism), "newest");
+  assert.equal(run(remote, "git", "show", "main:" + tavola), "old");
+  assert.equal(run(remote, "git", "show", "main:sites/crema/index.html"), "newest site");
+  const retried = run(remote, "git", "rev-parse", "main");
+
   // Artifacts cannot introduce a new file outside the tracked cover set.
   write(join(captures, "badass/gallery/unknown.webp"), "unexpected");
   assert.throws(publish, /did not match any file/);
-  assert.equal(run(remote, "git", "rev-parse", "main"), published);
+  assert.equal(run(remote, "git", "rev-parse", "main"), retried);
 });

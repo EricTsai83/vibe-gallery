@@ -7,21 +7,32 @@ export function useSculpture(initialColor: string) {
   const shadow = useRef<HTMLDivElement>(null);
   const sculpture = useRef<ReturnType<typeof createSculpture> | null>(null);
   const [spinning, setSpinning] = useState(false);
+  const [webgl, setWebgl] = useState(true);
 
   useEffect(() => {
-    const instance = createSculpture(
-      canvas.current!,
-      shadow.current!,
-      surface.current!,
-      initialColor,
-      setSpinning,
-    );
+    let instance: ReturnType<typeof createSculpture>;
+    try {
+      instance = createSculpture(
+        canvas.current!,
+        shadow.current!,
+        surface.current!,
+        initialColor,
+        setSpinning,
+        webgl,
+      );
+    } catch (error) {
+      if (!webgl) throw error;
+      // A canvas keeps its first context type. Remount it for Canvas 2D.
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one retry after WebGL fails
+      setWebgl(false);
+      return;
+    }
     sculpture.current = instance;
     return () => {
       instance.dispose();
       sculpture.current = null;
     };
-  }, [initialColor]);
+  }, [initialColor, webgl]);
 
-  return { surface, canvas, shadow, sculpture, spinning };
+  return { surface, canvas, shadow, sculpture, spinning, webgl };
 }

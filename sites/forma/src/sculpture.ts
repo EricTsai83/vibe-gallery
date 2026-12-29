@@ -12,6 +12,7 @@ export function createSculpture(
   surface: HTMLElement,
   initialColor: string,
   onSpin: (spinning: boolean) => void,
+  webgl: boolean,
 ) {
   const events = new AbortController();
   const { signal } = events;
@@ -19,7 +20,9 @@ export function createSculpture(
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const path = new Float32Array(sections * 4);
   const { sin, cos, exp, min, max, PI } = Math;
-  const gl = canvas.getContext("webgl2", { alpha: true, antialias: true });
+  const gl = webgl
+    ? canvas.getContext("webgl2", { alpha: true, antialias: true })
+    : null;
   let renderer = gl ? chrome(gl) : { draw: fallback(canvas), dispose() {} };
   let shape = 0;
   const weights = [1, 0, 0];
