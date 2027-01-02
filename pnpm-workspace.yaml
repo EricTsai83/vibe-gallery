@@ -9,3 +9,8 @@ onlyBuiltDependencies:
 catalog:
   react: 19.3.1
   lucide-react: ^1.96.0
+
+overrides:
+  # vgpu 0.7.1 pins @modelcontextprotocol/server 2.0.0, which has known
+  # vulnerabilities fixed in 2.3.0. Remove this once vgpu depends on 2.3.0 or later.
+  vgpu>@modelcontextprotocol/server: ^2.3.0
